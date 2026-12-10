@@ -1,0 +1,4 @@
+# Python dependencies for Google Colab CUDA runner & local dataset ingestion
+huggingface_hub>=0.24.0
+requests>=2.31.0
+hf_transfer>=0.1.6

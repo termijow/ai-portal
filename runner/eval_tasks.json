@@ -1,0 +1,63 @@
+[
+  {
+    "id": "json-strict-1",
+    "category": "json",
+    "prompt": "Return ONLY a valid JSON object (no markdown fences) with keys \"model\", \"quant\", and \"layers\" (integer 36) for Qwen3.5 Q4_K_M.",
+    "check_type": "json_schema",
+    "required_keys": ["model", "quant", "layers"],
+    "expected_types": {"layers": "int"},
+    "expected_values": {"layers": 36}
+  },
+  {
+    "id": "json-tool-call-2",
+    "category": "json",
+    "prompt": "Return ONLY valid JSON representing a function call object: {\"tool\": \"run_command\", \"args\": {\"timeout\": 30, \"retry\": false}}. Keep exact values.",
+    "check_type": "json_exact",
+    "expected_json": {"tool": "run_command", "args": {"timeout": 30, "retry": false}}
+  },
+  {
+    "id": "code-python-lru-3",
+    "category": "code",
+    "prompt": "Write ONLY a Python function `def fib_fast(n: int) -> int:` (no explanation, no extra text outside a python block or raw code) that returns the n-th Fibonacci number iteratively with fib_fast(0)=0, fib_fast(1)=1, fib_fast(10)=55.",
+    "check_type": "python_exec",
+    "function_name": "fib_fast",
+    "assertions": [
+      "fib_fast(0) == 0",
+      "fib_fast(1) == 1",
+      "fib_fast(10) == 55",
+      "fib_fast(15) == 610"
+    ]
+  },
+  {
+    "id": "code-python-merge-4",
+    "category": "code",
+    "prompt": "Write ONLY a Python function `def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:` that merges overlapping [start, end] intervals and returns them sorted by start.",
+    "check_type": "python_exec",
+    "function_name": "merge_intervals",
+    "assertions": [
+      "merge_intervals([[1,3],[2,6],[8,10],[15,18]]) == [[1,6],[8,10],[15,18]]",
+      "merge_intervals([[1,4],[4,5]]) == [[1,5]]",
+      "merge_intervals([]) == []"
+    ]
+  },
+  {
+    "id": "logic-math-5",
+    "category": "logic",
+    "prompt": "A model occupies 5400 MiB of weights, 780 MiB KV cache, and 320 MiB compute buffers. Reply with ONLY the total MiB integer number and nothing else.",
+    "check_type": "integer_match",
+    "expected_int": 6500
+  },
+  {
+    "id": "logic-sql-6",
+    "category": "code",
+    "prompt": "Write a single SQL SELECT query selecting `quant_name` and `tg128_tps` from table `benchmarks` where `kl_divergence <= 0.05` ordered by `tg128_tps` DESC LIMIT 5. Output only SQL.",
+    "check_type": "regex_all",
+    "patterns": [
+      "SELECT\\s+quant_name\\s*,\\s*tg128_tps",
+      "FROM\\s+benchmarks",
+      "kl_divergence\\s*<=\\s*0\\.05",
+      "ORDER\\s+BY\\s+tg128_tps\\s+DESC",
+      "LIMIT\\s+5"
+    ]
+  }
+]

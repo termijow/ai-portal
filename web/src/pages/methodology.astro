@@ -1,0 +1,64 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CHAMFER_CARD } from '../lib/obsidianTheme';
+---
+
+<BaseLayout
+  title="Metodología de Benchmark y KL-Divergence"
+  description="Cómo medimos velocidad CUDA real, Perplexity, KL-Divergence, uso de VRAM y tareas JSON/código en Google Colab con llama.cpp."
+  canonicalPath="/methodology/"
+>
+  <section class="obsidian-hero-glow border-b border-white/10 bg-[#09090B]">
+    <div class="mx-auto max-w-[1380px] px-4 py-12 sm:px-8">
+      <article
+        style={`clip-path: ${CHAMFER_CARD};`}
+        class="border border-white/15 bg-zinc-950 p-6 sm:p-10"
+      >
+        <span class="inline-block border border-red-500/35 bg-red-500/10 px-3 py-1 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
+          PROTOCOLO CIENTÍFICO // QUANT STUDIO
+        </span>
+        <h1 class="mt-4 font-syne text-3xl font-extrabold text-white sm:text-5xl">Metodología Técnica de AI-Portal</h1>
+        <p class="mt-4 max-w-3xl text-sm leading-relaxed text-zinc-300 sm:text-base">
+          Muchas comparativas miden únicamente perplejidad (PPL), lo cual oculta degradaciones severas en generación de código y formato JSON cuando se comprimen pesos por debajo de 4 bits por peso (bpw). En AI-Portal evaluamos cada cuantización GGUF de Hugging Face bajo cuatro ejes reproducibles:
+        </p>
+
+        <div class="mt-8 grid gap-4 sm:grid-cols-2">
+          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+            <h2 class="font-syne text-base font-bold text-red-300">1. KL-Divergence vs Referencia</h2>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-300">
+              Calculamos los logits base del modelo en <code class="text-white">Q8_0 / BF16</code> sobre WikiText-2 y medimos la divergencia <code class="text-emerald-300">KL(P || Q)</code> media por token mediante <code class="text-white">llama-perplexity --kl-divergence-base</code>. Un KL &lt; 0.05 indica retención casi idéntica de la distribución original.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+            <h2 class="font-syne text-base font-bold text-red-300">2. Rendimiento CUDA (pp512 / tg128)</h2>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-300">
+              Ejecutamos <code class="text-white">llama-bench</code> compilado con CUDA sobre GPUs NVIDIA (L4 / A100 / T4) en 3 repeticiones promediadas para obtener tokens/s de prefill (prompt) y decode (generación continua), además de TTFT en ms.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+            <h2 class="font-syne text-base font-bold text-red-300">3. Contabilidad Real de VRAM</h2>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-300">
+              Combinamos telemetría de <code class="text-white">nvidia-smi</code> con la geometría exacta de capas, <code class="text-white">num_kv_heads</code> y <code class="text-white">head_dim</code> para calcular el impacto real de KV Cache en <code class="text-emerald-300">f16</code>, <code class="text-emerald-300">q8_0</code> y <code class="text-emerald-300">q4_0</code> a 8K, 16K y 32K de contexto.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+            <h2 class="font-syne text-base font-bold text-red-300">4. Evals Deterministas JSON &amp; Código</h2>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-300">
+              Cada quant levantada en <code class="text-white">llama-server</code> ejecuta <code class="text-white">runner/eval_tasks.json</code> a temperatura 0.0 validando esquemas JSON estrictos, tool calls, funciones Python ejecutadas en sandbox y SQL.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-6 rounded-xl border border-white/10 bg-black/50 p-5">
+          <h2 class="font-syne text-base font-bold text-white">Fórmula de Retención de Calidad (0–100%)</h2>
+          <p class="mt-2 text-xs leading-relaxed text-zinc-300">
+            Combinamos decaimiento exponencial de KL-Divergence (72% base) y delta de Perplejidad (28% base), ponderado con la tasa de aprobación determinista (<code class="text-red-300">0.70 * base + 0.30 * eval_pass_rate</code>). Cada dataset mantiene etiqueta transparente de origen (<code class="text-emerald-300">colab_cuda_verified</code> vs <code class="text-amber-300">seed_demo_calibrated</code>).
+          </p>
+        </div>
+      </article>
+    </div>
+  </section>
+</BaseLayout>

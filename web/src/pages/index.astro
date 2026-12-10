@@ -1,0 +1,121 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { AdSlot } from '../components/AdSlot';
+import { HeroTelemetryConsole } from '../components/HeroTelemetryConsole';
+import { LeaderboardExplorer } from '../components/LeaderboardExplorer';
+import { PlugAndPlayConfigurator } from '../components/PlugAndPlayConfigurator';
+import { CHAMFER_PILL } from '../lib/obsidianTheme';
+import rawDataset from '../data/generated.json';
+import type { GeneratedDataset } from '../lib/types';
+
+const dataset = rawDataset as unknown as GeneratedDataset;
+const vramTiers = dataset.summary.vram_tiers_gb;
+---
+
+<BaseLayout title="AI-Portal" canonicalPath="/">
+  {/* Band 1: Obsidian Crimson Hero + Interactive Node Console Card */}
+  <section class="obsidian-hero-glow border-b border-white/10 bg-[#09090B]">
+    <div class="mx-auto max-w-[1380px] px-4 py-12 sm:px-8 sm:py-16">
+      <div class="grid items-center gap-10 lg:grid-cols-12">
+        <div class="lg:col-span-7">
+          <div class="inline-block border border-red-500/35 bg-red-500/10 px-3 py-1 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
+            CUDA QUANTIZATION BENCHMARK // HUGGING FACE GGUF
+          </div>
+
+          <h1 class="mt-4 font-syne text-4xl font-extrabold leading-[0.98] tracking-tight text-white sm:text-6xl xl:text-[66px]">
+            Cuantización GGUF<br />
+            <span class="bg-gradient-to-r from-[#EF4444] via-[#F97316] to-white bg-clip-text text-transparent">
+              Precisión sin Exceso de VRAM.
+            </span>
+          </h1>
+
+          <p class="mt-5 max-w-2xl text-sm leading-relaxed text-zinc-300 sm:text-lg">
+            Medimos <strong class="text-white">KL-Divergence</strong>, <strong class="text-white">Perplexity</strong>,{' '}
+            <strong class="text-white">velocidad CUDA (tok/s)</strong> y <strong class="text-white">VRAM real</strong> para darte el comando y preset exacto (<code class="text-red-300">.conf</code> / <code class="text-white">ai-cli</code> / <code class="text-emerald-300">llama.cpp</code>) que cabe en tu gráfica.
+          </p>
+
+          <div class="mt-7 flex flex-wrap items-center gap-3.5">
+            <a
+              href="/configurator/"
+              style={`clip-path: ${CHAMFER_PILL};`}
+              class="inline-flex items-center gap-3 bg-gradient-to-r from-[#DC2626] to-[#EF4444] px-7 py-4 font-syne text-sm font-bold text-white shadow-[0_14px_34px_-10px_rgba(220,38,38,0.65)] transition hover:-translate-y-0.5"
+            >
+              <span>Abrir Configurador Plug &amp; Play</span>
+              <span aria-hidden="true">→</span>
+            </a>
+
+            <a
+              href="/gpu/8gb/"
+              style={`clip-path: ${CHAMFER_PILL};`}
+              class="inline-flex items-center gap-2 bg-white px-6 py-4 font-mono-tech text-xs font-extrabold uppercase tracking-wider text-black transition hover:bg-zinc-200"
+            >
+              <span>Rankings 8GB</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+
+            <a
+              href="/methodology/"
+              style={`clip-path: ${CHAMFER_PILL};`}
+              class="inline-flex items-center gap-2 border border-white/15 bg-white/5 px-6 py-4 font-mono-tech text-xs text-zinc-200 backdrop-blur-md transition hover:border-red-400/50 hover:bg-white/10"
+            >
+              <span>Metodología KL-Div</span>
+            </a>
+          </div>
+
+          <div class="mt-8 flex flex-wrap items-center gap-2 border-t border-white/10 pt-5 font-mono-tech text-[11px]">
+            <span class="mr-1 uppercase tracking-wider text-zinc-500">GPU Tiers:</span>
+            {vramTiers.map((gb) => (
+              <a
+                href={`/gpu/${gb}gb/`}
+                style={`clip-path: ${CHAMFER_PILL};`}
+                class="border border-white/10 bg-white/[0.03] px-3 py-1.5 text-zinc-300 transition hover:border-red-500/45 hover:bg-red-950/25 hover:text-white"
+              >
+                {gb} GB
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          <HeroTelemetryConsole client:load models={dataset.models} />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {/* Band 2: Alternate Console Band — Leaderboard */}
+  <section class="border-b border-white/10 bg-[#0B0B0E]">
+    <div class="mx-auto max-w-[1380px] px-4 py-12 sm:px-8">
+      {dataset.summary.verified_models === 0 && (
+        <div class="mb-6 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-3 font-mono-tech text-xs text-amber-300">
+          <strong>[TELEMETRÍA DEMO CALIBRADA]</strong> El catálogo actual usa registros <code class="text-white">seed_demo_calibrated</code>. Ejecuta <code class="text-white">runner/quant_benchmark.ipynb</code> en Google Colab Pro para añadir mediciones CUDA reales (<code class="text-emerald-300">colab_cuda_verified</code>).
+        </div>
+      )}
+
+      <AdSlot slotKey="topLeaderboard" format="banner" />
+
+      <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
+            BENCHMARK INDEX // {dataset.summary.total_models} MODELOS · {dataset.summary.total_quants} QUANTS
+          </span>
+          <h2 class="mt-2 font-syne text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+            Leaderboard GGUF
+          </h2>
+        </div>
+        <span class="font-mono-tech text-xs text-zinc-500">
+          BUILD_TS: {dataset.generated_at}
+        </span>
+      </div>
+
+      <LeaderboardExplorer client:load models={dataset.models} />
+    </div>
+  </section>
+
+  {/* Band 3: Showcase Plug & Play Verificator */}
+  <section class="border-b border-white/10 bg-[#09090B]">
+    <div class="mx-auto max-w-[1380px] px-4 py-12 sm:px-8">
+      <PlugAndPlayConfigurator client:visible models={dataset.models} allowModelSwitch={true} />
+    </div>
+  </section>
+</BaseLayout>

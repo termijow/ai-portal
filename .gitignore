@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Colab / downloaded GGUF models
+/models/
+*.gguf
+*.bin
+*.logits
+
+# Node / Astro build artifacts
+web/node_modules/
+web/dist/
+web/.astro/
+web/src/data/generated.json
+web/public/presets/
+
+# Deployment secrets
+.env
+deploy/.env
+
+# OS / IDE
+.DS_Store
+Thumbs.db

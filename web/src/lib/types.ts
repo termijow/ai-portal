@@ -1,0 +1,141 @@
+export type MeasurementSource = 'colab_cuda_verified' | 'local_verified' | 'seed_demo_calibrated';
+
+export interface ModelArchitecture {
+  params_b: number;
+  active_params_b: number;
+  is_moe: boolean;
+  num_layers: number;
+  num_kv_heads: number;
+  head_dim: number;
+  context_limit: number;
+  license: string;
+  family: string;
+  architecture_type: string;
+  supports_thinking: boolean;
+  supports_mtp: boolean;
+  mmproj_file?: string;
+}
+
+export interface RuntimeConfig {
+  model_slug: string;
+  quant_name: string;
+  hf_repo: string;
+  hf_file: string;
+  hf_resolve_url: string;
+  ngl: number;
+  offload_mode: string;
+  ctx_size: number;
+  batch_size: number;
+  ubatch_size: number;
+  cache_type_k: string;
+  cache_type_v: string;
+  flash_attn: string;
+  fit: string;
+  reasoning: string;
+  thinking_level: string;
+  max_tokens: number;
+  temperature: number;
+  top_p: number;
+  top_k: number;
+  min_p: number;
+  presence_penalty: number;
+  spec_type: string;
+  mtp: string;
+  override_tensor: string;
+}
+
+export interface QuantEntry {
+  quant_name: string;
+  quant_slug: string;
+  file_stem: string;
+  gguf_file: string;
+  shard_files: string[];
+  hf_repo: string;
+  hf_resolve_url: string;
+  bpw: number;
+  file_size_gb: number;
+  is_reference: boolean;
+  is_pareto: boolean;
+  quality_score: number;
+  pp512_tps: number;
+  tg128_tps: number;
+  ttft_ms: number;
+  vram_weights_mib: number;
+  vram_kv_8k_mib: number;
+  vram_kv_32k_mib: number;
+  vram_total_8k_mib: number;
+  vram_total_32k_mib: number;
+  fits_tiers_8k_gb: number[];
+  fits_tiers_32k_gb: number[];
+  min_tier_8k_gb: number | null;
+  ppl_wikitext2: number | null;
+  ppl_delta_vs_ref: number | null;
+  kl_divergence: number | null;
+  eval_pass_rate: number | null;
+  eval_json_valid_rate: number | null;
+  eval_code_pass_rate: number | null;
+  gpu_measured: string;
+  llama_cpp_build: string;
+  measured_at: string;
+  runtime_config: RuntimeConfig;
+  aicli_conf_path: string;
+  json_bundle_path: string;
+  aicli_conf_text: string;
+  aicli_commands: {
+    preset_url: string;
+    conf_filename: string;
+    bash: string;
+    powershell: string;
+  };
+  llama_server_command: string;
+  notes: string;
+}
+
+export interface ModelRecord {
+  slug: string;
+  name: string;
+  creator: string;
+  hf_base_repo: string;
+  hf_gguf_repo: string;
+  measurement_source: MeasurementSource;
+  description: string;
+  tags: string[];
+  updated_at: string;
+  architecture: ModelArchitecture;
+  sweet_spot_quant: string;
+  sweet_spot_quality: number;
+  sweet_spot_tg128: number;
+  sweet_spot_vram_8k_gb: number;
+  min_tier_8k_gb: number | null;
+  quants: QuantEntry[];
+}
+
+export interface GpuTierEntry {
+  model_slug: string;
+  model_name: string;
+  creator: string;
+  params_b: number;
+  active_params_b: number;
+  is_moe: boolean;
+  measurement_source: MeasurementSource;
+  best_quant: string;
+  quality_score: number;
+  tg128_tps: number;
+  pp512_tps: number;
+  vram_8k_gb: number;
+  kl_divergence: number | null;
+  aicli_conf_path: string;
+}
+
+export interface GeneratedDataset {
+  generated_at: string;
+  site_base_url: string;
+  summary: {
+    total_models: number;
+    total_quants: number;
+    verified_models: number;
+    vram_tiers_gb: number[];
+  };
+  models: ModelRecord[];
+  gpu_tiers: Record<string, GpuTierEntry[]>;
+}

@@ -1,0 +1,51 @@
+import { SITE_CONFIG } from '../config/site.config';
+import { CHAMFER_CARD } from '../lib/obsidianTheme';
+
+interface AdSlotProps {
+  slotKey: keyof typeof SITE_CONFIG.ads.slots;
+  label?: string;
+  format?: 'banner' | 'rectangle' | 'sidebar';
+}
+
+export function AdSlot({ slotKey, label = 'Espacio Publicitario / Patrocinio', format = 'banner' }: AdSlotProps) {
+  const { ads } = SITE_CONFIG;
+  const minHeight = format === 'sidebar' ? 'min-h-[250px]' : format === 'rectangle' ? 'min-h-[160px]' : 'min-h-[96px]';
+
+  if (ads.enabled) {
+    return (
+      <div
+        style={{ clipPath: CHAMFER_CARD }}
+        className={`my-6 flex w-full items-center justify-center border border-white/10 bg-[#0B0B0E] p-3 ${minHeight}`}
+      >
+        <ins
+          className="adsbygoogle block w-full"
+          style={{ display: 'block' }}
+          data-ad-client={ads.adsensePublisherId}
+          data-ad-slot={ads.slots[slotKey]}
+          data-ad-format="auto"
+          data-full-width-responsive="true"
+        />
+      </div>
+    );
+  }
+
+  if (!ads.showPlaceholderPreview) {
+    return null;
+  }
+
+  return (
+    <aside
+      aria-label={label}
+      style={{ clipPath: CHAMFER_CARD }}
+      className={`my-6 flex flex-col items-center justify-center border border-white/10 bg-[#0B0B0E] px-5 py-4 text-center ${minHeight}`}
+    >
+      <span className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.2em] text-red-400">
+        ADSENSE PRE-WIRED SLOT // {slotKey}
+      </span>
+      <p className="mt-1.5 text-xs text-zinc-400">
+        Activa tu <code className="text-zinc-200">ca-pub-...</code> en{' '}
+        <code className="text-red-300">src/config/site.config.ts</code> para monetizar sin degradar CLS.
+      </p>
+    </aside>
+  );
+}

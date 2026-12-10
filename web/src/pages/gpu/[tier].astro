@@ -1,0 +1,137 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { AdSlot } from '../../components/AdSlot';
+import { SITE_CONFIG } from '../../config/site.config';
+import { CHAMFER_CARD, CHAMFER_PILL } from '../../lib/obsidianTheme';
+import rawDataset from '../../data/generated.json';
+import type { GeneratedDataset, GpuTierEntry } from '../../lib/types';
+
+export function getStaticPaths() {
+  const dataset = rawDataset as unknown as GeneratedDataset;
+  return dataset.summary.vram_tiers_gb.map((gb) => ({
+    params: { tier: `${gb}gb` },
+    props: {
+      vramGb: gb,
+      entries: dataset.gpu_tiers[String(gb)] || [],
+      allTiers: dataset.summary.vram_tiers_gb,
+    },
+  }));
+}
+
+interface Props {
+  vramGb: number;
+  entries: GpuTierEntry[];
+  allTiers: number[];
+}
+
+const { vramGb, entries, allTiers } = Astro.props;
+---
+
+<BaseLayout
+  title={`Mejores Modelos GGUF para GPU de ${vramGb} GB VRAM`}
+  description={`Ranking de los mejores modelos locales y cuantizaciones GGUF que corren al 100% en GPU de ${vramGb} GB VRAM con 8K de contexto.`}
+  canonicalPath={`/gpu/${vramGb}gb/`}
+>
+  <section class="obsidian-hero-glow border-b border-white/10 bg-[#09090B]">
+    <div class="mx-auto max-w-[1380px] px-4 py-10 sm:px-8">
+      <span class="inline-block border border-red-500/35 bg-red-500/10 px-3 py-1 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
+        HARDWARE RANKING // {vramGb} GB VRAM TIER
+      </span>
+      <h1 class="mt-3 font-syne text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+        Mejores Cuantizaciones para {vramGb} GB VRAM
+      </h1>
+      <p class="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-300">
+        Ordenados por retención de calidad (<strong class="text-white">KL-Divergence + Eval Pass Rate</strong>) garantizando que pesos + KV Cache (8K) + buffers de cómputo quepan dentro del 92% seguro de {vramGb} GB VRAM.
+      </p>
+
+      <div class="mt-6 flex flex-wrap gap-2 font-mono-tech text-xs">
+        {allTiers.map((gb) => (
+          <a
+            href={`/gpu/${gb}gb/`}
+            style={`clip-path: ${CHAMFER_PILL};`}
+            class={`border px-3.5 py-1.5 transition ${
+              gb === vramGb
+                ? 'border-red-500 bg-[#DC2626] font-bold text-white shadow-[0_0_20px_-6px_rgba(220,38,38,0.65)]'
+                : 'border-white/10 bg-white/[0.03] text-zinc-300 hover:border-white/25 hover:text-white'
+            }`}
+          >
+            {gb} GB VRAM
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="border-b border-white/10 bg-[#0B0B0E]">
+    <div class="mx-auto max-w-[1380px] px-4 py-10 sm:px-8">
+      <AdSlot slotKey="topLeaderboard" format="banner" />
+
+      {entries.length > 0 ? (
+        <div
+          style={`clip-path: ${CHAMFER_CARD};`}
+          class="overflow-x-auto border border-white/15 bg-zinc-950 p-5 sm:p-7"
+        >
+          <table class="w-full min-w-[680px] border-collapse text-left text-sm">
+            <thead>
+              <tr class="border-b border-white/10 font-mono-tech text-[10px] uppercase tracking-[0.18em] text-zinc-400">
+                <th class="py-3 pr-4">Modelo</th>
+                <th class="px-3 py-3">Quant Recomendada</th>
+                <th class="px-3 py-3">Calidad</th>
+                <th class="px-3 py-3">Velocidad (tg128)</th>
+                <th class="px-3 py-3">VRAM 8K</th>
+                <th class="pl-3 py-3 text-right">Config / Preset</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/10">
+              {entries.map((entry) => (
+                <tr class="transition hover:bg-red-950/20">
+                  <td class="py-4 pr-4">
+                    <a href={`/models/${entry.model_slug}/`} class="font-syne text-base font-bold text-white hover:text-red-300">
+                      {entry.model_name}
+                    </a>
+                    <div class="mt-0.5 font-mono-tech text-[11px] text-zinc-400">
+                      {entry.creator} · {entry.params_b}B
+                    </div>
+                  </td>
+                  <td class="px-3 py-4">
+                    <span class="border border-red-500/35 bg-red-500/10 px-2.5 py-1 font-mono-tech text-xs font-bold text-red-300">
+                      {entry.best_quant}
+                    </span>
+                  </td>
+                  <td class="px-3 py-4 font-mono-tech font-bold text-emerald-300">{entry.quality_score}%</td>
+                  <td class="px-3 py-4 font-mono-tech font-semibold text-white">{entry.tg128_tps} tok/s</td>
+                  <td class="px-3 py-4 font-mono-tech text-amber-300">{entry.vram_8k_gb} GB</td>
+                  <td class="pl-3 py-4 text-right">
+                    <a
+                      href={`/models/${entry.model_slug}/#plug-and-play`}
+                      style={`clip-path: ${CHAMFER_PILL};`}
+                      class="inline-block bg-white px-3.5 py-1.5 font-mono-tech text-[11px] font-extrabold uppercase tracking-wider text-black hover:bg-zinc-200"
+                    >
+                      Abrir Preset →
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div
+          style={`clip-path: ${CHAMFER_CARD};`}
+          class="border border-white/15 bg-zinc-950 p-8 text-center"
+        >
+          <p class="text-sm text-zinc-300">Aún no hay modelos en el catálogo actual que entren al 100% en {vramGb} GB VRAM.</p>
+          <a
+            href={SITE_CONFIG.affiliates.runpod.urlTemplate}
+            target="_blank"
+            rel="noopener noreferrer sponsored"
+            style={`clip-path: ${CHAMFER_PILL};`}
+            class="mt-5 inline-block bg-[#DC2626] px-5 py-2.5 font-mono-tech text-xs font-bold uppercase tracking-wider text-white hover:bg-[#b91c1c]"
+          >
+            Probar modelos más grandes en RunPod GPU →
+          </a>
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>

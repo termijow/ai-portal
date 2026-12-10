@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { AdSlot } from '../components/AdSlot';
+import { PlugAndPlayConfigurator } from '../components/PlugAndPlayConfigurator';
+import rawDataset from '../data/generated.json';
+import type { GeneratedDataset } from '../lib/types';
+
+const dataset = rawDataset as unknown as GeneratedDataset;
+---
+
+<BaseLayout
+  title="Calculadora VRAM & Generador Plug-and-Play"
+  description="Calcula exactamente qué cuantización GGUF cabe en tu GPU y exporta los comandos y archivos .conf exactos para ai-cli y llama-server."
+  canonicalPath="/configurator/"
+>
+  <section class="obsidian-hero-glow border-b border-white/10 bg-[#09090B]">
+    <div class="mx-auto max-w-[1380px] px-4 py-10 sm:px-8">
+      <span class="inline-block border border-red-500/35 bg-red-500/10 px-3 py-1 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
+        HARDWARE FIT CALCULATOR // PLUG &amp; PLAY
+      </span>
+      <h1 class="mt-3 font-syne text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+        Calculadora VRAM &amp; Configurador Exacto
+      </h1>
+      <p class="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-300 sm:text-base">
+        Ajusta tu GPU/APU, ventana de contexto y cuantización de caché KV (<code class="text-red-300">f16 / q8_0 / q4_0</code>) para calcular capas GPU (<code class="text-emerald-300">-ngl</code>) y descargar tu configuración lista.
+      </p>
+    </div>
+  </section>
+
+  <section class="border-b border-white/10 bg-[#0B0B0E]">
+    <div class="mx-auto max-w-[1380px] px-4 py-10 sm:px-8">
+      <PlugAndPlayConfigurator client:load models={dataset.models} allowModelSwitch={true} />
+      <AdSlot slotKey="modelMidBanner" format="banner" />
+    </div>
+  </section>
+</BaseLayout>

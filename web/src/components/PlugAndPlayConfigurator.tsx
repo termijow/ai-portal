@@ -1,0 +1,413 @@
+import { useMemo, useState } from 'react';
+import { SITE_CONFIG } from '../config/site.config';
+import { buildLiveConfigs, type HardwareBackend, type KvCacheType } from '../lib/configurator';
+import { CHAMFER_CARD, CHAMFER_PILL } from '../lib/obsidianTheme';
+import type { ModelRecord } from '../lib/types';
+
+interface PlugAndPlayConfiguratorProps {
+  models: ModelRecord[];
+  initialModelSlug?: string;
+  initialQuantName?: string;
+  allowModelSwitch?: boolean;
+}
+
+const VRAM_OPTIONS = [4, 6, 8, 12, 16, 24, 48];
+const CTX_OPTIONS = [4096, 8192, 16384, 32768, 65536];
+const KV_OPTIONS: KvCacheType[] = ['f16', 'q8_0', 'q4_0'];
+const BACKENDS: { id: HardwareBackend; label: string }[] = [
+  { id: 'CUDA', label: 'NVIDIA CUDA' },
+  { id: 'VULKAN', label: 'Vulkan (AMD / APU)' },
+  { id: 'ROCM', label: 'AMD ROCm (Linux)' },
+  { id: 'CPU', label: 'CPU + RAM' },
+];
+
+type ExportTab = 'aicli_ps' | 'aicli_bash' | 'llama_server' | 'conf' | 'json' | 'ollama';
+
+export function PlugAndPlayConfigurator({
+  models,
+  initialModelSlug,
+  initialQuantName,
+  allowModelSwitch = true,
+}: PlugAndPlayConfiguratorProps) {
+  const defaultModel = models.find((m) => m.slug === initialModelSlug) || models[0];
+  const [selectedSlug, setSelectedSlug] = useState<string>(defaultModel.slug);
+  const currentModel = useMemo(
+    () => models.find((m) => m.slug === selectedSlug) || models[0],
+    [models, selectedSlug]
+  );
+
+  const defaultQuantName =
+    initialQuantName ||
+    currentModel.sweet_spot_quant ||
+    currentModel.quants[0].quant_name;
+
+  const [selectedQuantName, setSelectedQuantName] = useState<string>(defaultQuantName);
+  const currentQuant = useMemo(
+    () =>
+      currentModel.quants.find((q) => q.quant_name === selectedQuantName) ||
+      currentModel.quants.find((q) => q.quant_name === currentModel.sweet_spot_quant) ||
+      currentModel.quants[0],
+    [currentModel, selectedQuantName]
+  );
+
+  const [vramGb, setVramGb] = useState<number>(8);
+  const [ctxSize, setCtxSize] = useState<number>(currentQuant.runtime_config.ctx_size || 8192);
+  const [cacheType, setCacheType] = useState<KvCacheType>(
+    (currentQuant.runtime_config.cache_type_k as KvCacheType) || 'q8_0'
+  );
+  const [backend, setBackend] = useState<HardwareBackend>('CUDA');
+  const [activeTab, setActiveTab] = useState<ExportTab>('aicli_ps');
+  const [copied, setCopied] = useState(false);
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : SITE_CONFIG.siteUrl;
+
+  const built = useMemo(
+    () => buildLiveConfigs(currentModel, currentQuant, vramGb, ctxSize, cacheType, cacheType, backend, origin),
+    [currentModel, currentQuant, vramGb, ctxSize, cacheType, backend, origin]
+  );
+
+  const codeToDisplay = useMemo(() => {
+    switch (activeTab) {
+      case 'aicli_ps':
+        return built.aicliPowerShell;
+      case 'aicli_bash':
+        return built.aicliBash;
+      case 'llama_server':
+        return built.llamaArgs;
+      case 'conf':
+        return built.confText;
+      case 'json':
+        return built.jsonConfig;
+      case 'ollama':
+        return built.ollamaModelfile;
+    }
+  }, [activeTab, built]);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(codeToDisplay);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard fallback silently ignored
+    }
+  };
+
+  const handleDownloadConf = () => {
+    const blob = new Blob([built.confText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = built.confFilename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadJson = () => {
+    const blob = new Blob([built.jsonConfig], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${currentQuant.file_stem}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const est = built.estimate;
+  const statusBadge =
+    est.offloadStatus === 'full_gpu'
+      ? {
+          text: `VERIFICADO // 100% GPU OFFLOAD (-ngl ${est.recommendedNgl})`,
+          cls: 'border border-emerald-500/40 bg-emerald-500/20 text-emerald-300',
+        }
+      : est.offloadStatus === 'hybrid_gpu_ram'
+      ? {
+          text: `HÍBRIDO GPU+RAM (${est.recommendedNgl}/${currentModel.architecture.num_layers} CAPAS GPU)`,
+          cls: 'border border-amber-500/40 bg-amber-500/15 text-amber-300',
+        }
+      : {
+          text: 'VRAM INSUFICIENTE // OFFLOAD CPU O CLOUD',
+          cls: 'border border-red-500/50 bg-red-950/40 text-red-300',
+        };
+
+  return (
+    <section
+      id="plug-and-play"
+      style={{ clipPath: CHAMFER_CARD }}
+      className="crimson-showcase border border-red-500/25 p-6 sm:p-10"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-6">
+        <div>
+          <span className="inline-block border border-red-500/35 bg-red-500/10 px-3 py-1 font-mono-tech text-[11px] uppercase tracking-widest text-red-300">
+            PLUG &amp; PLAY VERIFICATOR // DEPLOY EXACTO
+          </span>
+          <h2 className="mt-3 font-syne text-2xl font-extrabold text-white sm:text-4xl">
+            {currentModel.name} · <span className="text-red-400">{currentQuant.quant_name}</span>
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-300">
+            Ajusta tu hardware local para calcular capas exactas (<code className="text-red-300">-ngl</code>), caché KV (<code className="text-white">f16 / q8_0 / q4_0</code>) y exportar el comando listo para{' '}
+            <code className="text-emerald-300">ai-cli</code> o <code className="text-white">llama-server</code>.
+          </p>
+        </div>
+
+        <div className="text-right">
+          <div className="font-mono-tech text-[10px] uppercase tracking-widest text-zinc-400">VRAM ESTIMADA TOTAL</div>
+          <div className="mt-1 font-syne text-3xl font-extrabold text-white tabular-nums">{est.totalGb} GB</div>
+        </div>
+      </div>
+
+      {/* Hardware Controls Grid */}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {allowModelSwitch && (
+          <label className="block">
+            <span className="mb-1.5 block font-mono-tech text-[11px] uppercase tracking-wider text-zinc-400">
+              Modelo HF
+            </span>
+            <select
+              value={selectedSlug}
+              onChange={(e) => {
+                const next = models.find((m) => m.slug === e.target.value) || models[0];
+                setSelectedSlug(next.slug);
+                setSelectedQuantName(next.sweet_spot_quant || next.quants[0].quant_name);
+              }}
+              className="w-full rounded-lg border border-white/15 bg-black/70 px-3 py-2.5 font-mono-tech text-xs text-white focus:border-red-500 focus:outline-none"
+            >
+              {models.map((m) => (
+                <option key={m.slug} value={m.slug}>
+                  {m.name} ({m.architecture.params_b}B)
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        <label className="block">
+          <span className="mb-1.5 block font-mono-tech text-[11px] uppercase tracking-wider text-zinc-400">
+            Cuantización GGUF
+          </span>
+          <select
+            value={currentQuant.quant_name}
+            onChange={(e) => setSelectedQuantName(e.target.value)}
+            className="w-full rounded-lg border border-white/15 bg-black/70 px-3 py-2.5 font-mono-tech text-xs text-white focus:border-red-500 focus:outline-none"
+          >
+            {currentModel.quants.map((q) => (
+              <option key={q.quant_name} value={q.quant_name}>
+                {q.quant_name} ({q.file_size_gb} GB · {q.quality_score}% cal.)
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="block">
+          <span className="mb-1.5 block font-mono-tech text-[11px] uppercase tracking-wider text-zinc-400">
+            VRAM de tu GPU
+          </span>
+          <select
+            value={vramGb}
+            onChange={(e) => setVramGb(Number(e.target.value))}
+            className="w-full rounded-lg border border-white/15 bg-black/70 px-3 py-2.5 font-mono-tech text-xs text-white focus:border-red-500 focus:outline-none"
+          >
+            {VRAM_OPTIONS.map((gb) => (
+              <option key={gb} value={gb}>
+                {gb} GB VRAM
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="block">
+          <span className="mb-1.5 block font-mono-tech text-[11px] uppercase tracking-wider text-zinc-400">
+            Contexto (--ctx-size)
+          </span>
+          <select
+            value={ctxSize}
+            onChange={(e) => setCtxSize(Number(e.target.value))}
+            className="w-full rounded-lg border border-white/15 bg-black/70 px-3 py-2.5 font-mono-tech text-xs text-white focus:border-red-500 focus:outline-none"
+          >
+            {CTX_OPTIONS.filter((c) => c <= currentModel.architecture.context_limit).map((ctx) => (
+              <option key={ctx} value={ctx}>
+                {ctx.toLocaleString()} tokens ({ctx / 1024}K)
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="block">
+          <span className="mb-1.5 block font-mono-tech text-[11px] uppercase tracking-wider text-zinc-400">
+            KV Cache (-ctk / -ctv)
+          </span>
+          <select
+            value={cacheType}
+            onChange={(e) => setCacheType(e.target.value as KvCacheType)}
+            className="w-full rounded-lg border border-white/15 bg-black/70 px-3 py-2.5 font-mono-tech text-xs text-white focus:border-red-500 focus:outline-none"
+          >
+            {KV_OPTIONS.map((kv) => (
+              <option key={kv} value={kv}>
+                {kv} {kv === 'f16' ? '(Máx calidad)' : kv === 'q8_0' ? '(Equilibrado)' : '(Ahorro VRAM)'}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {/* Backend Selector Pills */}
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        <span className="mr-1 font-mono-tech text-[11px] uppercase tracking-wider text-zinc-400">Motor:</span>
+        {BACKENDS.map((b) => (
+          <button
+            key={b.id}
+            type="button"
+            onClick={() => setBackend(b.id)}
+            style={{ clipPath: CHAMFER_PILL }}
+            className={`px-3.5 py-1.5 font-mono-tech text-[11px] uppercase tracking-wider transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
+              backend === b.id
+                ? 'bg-[#DC2626] font-bold text-white shadow-[0_0_24px_rgba(220,38,38,0.45)]'
+                : 'border border-white/15 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            {b.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Inner Verification & Command Sub-Panel (Section 5.C) */}
+      <div
+        style={{ clipPath: CHAMFER_CARD }}
+        className="mt-6 space-y-5 border border-white/15 bg-black/70 p-5 sm:p-7"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div className="font-mono-tech text-xs text-zinc-400">
+            PESOS <span className="text-white">{(est.weightsMib / 1024).toFixed(2)} GB</span> · KV{' '}
+            <span className="text-white">{est.kvMib.toFixed(0)} MiB</span> · COMPUTE{' '}
+            <span className="text-white">{est.computeMib.toFixed(0)} MiB</span>
+          </div>
+
+          <span
+            style={{ clipPath: CHAMFER_PILL }}
+            className={`px-3 py-1 font-mono-tech text-[11px] font-bold uppercase tracking-wider ${statusBadge.cls}`}
+          >
+            {statusBadge.text}
+          </span>
+        </div>
+
+        {/* VRAM Bar */}
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+          <div
+            className={`h-full transition-all duration-300 ${
+              est.offloadStatus === 'full_gpu'
+                ? 'bg-gradient-to-r from-[#EF4444] via-[#F97316] to-emerald-400'
+                : est.offloadStatus === 'hybrid_gpu_ram'
+                ? 'bg-amber-400'
+                : 'bg-[#DC2626]'
+            }`}
+            style={{ width: `${Math.min(100, est.usagePct)}%` }}
+          />
+        </div>
+
+        {est.needsCloudUpgrade && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/35 bg-red-950/25 p-4">
+            <div className="text-xs text-zinc-200">
+              <strong className="font-syne text-sm text-white">¿Excede tu GPU de {vramGb} GB?</strong>{' '}
+              Lanza <code className="text-red-300">{currentQuant.gguf_file}</code> con 100% GPU VRAM en nube dedicada:
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={SITE_CONFIG.affiliates.runpod.urlTemplate}
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                style={{ clipPath: CHAMFER_PILL }}
+                className="bg-[#DC2626] px-4 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-[#b91c1c]"
+              >
+                {SITE_CONFIG.affiliates.runpod.label} →
+              </a>
+              <a
+                href={SITE_CONFIG.affiliates.vastai.urlTemplate}
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                style={{ clipPath: CHAMFER_PILL }}
+                className="border border-white/15 bg-white/5 px-4 py-2 font-mono-tech text-[11px] uppercase tracking-wider text-zinc-200 transition hover:border-red-400/50 hover:bg-white/10"
+              >
+                {SITE_CONFIG.affiliates.vastai.label}
+              </a>
+            </div>
+          </div>
+        )}
+
+        {/* Export Tabs & Chamfer Action Buttons */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1.5 font-mono-tech text-[11px]">
+            {(
+              [
+                ['aicli_ps', 'AI-CLI (PowerShell)'],
+                ['aicli_bash', 'AI-CLI (Bash)'],
+                ['llama_server', 'llama-server'],
+                ['conf', 'Preset .conf'],
+                ['json', 'JSON'],
+                ['ollama', 'Ollama'],
+              ] as [ExportTab, string][]
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                style={{ clipPath: CHAMFER_PILL }}
+                className={`border px-3 py-1.5 transition ${
+                  activeTab === id
+                    ? 'border-red-500 bg-red-500/20 font-bold text-white'
+                    : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:border-white/25 hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleDownloadConf}
+              style={{ clipPath: CHAMFER_PILL }}
+              className="border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500/20"
+            >
+              ⬇ Descargar .conf
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadJson}
+              style={{ clipPath: CHAMFER_PILL }}
+              className="border border-white/15 bg-white/5 px-3.5 py-2 font-mono-tech text-[11px] uppercase tracking-wider text-zinc-200 transition hover:border-red-400/50 hover:bg-white/10"
+            >
+              ⬇ JSON
+            </button>
+            <button
+              type="button"
+              onClick={handleCopy}
+              style={{ clipPath: CHAMFER_PILL }}
+              className="bg-white px-4 py-2 font-mono-tech text-[11px] font-extrabold uppercase tracking-wider text-black transition hover:bg-zinc-200"
+            >
+              {copied ? '✓ Copiado' : 'Copiar Comando'}
+            </button>
+          </div>
+        </div>
+
+        <pre className="max-h-80 overflow-x-auto rounded-xl border border-white/10 bg-[#07070A] p-4 font-mono-tech text-xs leading-relaxed text-zinc-200">
+          <code>{codeToDisplay}</code>
+        </pre>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] text-zinc-500">
+          <span>
+            HF_FILE: <code className="text-zinc-300">{currentQuant.hf_repo}/{currentQuant.gguf_file}</code>
+          </span>
+          <a
+            href={currentQuant.hf_resolve_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-red-300 underline hover:text-white"
+          >
+            Descarga directa GGUF en Hugging Face ↗
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}

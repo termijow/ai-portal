@@ -1,0 +1,132 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { AdSlot } from '../../components/AdSlot';
+import { ModelDeepDive } from '../../components/ModelDeepDive';
+import { CHAMFER_CARD } from '../../lib/obsidianTheme';
+import rawDataset from '../../data/generated.json';
+import type { GeneratedDataset, ModelRecord } from '../../lib/types';
+
+export function getStaticPaths() {
+  const dataset = rawDataset as unknown as GeneratedDataset;
+  return dataset.models.map((model) => ({
+    params: { slug: model.slug },
+    props: { model },
+  }));
+}
+
+interface Props {
+  model: ModelRecord;
+}
+
+const { model } = Astro.props;
+const isVerified = model.measurement_source !== 'seed_demo_calibrated';
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: `${model.name} GGUF Quantization Benchmarks`,
+  description: model.description,
+  creator: { '@type': 'Organization', name: model.creator },
+  distribution: model.quants.map((q) => ({
+    '@type': 'DataDownload',
+    encodingFormat: 'application/octet-stream',
+    contentUrl: q.hf_resolve_url,
+    name: q.gguf_file,
+  })),
+};
+---
+
+<BaseLayout
+  title={`${model.name} — Benchmarks GGUF, KL-Divergence y Presets`}
+  description={`Análisis completo de cuantizaciones para ${model.name} (${model.hf_gguf_repo}): curva Pareto calidad/VRAM, velocidad tok/s y configuración plug-and-play.`}
+  canonicalPath={`/models/${model.slug}/`}
+  structuredData={structuredData}
+>
+  <section class="obsidian-hero-glow border-b border-white/10 bg-[#09090B]">
+    <div class="mx-auto max-w-[1380px] px-4 py-9 sm:px-8">
+      <nav class="mb-4 font-mono-tech text-[11px] uppercase tracking-wider text-zinc-500">
+        <a href="/" class="hover:text-white">Leaderboard</a>
+        <span class="mx-2 text-red-500">/</span>
+        <span class="text-zinc-200">{model.name}</span>
+      </nav>
+
+      <div
+        style={`clip-path: ${CHAMFER_CARD};`}
+        class="border border-white/15 bg-zinc-950/85 p-6 shadow-[0_24px_70px_-20px_rgba(220,38,38,0.35)] sm:p-8"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-6">
+          <div class="max-w-3xl">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="font-syne text-3xl font-extrabold text-white sm:text-4xl">{model.name}</h1>
+              <span
+                class={`border px-2.5 py-0.5 font-mono-tech text-[10px] font-bold uppercase ${
+                  isVerified
+                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                    : 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                }`}
+              >
+                {isVerified ? 'Colab CUDA Verificado' : 'Seed Demo Calibrado'}
+              </span>
+              <span class="border border-white/15 bg-white/[0.03] px-2.5 py-0.5 font-mono-tech text-[10px] text-zinc-300">
+                {model.architecture.license}
+              </span>
+            </div>
+
+            <p class="mt-3 text-sm leading-relaxed text-zinc-300">{model.description}</p>
+
+            <div class="mt-4 flex flex-wrap gap-4 font-mono-tech text-xs text-zinc-400">
+              <span>
+                BASE:{' '}
+                <a
+                  href={`https://huggingface.co/${model.hf_base_repo}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-red-300 underline hover:text-white"
+                >
+                  {model.hf_base_repo}
+                </a>
+              </span>
+              <span>
+                GGUF:{' '}
+                <a
+                  href={`https://huggingface.co/${model.hf_gguf_repo}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-emerald-300 underline hover:text-white"
+                >
+                  {model.hf_gguf_repo}
+                </a>
+              </span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 font-mono-tech sm:grid-cols-3">
+            <div class="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+              <div class="text-[10px] uppercase text-zinc-400">Sweet Spot</div>
+              <div class="mt-1 text-base font-extrabold text-red-300">{model.sweet_spot_quant}</div>
+            </div>
+            <div class="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+              <div class="text-[10px] uppercase text-zinc-400">Geometría KV</div>
+              <div class="mt-1 text-base font-extrabold text-white">
+                {model.architecture.num_layers}L · {model.architecture.num_kv_heads}H
+              </div>
+            </div>
+            <div class="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+              <div class="text-[10px] uppercase text-zinc-400">Ctx Máx</div>
+              <div class="mt-1 text-base font-extrabold text-emerald-300">
+                {(model.architecture.context_limit / 1024).toFixed(0)}K
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-b border-white/10 bg-[#0B0B0E]">
+    <div class="mx-auto max-w-[1380px] px-4 py-10 sm:px-8">
+      <ModelDeepDive client:load model={model} />
+      <AdSlot slotKey="modelMidBanner" format="banner" />
+    </div>
+  </section>
+</BaseLayout>

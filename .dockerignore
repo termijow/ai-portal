@@ -1,0 +1,15 @@
+.git
+.env
+deploy/.env
+**/__pycache__
+*.py[cod]
+.venv
+venv
+/models/
+*.gguf
+*.logits
+web/node_modules
+web/dist
+web/.astro
+web/src/data/generated.json
+web/public/presets

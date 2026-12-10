@@ -1,0 +1,127 @@
+---
+import { SITE_CONFIG } from '../config/site.config';
+import { CHAMFER_PILL } from '../lib/obsidianTheme';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  canonicalPath?: string;
+  structuredData?: Record<string, unknown>;
+}
+
+const {
+  title,
+  description = SITE_CONFIG.description,
+  canonicalPath = '/',
+  structuredData,
+} = Astro.props;
+
+const canonicalUrl = new URL(canonicalPath, SITE_CONFIG.siteUrl).toString();
+const fullTitle =
+  title === SITE_CONFIG.brandName ? `${title} — ${SITE_CONFIG.tagline}` : `${title} | ${SITE_CONFIG.brandName}`;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+
+    {SITE_CONFIG.ads.enabled && (
+      <script
+        async
+        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE_CONFIG.ads.adsensePublisherId}`}
+        crossorigin="anonymous"
+      />
+    )}
+
+    {structuredData && (
+      <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    )}
+  </head>
+  <body class="flex min-h-screen flex-col bg-[#09090B] text-zinc-100 antialiased selection:bg-[#DC2626] selection:text-white">
+    <header class="sticky top-0 z-40 border-b border-white/10 bg-[#09090B]/88 backdrop-blur-xl">
+      <div class="mx-auto flex h-16 max-w-[1380px] items-center justify-between px-4 sm:px-8">
+        <a href="/" class="flex items-center gap-2.5 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#DC2626] to-[#991B1B] font-syne text-sm font-black text-white shadow-[0_0_20px_rgba(220,38,38,0.45)]">
+            AI
+          </span>
+          <span class="font-syne text-sm font-extrabold tracking-tight uppercase">{SITE_CONFIG.brandName}</span>
+          <span class="hidden border-l border-white/15 pl-2 font-mono-tech text-[10px] uppercase tracking-[0.2em] text-red-400 sm:inline-block">
+            {SITE_CONFIG.shortMark}
+          </span>
+        </a>
+
+        <nav class="hidden items-center gap-7 font-mono-tech text-[11px] uppercase tracking-wider text-zinc-400 lg:flex">
+          <a href="/" class="transition hover:text-white">Leaderboard</a>
+          <a href="/gpu/8gb/" class="transition hover:text-white">8GB GPU</a>
+          <a href="/gpu/12gb/" class="transition hover:text-white">12GB GPU</a>
+          <a href="/gpu/24gb/" class="transition hover:text-white">24GB GPU</a>
+          <a href="/methodology/" class="transition hover:text-white">Metodología</a>
+        </nav>
+
+        <div class="flex items-center gap-2.5">
+          <a
+            href="/methodology/"
+            class="hidden rounded-lg border border-white/15 px-3 py-1.5 font-mono-tech text-[11px] text-zinc-200 transition hover:border-white/40 sm:inline-block lg:hidden"
+          >
+            Metodología
+          </a>
+          <a
+            href="/gpu/8gb/"
+            class="rounded-lg border border-white/15 px-3 py-1.5 font-mono-tech text-[11px] text-zinc-200 transition hover:border-white/40 lg:inline-block"
+          >
+            VRAM Tiers
+          </a>
+          <a
+            href="/configurator/"
+            style={`clip-path: ${CHAMFER_PILL};`}
+            class="bg-[#DC2626] px-4 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white shadow-[0_0_24px_rgba(220,38,38,0.35)] transition hover:bg-[#b91c1c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+          >
+            Plug &amp; Play
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    <footer class="border-t border-white/10 bg-[#09090B]">
+      <div class="mx-auto flex max-w-[1380px] flex-col gap-5 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-syne text-sm font-extrabold tracking-tight text-white uppercase">{SITE_CONFIG.brandName}</span>
+            <span class="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-red-400">
+              // OBSIDIAN BENCHMARK LAB
+            </span>
+          </div>
+          <p class="mt-1.5 max-w-2xl text-xs leading-relaxed text-zinc-400">
+            Portal estático optimizado para infraestructura mínima y Cloudflare Edge. Telemetría CUDA reproducible para Hugging Face GGUF + exportación directa <code class="text-red-300">.conf</code> / <code class="text-zinc-200">ai-cli</code>.
+          </p>
+        </div>
+
+        <nav class="flex flex-wrap gap-5 font-mono-tech text-[11px] uppercase tracking-wider text-zinc-400">
+          <a href="/methodology/" class="transition hover:text-white">Metodología</a>
+          <a href="/about/" class="transition hover:text-white">Acerca de</a>
+          <a href="/privacy/" class="transition hover:text-white">Privacidad</a>
+          <a href="/contact/" class="transition hover:text-white">Contacto</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
