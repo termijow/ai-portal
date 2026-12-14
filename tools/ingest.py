@@ -21,13 +21,38 @@ from runner.presets_export import (
     render_llama_server_command,
 )
 from runner.schema import (
+    DOMAIN_WEIGHTS,
     VRAM_TIERS_GB,
     ModelBenchmarkRecord,
+    QuantBenchmark,
+    compute_intelligence_index,
+    compute_overall_score,
     compute_pareto_frontier,
     compute_quality_retention_score,
     estimate_vram_breakdown,
     load_benchmark_file,
 )
+
+
+def _resolve_domain_scores(q: QuantBenchmark, quality_score: float) -> dict[str, float]:
+    """Return all 6 Vals domain scores (0-100), synthesizing fallback values when omitted."""
+    if q.domain_scores:
+        base = round((q.eval_pass_rate or (quality_score / 100.0)) * 100.0, 1)
+        return {
+            domain: round(float(q.domain_scores.get(domain, base)), 1)
+            for domain in DOMAIN_WEIGHTS
+        }
+    eval_base = (q.eval_pass_rate * 100.0) if q.eval_pass_rate is not None else (0.78 * quality_score)
+    code_s = (q.eval_code_pass_rate * 100.0) if q.eval_code_pass_rate is not None else eval_base
+    agentic_s = (q.eval_json_valid_rate * 100.0) if q.eval_json_valid_rate is not None else eval_base
+    return {
+        "code": round(code_s, 1),
+        "math": round(max(0.0, min(100.0, eval_base * 0.96)), 1),
+        "reasoning": round(max(0.0, min(100.0, eval_base * 0.98)), 1),
+        "writing": round(max(0.0, min(100.0, eval_base * 1.02)), 1),
+        "knowledge": round(max(0.0, min(100.0, eval_base * 0.95)), 1),
+        "agentic": round(agentic_s, 1),
+    }
 
 
 def pick_sweet_spot_quant(quants_enriched: list[dict[str, Any]]) -> dict[str, Any]:
@@ -50,6 +75,9 @@ def enrich_model_record(
 
     for q in sorted(record.quants, key=lambda item: item.bpw, reverse=True):
         q_score = compute_quality_retention_score(q)
+        dom_scores = _resolve_domain_scores(q, q_score)
+        intel_idx = compute_intelligence_index(q)
+        overall_sc = compute_overall_score(q)
         adapted_default = build_adapted_runtime_config(record, q)
         vram_8k = estimate_vram_breakdown(
             record.architecture, q, 8192, q.runtime_config.cache_type_k, q.runtime_config.cache_type_v
@@ -98,6 +126,9 @@ def enrich_model_record(
             "eval_pass_rate": q.eval_pass_rate,
             "eval_json_valid_rate": q.eval_json_valid_rate,
             "eval_code_pass_rate": q.eval_code_pass_rate,
+            "domain_scores": dom_scores,
+            "intelligence_index": intel_idx,
+            "overall_score": overall_sc,
             "gpu_measured": q.gpu_measured,
             "llama_cpp_build": q.llama_cpp_build,
             "measured_at": q.measured_at,
@@ -112,6 +143,8 @@ def enrich_model_record(
         quants_enriched.append(q_dict)
 
     sweet_spot = pick_sweet_spot_quant(quants_enriched)
+    best_intel_q = max(quants_enriched, key=lambda q: (q["intelligence_index"], q["quality_score"]))
+    best_overall_q = max(quants_enriched, key=lambda q: (q["overall_score"], q["intelligence_index"]))
     return {
         "slug": record.slug,
         "name": record.name,
@@ -127,6 +160,13 @@ def enrich_model_record(
         "sweet_spot_quality": sweet_spot["quality_score"],
         "sweet_spot_tg128": sweet_spot["tg128_tps"],
         "sweet_spot_vram_8k_gb": round(sweet_spot["vram_total_8k_mib"] / 1024.0, 2),
+        "sweet_spot_intelligence": sweet_spot["intelligence_index"],
+        "sweet_spot_overall": sweet_spot["overall_score"],
+        "sweet_spot_domain_scores": sweet_spot["domain_scores"],
+        "best_intelligence_index": best_intel_q["intelligence_index"],
+        "best_intelligence_quant": best_intel_q["quant_name"],
+        "best_overall_score": best_overall_q["overall_score"],
+        "best_overall_quant": best_overall_q["quant_name"],
         "min_tier_8k_gb": min((q["min_tier_8k_gb"] for q in quants_enriched if q["min_tier_8k_gb"]), default=None),
         "quants": quants_enriched,
     }
@@ -136,7 +176,7 @@ def ingest_all(
     benchmarks_dir: Path,
     out_json: Path,
     presets_public_dir: Path | None,
-    site_base_url: str = "https://your-domain.example",
+    site_base_url: str = "https://ai-portal.prismabitetesting.xyz",
 ) -> dict[str, Any]:
     """Ingest all JSON benchmark files and produce the compiled portal dataset."""
     files = sorted(benchmarks_dir.glob("*.json"))
@@ -176,6 +216,8 @@ def ingest_all(
                     "pp512_tps": best_fit["pp512_tps"],
                     "vram_8k_gb": round(best_fit["vram_total_8k_mib"] / 1024.0, 2),
                     "kl_divergence": best_fit["kl_divergence"],
+                    "intelligence_index": best_fit["intelligence_index"],
+                    "overall_score": best_fit["overall_score"],
                     "aicli_conf_path": best_fit["aicli_conf_path"],
                 }
             )
@@ -207,7 +249,7 @@ def main() -> int:
     parser.add_argument("--benchmarks-dir", type=Path, default=ROOT_DIR / "data" / "benchmarks")
     parser.add_argument("--out", type=Path, default=ROOT_DIR / "web" / "src" / "data" / "generated.json")
     parser.add_argument("--presets-dir", type=Path, default=ROOT_DIR / "web" / "public" / "presets")
-    parser.add_argument("--site-url", default="https://ai-portal.example")
+    parser.add_argument("--site-url", default="https://ai-portal.prismabitetesting.xyz")
     args = parser.parse_args()
 
     compiled = ingest_all(args.benchmarks_dir, args.out, args.presets_dir, args.site_url)

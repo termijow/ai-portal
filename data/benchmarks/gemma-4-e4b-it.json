@@ -5,8 +5,13 @@
   "hf_base_repo": "google/gemma-4-E4B-it",
   "hf_gguf_repo": "unsloth/gemma-4-E4B-it-GGUF",
   "measurement_source": "seed_demo_calibrated",
-  "description": "Modelo edge eficiente de Google DeepMind ideal para tarjetas de 4GB a 8GB VRAM y portátiles/APUs.",
-  "tags": ["edge", "efficient", "4b", "gemma"],
+  "description": "Modelo edge eficiente de Google DeepMind ideal para tarjetas de 4GB a 8GB VRAM y port\u00e1tiles/APUs.",
+  "tags": [
+    "edge",
+    "efficient",
+    "4b",
+    "gemma"
+  ],
   "updated_at": "2026-12-10",
   "architecture": {
     "params_b": 4.5,
@@ -63,6 +68,14 @@
         "top_p": 0.95,
         "top_k": 40,
         "min_p": 0.0
+      },
+      "domain_scores": {
+        "code": 72.5,
+        "math": 68.0,
+        "reasoning": 74.0,
+        "writing": 83.5,
+        "knowledge": 79.0,
+        "agentic": 76.0
       }
     },
     {
@@ -106,6 +119,14 @@
         "top_p": 0.95,
         "top_k": 40,
         "min_p": 0.0
+      },
+      "domain_scores": {
+        "code": 72.0,
+        "math": 67.6,
+        "reasoning": 73.5,
+        "writing": 83.0,
+        "knowledge": 78.5,
+        "agentic": 75.5
       }
     },
     {
@@ -148,6 +169,14 @@
         "top_p": 0.95,
         "top_k": 40,
         "min_p": 0.0
+      },
+      "domain_scores": {
+        "code": 70.5,
+        "math": 66.1,
+        "reasoning": 71.9,
+        "writing": 81.1,
+        "knowledge": 76.8,
+        "agentic": 73.9
       }
     }
   ]

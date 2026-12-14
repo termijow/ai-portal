@@ -58,13 +58,23 @@ export function ModelDeepDive({ model }: ModelDeepDiveProps) {
                       </span>
                     )}
                   </div>
-                  <div className="mt-2 font-mono-tech text-2xl font-extrabold text-white">
-                    {q.quality_score}% <span className="text-xs font-normal text-zinc-400">retención</span>
+                  <div className="mt-2 flex items-baseline justify-between gap-2">
+                    <div className="font-mono-tech text-2xl font-extrabold text-white">
+                      {q.quality_score}% <span className="text-xs font-normal text-zinc-400">retención</span>
+                    </div>
+                    {typeof q.overall_score === 'number' && (
+                      <span className="font-mono-tech text-xs font-bold text-red-400">
+                        Gen {q.overall_score.toFixed(1)}
+                      </span>
+                    )}
                   </div>
                   <div className="mt-3 space-y-1 font-mono-tech text-xs text-zinc-400">
                     <div>✓ {(q.vram_total_8k_mib / 1024).toFixed(2)} GB VRAM 8K</div>
                     <div>✓ {q.tg128_tps} tok/s gen</div>
                     <div>✓ KL-Div {q.kl_divergence !== null ? q.kl_divergence.toFixed(3) : '0.000'}</div>
+                    {typeof q.intelligence_index === 'number' && (
+                      <div>✓ Vals Index {q.intelligence_index.toFixed(1)}/100</div>
+                    )}
                   </div>
                 </div>
                 <div className="mt-4 border-t border-white/10 pt-3 font-mono-tech text-[11px] uppercase tracking-wider text-red-300">

@@ -74,6 +74,9 @@ export interface QuantEntry {
   eval_pass_rate: number | null;
   eval_json_valid_rate: number | null;
   eval_code_pass_rate: number | null;
+  domain_scores?: Record<string, number>;
+  intelligence_index?: number;
+  overall_score?: number;
   gpu_measured: string;
   llama_cpp_build: string;
   measured_at: string;
@@ -106,6 +109,13 @@ export interface ModelRecord {
   sweet_spot_quality: number;
   sweet_spot_tg128: number;
   sweet_spot_vram_8k_gb: number;
+  sweet_spot_intelligence?: number;
+  sweet_spot_overall?: number;
+  sweet_spot_domain_scores?: Record<string, number>;
+  best_intelligence_index?: number;
+  best_intelligence_quant?: string;
+  best_overall_score?: number;
+  best_overall_quant?: string;
   min_tier_8k_gb: number | null;
   quants: QuantEntry[];
 }
@@ -124,6 +134,8 @@ export interface GpuTierEntry {
   pp512_tps: number;
   vram_8k_gb: number;
   kl_divergence: number | null;
+  intelligence_index?: number;
+  overall_score?: number;
   aicli_conf_path: string;
 }
 
@@ -138,4 +150,5 @@ export interface GeneratedDataset {
   };
   models: ModelRecord[];
   gpu_tiers: Record<string, GpuTierEntry[]>;
+  domain_weights?: Record<string, number>;
 }

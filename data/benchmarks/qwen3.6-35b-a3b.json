@@ -5,8 +5,13 @@
   "hf_base_repo": "Qwen/Qwen3.6-35B-A3B",
   "hf_gguf_repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
   "measurement_source": "seed_demo_calibrated",
-  "description": "Mixture-of-Experts 35B totales con solo 3B parámetros activos por token. Ideal para ver cuándo conviene 24GB/48GB VRAM o nube RunPod frente a cuantización extrema IQ1_M.",
-  "tags": ["moe", "35b", "a3b", "coding"],
+  "description": "Mixture-of-Experts 35B totales con solo 3B par\u00e1metros activos por token. Ideal para ver cu\u00e1ndo conviene 24GB/48GB VRAM o nube RunPod frente a cuantizaci\u00f3n extrema IQ1_M.",
+  "tags": [
+    "moe",
+    "35b",
+    "a3b",
+    "coding"
+  ],
   "updated_at": "2026-12-10",
   "architecture": {
     "params_b": 35.0,
@@ -47,7 +52,7 @@
       "gpu_measured": "NVIDIA A100 40GB (Seed Baseline)",
       "llama_cpp_build": "seed-schema-v1",
       "measured_at": "2026-12-10T00:00:00Z",
-      "notes": "Requiere GPU de 24GB+ para offload total; excelente calidad de código con 3B activos.",
+      "notes": "Requiere GPU de 24GB+ para offload total; excelente calidad de c\u00f3digo con 3B activos.",
       "runtime_config": {
         "ngl": 99,
         "ctx_size": 16384,
@@ -64,6 +69,14 @@
         "top_p": 0.95,
         "top_k": 20,
         "min_p": 0.0
+      },
+      "domain_scores": {
+        "code": 91.5,
+        "math": 89.0,
+        "reasoning": 90.0,
+        "writing": 84.5,
+        "knowledge": 86.0,
+        "agentic": 92.5
       }
     },
     {
@@ -82,7 +95,7 @@
       "vram_total_8k_mib": 15910.0,
       "vram_total_32k_mib": 16620.0,
       "ppl_wikitext2": 6.18,
-      "ppl_delta_vs_ref": 0.30,
+      "ppl_delta_vs_ref": 0.3,
       "kl_divergence": 0.095,
       "eval_pass_rate": 0.8333,
       "eval_json_valid_rate": 1.0,
@@ -107,6 +120,14 @@
         "top_p": 0.95,
         "top_k": 20,
         "min_p": 0.0
+      },
+      "domain_scores": {
+        "code": 86.8,
+        "math": 84.5,
+        "reasoning": 85.4,
+        "writing": 80.2,
+        "knowledge": 81.6,
+        "agentic": 87.8
       }
     },
     {
@@ -133,7 +154,7 @@
       "gpu_measured": "NVIDIA L4 24GB (Seed Baseline)",
       "llama_cpp_build": "seed-schema-v1",
       "measured_at": "2026-12-10T00:00:00Z",
-      "notes": "Cuantización sub-2bpw: cabe en 12GB VRAM, pero muestra pérdida alta de KL-Divergence; considera 16GB/24GB o GPU cloud para precisión.",
+      "notes": "Cuantizaci\u00f3n sub-2bpw: cabe en 12GB VRAM, pero muestra p\u00e9rdida alta de KL-Divergence; considera 16GB/24GB o GPU cloud para precisi\u00f3n.",
       "runtime_config": {
         "ngl": 99,
         "ctx_size": 8192,
@@ -151,6 +172,14 @@
         "top_k": 20,
         "min_p": 0.0,
         "override_tensor": ".ffn_.*_exps.=CPU"
+      },
+      "domain_scores": {
+        "code": 63.8,
+        "math": 62.1,
+        "reasoning": 62.8,
+        "writing": 59.0,
+        "knowledge": 60.0,
+        "agentic": 64.5
       }
     }
   ]

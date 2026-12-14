@@ -1,0 +1,303 @@
+"""Google Colab one-shot benchmark runner & HTTP publisher for AI-Portal.
+
+Supports NVIDIA T4 (16GB, sm_75), L4 (24GB, sm_89), A100 (40/80GB, sm_80),
+and H100 (80GB, sm_90). Builds CUDA llama.cpp tuned for the active GPU if needed,
+benchmarks GGUF quants + runs the 24-task Vals Multi-Domain Index (executable
+Python/SQLite, math, reasoning, Spanish/English writing constraints, technical
+knowledge, and strict JSON/agentic extraction), computes "Puntaje General", and
+pushes the schema-validated JSON payload to AI-Portal HTTP server.
+"""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from typing import Any
+
+from .colab_quant_bench import (
+    detect_nvidia_gpu,
+    ensure_wikitext_corpus,
+    measure_quant_cuda,
+    run_eval_suite,
+    submit_benchmark_record,
+)
+from .presets_export import build_adapted_runtime_config, render_aicli_conf
+from .schema import (
+    DOMAIN_WEIGHTS,
+    ModelArchitecture,
+    ModelBenchmarkRecord,
+    QuantBenchmark,
+    RuntimeConfig,
+    compute_intelligence_index,
+    compute_overall_score,
+    slugify,
+)
+
+DEFAULT_PORTAL_URL = "https://ai-portal.prismabitetesting.xyz"
+
+GPU_PROFILES: list[tuple[str, dict[str, Any]]] = [
+    ("H100", {"cuda_arch": "90", "tier": "H100 80GB", "flash_attn": "on", "default_ctx": 16384}),
+    ("A100", {"cuda_arch": "80", "tier": "A100 40/80GB", "flash_attn": "on", "default_ctx": 16384}),
+    ("L4", {"cuda_arch": "89", "tier": "L4 24GB", "flash_attn": "on", "default_ctx": 8192}),
+    ("T4", {"cuda_arch": "75", "tier": "T4 16GB", "flash_attn": "on", "default_ctx": 8192}),
+]
+
+
+def detect_colab_cuda_profile() -> dict[str, Any]:
+    """Detect active Colab/Linux NVIDIA GPU and optimal CUDA arch settings."""
+    gpu = detect_nvidia_gpu()
+    name_upper = str(gpu.get("name", "")).upper()
+    vram_mib = float(gpu.get("vram_total_mib", 0.0))
+    for key, profile in GPU_PROFILES:
+        if key in name_upper:
+            return {**gpu, **profile}
+    # Fallback by VRAM heuristic
+    arch = "89" if vram_mib >= 22000 else "75"
+    return {
+        **gpu,
+        "cuda_arch": arch,
+        "tier": f"{gpu.get('name', 'CUDA GPU')}",
+        "flash_attn": "on",
+        "default_ctx": 8192,
+    }
+
+
+def ensure_llama_cpp_cuda(llama_dir: Path, cuda_arch: str) -> Path:
+    """Clone and compile llama-bench, llama-perplexity, llama-server for detected GPU."""
+    bin_dir = llama_dir / "build" / "bin"
+    required = ["llama-bench", "llama-perplexity", "llama-server"]
+    if all((bin_dir / b).exists() for b in required):
+        return bin_dir
+
+    if not llama_dir.exists():
+        subprocess.run(
+            ["git", "clone", "--depth", "1", "https://github.com/ggml-org/llama.cpp", str(llama_dir)],
+            check=True,
+        )
+
+    build_dir = llama_dir / "build"
+    subprocess.run(
+        [
+            "cmake",
+            "-S",
+            str(llama_dir),
+            "-B",
+            str(build_dir),
+            "-DGGML_CUDA=ON",
+            "-DLLAMA_CURL=OFF",
+            f"-DCMAKE_CUDA_ARCHITECTURES={cuda_arch}",
+            "-DCMAKE_BUILD_TYPE=Release",
+        ],
+        check=True,
+    )
+    nproc = str(os.cpu_count() or 4)
+    subprocess.run(
+        [
+            "cmake",
+            "--build",
+            str(build_dir),
+            "--config",
+            "Release",
+            "--target",
+            *required,
+            "-j",
+            nproc,
+        ],
+        check=True,
+    )
+    return bin_dir
+
+
+def build_job_spec_from_args(args: argparse.Namespace, gpu_profile: dict[str, Any]) -> dict[str, Any]:
+    """Construct or load a job specification dict from CLI flags or --config."""
+    if args.config:
+        return json.loads(Path(args.config).read_text(encoding="utf-8"))
+
+    if not args.hf_repo or not args.quants:
+        raise SystemExit("Pass either --config <job.json> OR (--hf-repo <repo> and --quants <file1.gguf ...>)")
+
+    name = args.name or args.hf_repo.split("/")[-1].replace("-GGUF", "").replace("-", " ")
+    slug = slugify(args.slug or name)
+    quant_specs = [
+        {"gguf_file": q, "is_reference": (idx == 0)}
+        for idx, q in enumerate(args.quants)
+    ]
+    return {
+        "slug": slug,
+        "name": name,
+        "creator": args.creator,
+        "hf_base_repo": args.hf_base_repo or args.hf_repo.replace("-GGUF", ""),
+        "hf_gguf_repo": args.hf_repo,
+        "description": args.description or f"Benchmark CUDA automatizado en {gpu_profile['name']}.",
+        "tags": args.tags or ["colab", "cuda", f"{args.params_b:g}b"],
+        "architecture": {
+            "params_b": args.params_b,
+            "active_params_b": args.active_params_b or args.params_b,
+            "is_moe": bool(args.active_params_b and args.active_params_b < args.params_b),
+            "num_layers": args.num_layers,
+            "num_kv_heads": args.num_kv_heads,
+            "head_dim": args.head_dim,
+            "context_limit": args.context_limit,
+            "license": args.license,
+            "family": args.family,
+            "supports_thinking": args.supports_thinking,
+        },
+        "default_runtime_config": {
+            "ngl": 99,
+            "ctx_size": gpu_profile.get("default_ctx", 8192),
+            "batch_size": 2048,
+            "ubatch_size": 512,
+            "cache_type_k": "q8_0",
+            "cache_type_v": "q8_0",
+            "flash_attn": gpu_profile.get("flash_attn", "on"),
+            "reasoning": "off",
+            "max_tokens": 4096,
+            "temperature": 0.0,
+        },
+        "quants": quant_specs,
+    }
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Run AI-Portal Vals & Quant Benchmarks on Colab (T4/L4/A100/H100) and push to Homelab HTTP server"
+    )
+    parser.add_argument("--config", help="Optional JSON benchmark job spec")
+    parser.add_argument("--hf-repo", help="Hugging Face GGUF repository (e.g. unsloth/Qwen3.5-9B-GGUF)")
+    parser.add_argument("--hf-base-repo", help="Optional upstream HF base model repo")
+    parser.add_argument("--quants", nargs="+", help="GGUF filenames to benchmark (first acts as reference if is_reference unset)")
+    parser.add_argument("--name", help="Display model name")
+    parser.add_argument("--slug", help="Model slug")
+    parser.add_argument("--creator", default="Community", help="Model creator")
+    parser.add_argument("--family", default="Qwen", help="Model family")
+    parser.add_argument("--license", default="Apache-2.0", help="Model license")
+    parser.add_argument("--description", default="", help="Short description")
+    parser.add_argument("--tags", nargs="*", help="Tags list")
+    parser.add_argument("--params-b", type=float, default=8.0, help="Total params (B)")
+    parser.add_argument("--active-params-b", type=float, default=None, help="Active params for MoE (B)")
+    parser.add_argument("--num-layers", type=int, default=32)
+    parser.add_argument("--num-kv-heads", type=int, default=8)
+    parser.add_argument("--head-dim", type=int, default=128)
+    parser.add_argument("--context-limit", type=int, default=32768)
+    parser.add_argument("--supports-thinking", action="store_true")
+
+    parser.add_argument("--llama-dir", type=Path, default=Path("/content/llama.cpp"), help="llama.cpp source/build root")
+    parser.add_argument("--llama-bin-dir", type=Path, default=None, help="Existing llama.cpp binary folder")
+    parser.add_argument("--setup-llama", action="store_true", help="Clone/build CUDA llama.cpp targeting detected GPU arch")
+    parser.add_argument("--ppl-chunks", type=int, default=16, help="WikiText-2 chunks")
+    parser.add_argument("--out", type=Path, default=Path("output_benchmark.json"), help="Output JSON path")
+    parser.add_argument("--presets-dir", type=Path, default=Path("output_presets"), help="Output .conf directory")
+    parser.add_argument(
+        "--server-url",
+        default=os.environ.get("AI_PORTAL_URL", DEFAULT_PORTAL_URL),
+        help=f"AI-Portal HTTP endpoint (default: {DEFAULT_PORTAL_URL})",
+    )
+    parser.add_argument(
+        "--api-key",
+        default=os.environ.get("AI_PORTAL_INGEST_KEY", ""),
+        help="Optional Bearer/X-API-Key token for AI-Portal ingest",
+    )
+    parser.add_argument("--no-push", action="store_true", help="Skip HTTP POST even when --server-url is set")
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    gpu_profile = detect_colab_cuda_profile()
+    print(
+        f"[AI-Portal Colab] GPU detected: {gpu_profile['name']} "
+        f"({gpu_profile['vram_total_mib']:.0f} MiB VRAM, CUDA arch sm_{gpu_profile['cuda_arch']})"
+    )
+
+    bin_dir = args.llama_bin_dir
+    if bin_dir is None:
+        if shutil.which("llama-bench") and shutil.which("llama-server"):
+            bin_dir = Path(shutil.which("llama-bench")).parent  # type: ignore[arg-type]
+        elif args.setup_llama or not (args.llama_dir / "build" / "bin" / "llama-bench").exists():
+            bin_dir = ensure_llama_cpp_cuda(args.llama_dir, str(gpu_profile["cuda_arch"]))
+        else:
+            bin_dir = args.llama_dir / "build" / "bin"
+
+    job = build_job_spec_from_args(args, gpu_profile)
+    arch = ModelArchitecture.from_dict(job["architecture"])
+    tasks_path = Path(__file__).resolve().parent / "eval_tasks.json"
+    eval_tasks = json.loads(tasks_path.read_text(encoding="utf-8"))
+
+    cache_dir = Path("/tmp/ai_portal_cache")
+    wikitext_path = ensure_wikitext_corpus(cache_dir)
+    logits_file = cache_dir / f"{slugify(job['slug'])}_ref.logits"
+
+    quants_results: list[QuantBenchmark] = []
+    ref_ppl: float | None = None
+    quant_specs = sorted(job["quants"], key=lambda q: not bool(q.get("is_reference", False)))
+
+    for q in quant_specs:
+        rt = RuntimeConfig.from_dict(q.get("runtime_config", job.get("default_runtime_config", {})))
+        print(f"\n==> Benchmarking {q['gguf_file']} ...")
+        res = measure_quant_cuda(
+            arch=arch,
+            hf_repo=q.get("hf_repo", job["hf_gguf_repo"]),
+            gguf_file=q["gguf_file"],
+            shard_files=q.get("shard_files", []),
+            is_reference=bool(q.get("is_reference", False)),
+            llama_bin_dir=bin_dir,
+            wikitext_path=wikitext_path,
+            eval_tasks=eval_tasks,
+            logits_file=logits_file,
+            runtime_cfg=rt,
+            ppl_chunks=args.ppl_chunks,
+        )
+        if res.is_reference and res.ppl_wikitext2 is not None:
+            ref_ppl = res.ppl_wikitext2
+        elif ref_ppl is not None and res.ppl_wikitext2 is not None:
+            res.ppl_delta_vs_ref = round(res.ppl_wikitext2 - ref_ppl, 4)
+        res.intelligence_index = compute_intelligence_index(res)
+        res.overall_score = compute_overall_score(res)
+        quants_results.append(res)
+        print(
+            f"    [OK] {res.quant_name}: tg128={res.tg128_tps:.1f} tok/s | "
+            f"KL={res.kl_divergence} | Intel={res.intelligence_index} | General={res.overall_score}"
+        )
+
+    record = ModelBenchmarkRecord(
+        slug=slugify(job["slug"]),
+        name=job["name"],
+        creator=job.get("creator", "Community"),
+        hf_base_repo=job["hf_base_repo"],
+        hf_gguf_repo=job["hf_gguf_repo"],
+        measurement_source="colab_cuda_verified",
+        description=job.get("description", ""),
+        architecture=arch,
+        quants=quants_results,
+        tags=job.get("tags", []),
+        updated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+    )
+
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(record.to_dict(), indent=2), encoding="utf-8")
+
+    if args.presets_dir:
+        args.presets_dir.mkdir(parents=True, exist_ok=True)
+        for q_res in record.quants:
+            adapted = build_adapted_runtime_config(record, q_res)
+            conf_text = render_aicli_conf(record, q_res, adapted)
+            (args.presets_dir / f"{q_res.file_stem}.conf").write_text(conf_text, encoding="utf-8")
+
+    print(f"\nSaved record -> {args.out}")
+
+    if not args.no_push and args.server_url:
+        print(f"Pushing results to {args.server_url.rstrip('/')}/api/benchmarks/submit ...")
+        resp = submit_benchmark_record(record.to_dict(), args.server_url, args.api_key)
+        print(f"Server response: {json.dumps(resp, ensure_ascii=False)}")
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

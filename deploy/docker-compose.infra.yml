@@ -1,0 +1,34 @@
+services:
+  ai-portal:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        SITE_URL: ${SITE_URL:-https://ai-portal.prismabitetesting.xyz}
+    container_name: ai-portal-homelab
+    restart: unless-stopped
+    environment:
+      - SITE_URL=${SITE_URL:-https://ai-portal.prismabitetesting.xyz}
+      - AI_PORTAL_HOST=0.0.0.0
+      - AI_PORTAL_PORT=8088
+      - AI_PORTAL_INGEST_KEY=${AI_PORTAL_INGEST_KEY:-}
+    ports:
+      - "127.0.0.1:${PORT:-8088}:8088"
+    volumes:
+      - ../data/benchmarks:/app/data/benchmarks
+      - ai_portal_presets:/app/web/public/presets
+    networks:
+      - infra-public
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.ai-portal.rule=Host(`ai-portal.localhost`) || Host(`ai-portal.${DOMAIN:-prismabitetesting.xyz}`)"
+      - "traefik.http.services.ai-portal.loadbalancer.server.port=8088"
+      - "traefik.docker.network=infra-public"
+    mem_limit: 256m
+
+volumes:
+  ai_portal_presets:
+
+networks:
+  infra-public:
+    external: true

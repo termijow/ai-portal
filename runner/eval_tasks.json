@@ -1,7 +1,7 @@
 [
   {
-    "id": "json-strict-1",
-    "category": "json",
+    "id": "agentic-json-strict-1",
+    "category": "agentic",
     "prompt": "Return ONLY a valid JSON object (no markdown fences) with keys \"model\", \"quant\", and \"layers\" (integer 36) for Qwen3.5 Q4_K_M.",
     "check_type": "json_schema",
     "required_keys": ["model", "quant", "layers"],
@@ -9,14 +9,14 @@
     "expected_values": {"layers": 36}
   },
   {
-    "id": "json-tool-call-2",
-    "category": "json",
+    "id": "agentic-tool-call-2",
+    "category": "agentic",
     "prompt": "Return ONLY valid JSON representing a function call object: {\"tool\": \"run_command\", \"args\": {\"timeout\": 30, \"retry\": false}}. Keep exact values.",
     "check_type": "json_exact",
     "expected_json": {"tool": "run_command", "args": {"timeout": 30, "retry": false}}
   },
   {
-    "id": "code-python-lru-3",
+    "id": "code-python-fib-3",
     "category": "code",
     "prompt": "Write ONLY a Python function `def fib_fast(n: int) -> int:` (no explanation, no extra text outside a python block or raw code) that returns the n-th Fibonacci number iteratively with fib_fast(0)=0, fib_fast(1)=1, fib_fast(10)=55.",
     "check_type": "python_exec",
@@ -25,7 +25,8 @@
       "fib_fast(0) == 0",
       "fib_fast(1) == 1",
       "fib_fast(10) == 55",
-      "fib_fast(15) == 610"
+      "fib_fast(15) == 610",
+      "fib_fast(20) == 6765"
     ]
   },
   {
@@ -36,28 +37,197 @@
     "function_name": "merge_intervals",
     "assertions": [
       "merge_intervals([[1,3],[2,6],[8,10],[15,18]]) == [[1,6],[8,10],[15,18]]",
-      "merge_intervals([[1,4],[4,5]]) == [[1,5]]",
-      "merge_intervals([]) == []"
+      "merge_intervals([[8,10],[1,4],[4,5]]) == [[1,5],[8,10]]",
+      "merge_intervals([]) == []",
+      "merge_intervals([[1,10],[2,3],[4,8]]) == [[1,10]]"
     ]
   },
   {
-    "id": "logic-math-5",
-    "category": "logic",
-    "prompt": "A model occupies 5400 MiB of weights, 780 MiB KV cache, and 320 MiB compute buffers. Reply with ONLY the total MiB integer number and nothing else.",
-    "check_type": "integer_match",
-    "expected_int": 6500
+    "id": "code-python-rpn-5",
+    "category": "code",
+    "prompt": "Write ONLY a Python function `def eval_rpn(tokens: list[str]) -> int:` that evaluates Reverse Polish Notation tokens (`+`, `-`, `*`, `/` with integer division truncating toward zero, e.g. `int(a / b)`).",
+    "check_type": "python_exec",
+    "function_name": "eval_rpn",
+    "assertions": [
+      "eval_rpn(['2','1','+','3','*']) == 9",
+      "eval_rpn(['4','13','5','/','+']) == 6",
+      "eval_rpn(['10','6','9','3','+','-11','*','/','*','17','+','5','+']) == 22",
+      "eval_rpn(['3','-4','/']) == 0"
+    ]
   },
   {
-    "id": "logic-sql-6",
+    "id": "code-sqlite-exec-6",
     "category": "code",
-    "prompt": "Write a single SQL SELECT query selecting `quant_name` and `tg128_tps` from table `benchmarks` where `kl_divergence <= 0.05` ordered by `tg128_tps` DESC LIMIT 5. Output only SQL.",
-    "check_type": "regex_all",
-    "patterns": [
-      "SELECT\\s+quant_name\\s*,\\s*tg128_tps",
-      "FROM\\s+benchmarks",
-      "kl_divergence\\s*<=\\s*0\\.05",
-      "ORDER\\s+BY\\s+tg128_tps\\s+DESC",
-      "LIMIT\\s+5"
+    "prompt": "Given SQLite table `benchmarks(quant_name TEXT, kl_divergence REAL, tg128_tps REAL)`, write ONLY a single SQL SELECT query returning `quant_name` and `tg128_tps` for rows where `kl_divergence <= 0.05`, ordered by `tg128_tps` DESC, LIMIT 2.",
+    "check_type": "sqlite_exec",
+    "setup_sql": "CREATE TABLE benchmarks (quant_name TEXT, kl_divergence REAL, tg128_tps REAL); INSERT INTO benchmarks VALUES ('Q8_0', 0.000, 62.0), ('Q6_K', 0.012, 74.0), ('UD-Q4_K_XL', 0.031, 95.5), ('IQ3_M', 0.088, 118.0);",
+    "expected_rows": [
+      ["UD-Q4_K_XL", 95.5],
+      ["Q6_K", 74.0]
+    ]
+  },
+  {
+    "id": "math-vram-sum-7",
+    "category": "math",
+    "prompt": "A model occupies 5400 MiB of weights, 780 MiB KV cache, and 320 MiB compute buffers. Reply with ONLY the total MiB integer number and nothing else.",
+    "check_type": "numeric_match",
+    "expected_number": 6500,
+    "tolerance": 0.001
+  },
+  {
+    "id": "math-algebra-gpu-8",
+    "category": "math",
+    "prompt": "A server runs 3 batches of tokens. Each batch takes 1.25 seconds for prefill plus 0.02 seconds per generated token. If total time across all 3 equal batches is 11.25 seconds, how many tokens were generated per batch? Reply ONLY with the number.",
+    "check_type": "numeric_match",
+    "expected_number": 125,
+    "tolerance": 0.01
+  },
+  {
+    "id": "math-probability-9",
+    "category": "math",
+    "prompt": "A router picks Model A with probability 0.6 and Model B with probability 0.4. Model A passes a test 80% of the time, and Model B passes 50% of the time. What is the overall probability that a random routed request passes? Reply ONLY with a decimal number between 0 and 1.",
+    "check_type": "numeric_match",
+    "expected_number": 0.68,
+    "tolerance": 0.005
+  },
+  {
+    "id": "math-combinatorics-10",
+    "category": "math",
+    "prompt": "How many distinct subsets of size 3 can be chosen from 8 different quantization presets? Reply ONLY with the integer.",
+    "check_type": "numeric_match",
+    "expected_number": 56,
+    "tolerance": 0.001
+  },
+  {
+    "id": "reasoning-truth-11",
+    "category": "reasoning",
+    "prompt": "Three engineers Alice, Bob, and Carol make statements:\n- Alice: 'Bob is lying.'\n- Bob: 'Carol is lying.'\n- Carol: 'Both Alice and Bob are lying.'\nExactly one of them tells the truth, and the other two lie. Who tells the truth? Reply ONLY with one word: Alice, Bob, or Carol.",
+    "check_type": "choice_match",
+    "expected_choice": "Bob",
+    "valid_choices": ["Alice", "Bob", "Carol"]
+  },
+  {
+    "id": "reasoning-order-12",
+    "category": "reasoning",
+    "prompt": "Four benchmarks (A, B, C, D) finished in strict order 1st to 4th:\n1) B finished immediately before D.\n2) C finished before A.\n3) A was NOT last.\n4) D was NOT 2nd.\nWhich benchmark finished 1st? Reply ONLY with a single letter: A, B, C, or D.",
+    "check_type": "choice_match",
+    "expected_choice": "C",
+    "valid_choices": ["A", "B", "C", "D"]
+  },
+  {
+    "id": "reasoning-state-trace-13",
+    "category": "reasoning",
+    "prompt": "Start with x = 2, y = 5. Repeat for i in [1, 2, 3, 4]: if i is odd, x = x + y; else y = y + x - 1. What is the final value of x + y after i = 4? Reply ONLY with the integer.",
+    "check_type": "numeric_match",
+    "expected_number": 42,
+    "tolerance": 0.001
+  },
+  {
+    "id": "reasoning-logic-14",
+    "category": "reasoning",
+    "prompt": "Premises: All models using >16 GB VRAM fail on an 8 GB GPU. Model X runs completely inside an 8 GB GPU. What MUST be true?\nA) Model X uses <= 16 GB VRAM.\nB) Model X is quantized to Q2_K.\nC) Model X uses > 16 GB VRAM.\nD) None of the above.\nReply ONLY with a single letter: A, B, C, or D.",
+    "check_type": "choice_match",
+    "expected_choice": "A",
+    "valid_choices": ["A", "B", "C", "D"]
+  },
+  {
+    "id": "writing-ifeval-es-15",
+    "category": "writing",
+    "prompt": "Redacta un resumen técnico en español explicando la cuantización GGUF para GPUs locales. Reglas estrictas:\n- Exactamente 3 viñetas iniciando cada una con '- '\n- Máximo 80 palabras en total\n- Incluye exactamente las palabras clave 'VRAM' y 'KL-Divergence'\n- No incluyas frases de relleno ni disculpas como 'claro' o 'por supuesto'.",
+    "check_type": "ifeval_constraints",
+    "exact_bullets": 3,
+    "min_words": 20,
+    "max_words": 80,
+    "required_keywords": ["VRAM", "KL-Divergence"],
+    "forbidden_phrases": ["claro", "por supuesto", "como modelo de ia"],
+    "no_markdown_fences": true
+  },
+  {
+    "id": "writing-ifeval-en-16",
+    "category": "writing",
+    "prompt": "Write a concise release announcement in English for our cloud benchmark pipeline. Strict rules:\n- Exactly 2 paragraphs separated by a blank line\n- Between 35 and 95 words total\n- Must include the terms 'T4', 'H100', and 'CUDA'\n- Do not start with 'Certainly' or 'Here is'.",
+    "check_type": "ifeval_constraints",
+    "exact_paragraphs": 2,
+    "min_words": 35,
+    "max_words": 95,
+    "required_keywords": ["T4", "H100", "CUDA"],
+    "forbidden_phrases": ["certainly", "here is", "sure,"],
+    "no_markdown_fences": true
+  },
+  {
+    "id": "writing-faithful-extract-17",
+    "category": "writing",
+    "prompt": "Source notes: 'Nanbeige4.3-3B Q4_K_M is 2.60 GB on disk, uses q4_0 KV cache for 32K context, and pairs with DFlash2 (490 MiB) drafting up to 7 tokens per block.'\nWrite an executive brief in exactly 4 bullet points (each starting with '- ') summarizing all four facts accurately in 30 to 85 words. Do not use code fences.",
+    "check_type": "ifeval_constraints",
+    "exact_bullets": 4,
+    "min_words": 30,
+    "max_words": 85,
+    "required_keywords": ["2.60", "32K", "DFlash2", "7"],
+    "forbidden_phrases": ["certainly", "claro"],
+    "no_markdown_fences": true
+  },
+  {
+    "id": "writing-postmortem-es-18",
+    "category": "writing",
+    "prompt": "Reescribe este reporte informal en una nota técnica formal en español:\n'el server crasheo pq vulkan iGPU desactivo mmap y metio 22GB en RAM sin swap, forzando --load-mode mmap se arreglo.'\nRequisitos: incluye las palabras 'Causa' y 'Mitigación', usa entre 30 y 85 palabras, sin bloques de código ni viñetas.",
+    "check_type": "ifeval_constraints",
+    "exact_bullets": 0,
+    "min_words": 30,
+    "max_words": 85,
+    "required_keywords": ["Causa", "Mitigación", "mmap"],
+    "forbidden_phrases": ["crasheo", "pq"],
+    "no_markdown_fences": true
+  },
+  {
+    "id": "knowledge-gqa-kv-19",
+    "category": "knowledge",
+    "prompt": "A 32-layer Transformer uses Grouped-Query Attention (GQA) with 32 query heads, 8 KV heads, and head_dim = 128. Compared to Multi-Head Attention (32 KV heads), by what factor does GQA reduce KV cache memory? Reply ONLY with the integer.",
+    "check_type": "numeric_match",
+    "expected_number": 4,
+    "tolerance": 0.001
+  },
+  {
+    "id": "knowledge-systems-mmap-20",
+    "category": "knowledge",
+    "prompt": "In Linux, why can a process with a 20 GB mmap() read-only model file run on a 16 GB RAM host without immediate OOM, whereas malloc() + read() of 20 GB fails?\nA) mmap allocates pages in GPU VRAM only.\nB) File-backed clean pages are faulted on demand and can be evicted by the kernel page cache.\nC) Linux automatically compresses malloc() buffers to zero bytes.\nD) read() bypasses virtual memory.\nReply ONLY with a single letter: A, B, C, or D.",
+    "check_type": "choice_match",
+    "expected_choice": "B",
+    "valid_choices": ["A", "B", "C", "D"]
+  },
+  {
+    "id": "knowledge-physics-21",
+    "category": "knowledge",
+    "prompt": "If an ideal gas is compressed isothermally (constant temperature) to half its initial volume, what happens to its pressure?\nA) Halves\nB) Doubles\nC) Quadruples\nD) Remains unchanged\nReply ONLY with a single letter: A, B, C, or D.",
+    "check_type": "choice_match",
+    "expected_choice": "B",
+    "valid_choices": ["A", "B", "C", "D"]
+  },
+  {
+    "id": "knowledge-networking-22",
+    "category": "knowledge",
+    "prompt": "In Docker Compose behind Traefik on an external bridge network `infra-public`, which port should Traefik's `loadbalancer.server.port` label specify?\nA) Always 80 regardless of container app\nB) The host-mapped port\nC) The internal port the container service listens on\nD) Random ephemeral port\nReply ONLY with a single letter: A, B, C, or D.",
+    "check_type": "choice_match",
+    "expected_choice": "C",
+    "valid_choices": ["A", "B", "C", "D"]
+  },
+  {
+    "id": "agentic-extract-incident-23",
+    "category": "agentic",
+    "prompt": "Extract the incident from this log into ONLY valid JSON with keys `service` (string), `severity` ('critical'), `port` (int), and `retryable` (bool):\n'[2026-12-13] CRITICAL auth-gateway failed healthcheck on port 8088; transient timeout, safe to retry=true.'",
+    "check_type": "json_schema",
+    "required_keys": ["service", "severity", "port", "retryable"],
+    "expected_types": {"service": "str", "severity": "str", "port": "int", "retryable": "bool"},
+    "expected_values": {"service": "auth-gateway", "severity": "critical", "port": 8088, "retryable": true}
+  },
+  {
+    "id": "agentic-multi-step-plan-24",
+    "category": "agentic",
+    "prompt": "Return ONLY a valid JSON array of 2 tool-call objects in execution order to inspect `config.py` and then run tests: first object {\"tool\": \"read_file\", \"path\": \"config.py\"}, second object {\"tool\": \"run_command\", \"cmd\": \"pytest\"}.",
+    "check_type": "json_list_schema",
+    "expected_len": 2,
+    "item_expected_values": [
+      {"tool": "read_file", "path": "config.py"},
+      {"tool": "run_command", "cmd": "pytest"}
     ]
   }
 ]

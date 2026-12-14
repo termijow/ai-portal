@@ -22,11 +22,14 @@ from runner.presets_export import (
     render_llama_server_command,
 )
 from runner.schema import (
+    compute_intelligence_index,
+    compute_overall_score,
     compute_pareto_frontier,
     compute_quality_retention_score,
     estimate_kv_cache_mib,
     load_benchmark_file,
 )
+from server.app import create_server
 from tools.ingest import ingest_all
 from tools.new_model_template import build_job_template
 
@@ -146,6 +149,133 @@ class TestAiPortal(unittest.TestCase):
             self.assertEqual(tmpl["slug"], "llama-4-test-8b")
             self.assertTrue(tmpl["quants"][0]["is_reference"])
             self.assertFalse(tmpl["quants"][1]["is_reference"])
+
+    def test_multidomain_vals_graders_and_scoring(self) -> None:
+        tasks = json.loads((ROOT_DIR / "runner" / "eval_tasks.json").read_text(encoding="utf-8"))
+        by_id = {t["id"]: t for t in tasks}
+        self.assertEqual(len(tasks), 24)
+
+        # Think-tag stripping + python exec
+        self.assertTrue(evaluate_single_task(
+            by_id["code-python-merge-4"],
+            "<think>sort and merge</think>\n```python\ndef merge_intervals(intervals):\n"
+            "    if not intervals:\n        return []\n"
+            "    intervals = sorted(intervals)\n    out = [intervals[0]]\n"
+            "    for s, e in intervals[1:]:\n        if s <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], e)\n"
+            "        else:\n            out.append([s, e])\n    return out\n```",
+        ))
+
+        # SQLite execution grader (read-only SELECT vs rejecting DML)
+        self.assertTrue(evaluate_single_task(
+            by_id["code-sqlite-exec-6"],
+            "```sql\nSELECT quant_name, tg128_tps FROM benchmarks WHERE kl_divergence <= 0.05 ORDER BY tg128_tps DESC LIMIT 2;\n```",
+        ))
+        self.assertFalse(evaluate_single_task(
+            by_id["code-sqlite-exec-6"],
+            "DROP TABLE benchmarks;",
+        ))
+
+        # Math & logic matchers
+        self.assertTrue(evaluate_single_task(by_id["math-probability-9"], "Total probability is 0.68."))
+        self.assertFalse(evaluate_single_task(by_id["math-probability-9"], "0.52"))
+        self.assertTrue(evaluate_single_task(by_id["reasoning-truth-11"], "Answer: Bob"))
+        self.assertTrue(evaluate_single_task(by_id["reasoning-state-trace-13"], "After i=4 we get 42"))
+
+        # IFEval Spanish writing constraints (valid vs forbidden phrase vs extra bullets)
+        valid_es = (
+            "- Reduce peso del modelo en VRAM manteniendo alta precisión.\n"
+            "- Mide deriva de logits mediante KL-Divergence frente al modelo base.\n"
+            "- Permite ejecutar modelos locales más rápido en hardware modesto."
+        )
+        self.assertTrue(evaluate_single_task(by_id["writing-ifeval-es-15"], valid_es))
+        self.assertFalse(evaluate_single_task(by_id["writing-ifeval-es-15"], "Claro, aquí tienes:\n" + valid_es))
+
+        # JSON list schema grader
+        self.assertTrue(evaluate_single_task(
+            by_id["agentic-multi-step-plan-24"],
+            '[{"tool": "read_file", "path": "config.py"}, {"tool": "run_command", "cmd": "pytest"}]',
+        ))
+
+        # Intelligence index & overall score ("Puntaje General")
+        record = load_benchmark_file(ROOT_DIR / "data" / "benchmarks" / "qwen3.5-9b.json")
+        q8 = next(q for q in record.quants if q.quant_name == "Q8_0")
+        iq2 = next(q for q in record.quants if q.quant_name == "IQ2_XXS")
+        self.assertGreater(compute_intelligence_index(q8), compute_intelligence_index(iq2))
+        self.assertGreater(compute_overall_score(q8), compute_overall_score(iq2))
+
+    def test_http_server_submit_merge_and_auth(self) -> None:
+        import os
+        import threading
+        import urllib.error
+        import urllib.request
+
+        os.environ["AI_PORTAL_QUIET_LOGS"] = "1"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            bench_dir = tmp_dir / "benchmarks"
+            bench_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(ROOT_DIR / "data" / "benchmarks", bench_dir, dirs_exist_ok=True)
+            dist_dir = tmp_dir / "dist"
+            dist_dir.mkdir(parents=True, exist_ok=True)
+            (dist_dir / "index.html").write_text("<html><body>OK</body></html>", encoding="utf-8")
+
+            httpd, _state = create_server(
+                host="127.0.0.1",
+                port=0,
+                benchmarks_dir=bench_dir,
+                generated_json=tmp_dir / "generated.json",
+                presets_dir=tmp_dir / "presets",
+                dist_dir=dist_dir,
+                site_url="https://ai-portal.prismabitetesting.xyz",
+                api_key="secret-token",
+            )
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                base_url = f"http://127.0.0.1:{port}"
+                with urllib.request.urlopen(f"{base_url}/api/health", timeout=5) as resp:
+                    health = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(health["status"], "ok")
+                self.assertEqual(health["models_count"], 4)
+
+                # Unauthorized submit returns 401
+                sample_rec = json.loads((ROOT_DIR / "data" / "benchmarks" / "nanbeige4.3-3b.json").read_text(encoding="utf-8"))
+                sample_rec["slug"] = "colab-test-model-7b"
+                sample_rec["name"] = "Colab Test 7B"
+                sample_rec["measurement_source"] = "colab_cuda_verified"
+
+                unauth_req = urllib.request.Request(
+                    f"{base_url}/api/benchmarks/submit",
+                    data=json.dumps(sample_rec).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(unauth_req, timeout=5)
+                self.assertEqual(ctx.exception.code, 401)
+                ctx.exception.close()
+
+                # Authorized submit persists & updates /api/benchmarks
+                auth_req = urllib.request.Request(
+                    f"{base_url}/api/benchmarks/submit",
+                    data=json.dumps(sample_rec).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "Authorization": "Bearer secret-token"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(auth_req, timeout=5) as resp:
+                    sub = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(sub["ok"])
+                self.assertEqual(sub["action"], "created")
+                self.assertEqual(sub["slug"], "colab-test-model-7b")
+
+                with urllib.request.urlopen(f"{base_url}/api/benchmarks", timeout=5) as resp:
+                    ds = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(ds["summary"]["total_models"], 5)
+                self.assertTrue(any(m["slug"] == "colab-test-model-7b" for m in ds["models"]))
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
 
 
 if __name__ == "__main__":

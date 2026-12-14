@@ -17,19 +17,24 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from typing import Any
 
 from .presets_export import build_adapted_runtime_config, render_aicli_conf
 from .schema import (
+    DOMAIN_WEIGHTS,
     ModelArchitecture,
     ModelBenchmarkRecord,
     QuantBenchmark,
     RuntimeConfig,
+    compute_intelligence_index,
+    compute_overall_score,
     estimate_vram_breakdown,
     slugify,
 )
@@ -155,16 +160,119 @@ def parse_perplexity_output(text: str) -> dict[str, float | None]:
     return {"ppl": ppl, "kl_divergence": kl}
 
 
+def _strip_think_tags(raw: str) -> str:
+    """Remove <think>...</think> reasoning blocks if a thinking model emits them."""
+    text = raw.strip()
+    if "</think>" in text:
+        text = text.split("</think>")[-1].strip()
+    elif text.startswith("<think>"):
+        # Fallback if cut off mid-thought
+        text = re.sub(r"^<think>", "", text).strip()
+    return text
+
+
 def _strip_markdown_fences(raw: str) -> str:
-    cleaned = raw.strip()
+    cleaned = _strip_think_tags(raw)
     fence = re.search(r"```(?:json|python|sql)?\s*(.*?)```", cleaned, flags=re.DOTALL | re.IGNORECASE)
     if fence:
         return fence.group(1).strip()
     return cleaned
 
 
+def _extract_last_number(text: str) -> float | None:
+    """Parse final scalar numeric value (supports comma grouping and simple a/b fractions)."""
+    # Match fractions like 3/8 or numbers like -1,234.56
+    tokens = re.findall(r"-?\d+(?:,\d{3})*(?:\.\d+)?(?:/\d+(?:\.\d+)?)?", text)
+    if not tokens:
+        return None
+    raw_tok = tokens[-1].replace(",", "")
+    if "/" in raw_tok:
+        num_s, den_s = raw_tok.split("/", 1)
+        den = float(den_s)
+        if den == 0:
+            return None
+        return float(num_s) / den
+    return float(raw_tok)
+
+
+def _check_expected_type(val: Any, expected: str) -> bool:
+    if expected == "int":
+        return isinstance(val, int) and not isinstance(val, bool)
+    if expected == "float":
+        return isinstance(val, (int, float)) and not isinstance(val, bool)
+    if expected == "bool":
+        return isinstance(val, bool)
+    if expected == "str":
+        return isinstance(val, str)
+    return True
+
+
+def _rows_equal(actual: list[tuple[Any, ...]], expected: list[list[Any]]) -> bool:
+    if len(actual) != len(expected):
+        return False
+    for row_a, row_e in zip(actual, expected):
+        if len(row_a) != len(row_e):
+            return False
+        for va, ve in zip(row_a, row_e):
+            if isinstance(ve, float):
+                try:
+                    if abs(float(va) - ve) > 1e-3:
+                        return False
+                except Exception:
+                    return False
+            elif va != ve:
+                return False
+    return True
+
+
+def _grade_ifeval_constraints(task: dict[str, Any], raw_post_think: str) -> bool:
+    text = raw_post_think.strip()
+    if not text:
+        return False
+    if task.get("no_markdown_fences") and "```" in text:
+        return False
+
+    words = re.findall(r"\b\w+(?:[-'.]\w+)*\b", text, flags=re.UNICODE)
+    min_words = task.get("min_words")
+    max_words = task.get("max_words")
+    if min_words is not None and len(words) < int(min_words):
+        return False
+    if max_words is not None and len(words) > int(max_words):
+        return False
+
+    if "exact_bullets" in task:
+        expected_bullets = int(task["exact_bullets"])
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        if expected_bullets == 0:
+            bullet_lines = [line for line in lines if re.match(r"^[-*•]\s+", line)]
+            if bullet_lines:
+                return False
+        else:
+            bullet_lines = [line for line in lines if line.startswith("- ")]
+            if len(bullet_lines) != expected_bullets:
+                return False
+
+    if "exact_paragraphs" in task:
+        paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+        if len(paragraphs) != int(task["exact_paragraphs"]):
+            return False
+
+    text_lower = text.lower()
+    for kw in task.get("required_keywords", []):
+        if str(kw).lower() not in text_lower:
+            return False
+
+    for phrase in task.get("forbidden_phrases", []):
+        p_low = str(phrase).lower().strip()
+        if re.search(rf"(?<!\w){re.escape(p_low)}(?!\w)", text_lower):
+            return False
+
+    return True
+
+
 def evaluate_single_task(task: dict[str, Any], response_text: str) -> bool:
     """Deterministically grade one response from eval_tasks.json."""
+    post_think = _strip_think_tags(response_text)
     cleaned = _strip_markdown_fences(response_text)
     check_type = task["check_type"]
 
@@ -178,6 +286,9 @@ def evaluate_single_task(task: dict[str, Any], response_text: str) -> bool:
         for key in task.get("required_keys", []):
             if key not in obj:
                 return False
+        for key, expected_t in task.get("expected_types", {}).items():
+            if not _check_expected_type(obj.get(key), str(expected_t)):
+                return False
         for key, val in task.get("expected_values", {}).items():
             if obj.get(key) != val:
                 return False
@@ -190,9 +301,47 @@ def evaluate_single_task(task: dict[str, Any], response_text: str) -> bool:
         except Exception:
             return False
 
+    if check_type == "json_list_schema":
+        try:
+            arr = json.loads(cleaned)
+        except Exception:
+            return False
+        if not isinstance(arr, list):
+            return False
+        if "expected_len" in task and len(arr) != int(task["expected_len"]):
+            return False
+        expected_items = task.get("item_expected_values", [])
+        for idx, exp_item in enumerate(expected_items):
+            if idx >= len(arr) or not isinstance(arr[idx], dict):
+                return False
+            for k, v in exp_item.items():
+                if arr[idx].get(k) != v:
+                    return False
+        return True
+
     if check_type == "integer_match":
         m = re.search(r"-?\d+", cleaned)
         return bool(m and int(m.group(0)) == int(task["expected_int"]))
+
+    if check_type == "numeric_match":
+        val = _extract_last_number(cleaned)
+        if val is None:
+            return False
+        tol = float(task.get("tolerance", 1e-3))
+        return abs(val - float(task["expected_number"])) <= tol
+
+    if check_type == "choice_match":
+        expected = str(task["expected_choice"]).strip().lower()
+        valid = [str(v).strip() for v in task.get("valid_choices", [])]
+        stripped = re.sub(r"[\s\.\)\:\*`]+$", "", re.sub(r"^[\s\(\*`]+", "", cleaned))
+        if stripped.lower() == expected:
+            return True
+        if valid:
+            alt = "|".join(re.escape(v) for v in valid)
+            matches = re.findall(rf"\b({alt})\b", cleaned, flags=re.IGNORECASE)
+            if matches and matches[-1].lower() == expected:
+                return True
+        return False
 
     if check_type == "regex_all":
         return all(
@@ -215,23 +364,41 @@ def evaluate_single_task(task: dict[str, Any], response_text: str) -> bool:
         except Exception:
             return False
 
+    if check_type == "sqlite_exec":
+        sql = cleaned.strip().rstrip(";").strip()
+        if not re.match(r"^(?:SELECT|WITH)\b", sql, flags=re.IGNORECASE) or ";" in sql:
+            return False
+        try:
+            conn = sqlite3.connect(":memory:")
+            conn.executescript(task["setup_sql"])
+            rows = conn.execute(sql).fetchall()
+            conn.close()
+            return _rows_equal(rows, task.get("expected_rows", []))
+        except Exception:
+            return False
+
+    if check_type == "ifeval_constraints":
+        return _grade_ifeval_constraints(task, post_think)
+
     return False
 
 
-def run_eval_suite(server_url: str, tasks: list[dict[str, Any]]) -> dict[str, float]:
-    """Execute deterministic eval_tasks.json against a live llama-server endpoint."""
-    import urllib.error
-
+def run_eval_suite(server_url: str, tasks: list[dict[str, Any]]) -> dict[str, Any]:
+    """Execute multi-domain Vals eval_tasks.json against a live llama-server endpoint."""
     total = len(tasks)
     passed = 0
     json_total = 0
     json_passed = 0
     code_total = 0
     code_passed = 0
+    per_domain_counts: dict[str, list[int]] = {}
+    tasks_detail: list[dict[str, Any]] = []
 
     for task in tasks:
-        category = task.get("category", "other")
-        if category == "json":
+        category = str(task.get("category", "other"))
+        per_domain_counts.setdefault(category, [0, 0])
+        per_domain_counts[category][0] += 1
+        if category in ("json", "agentic"):
             json_total += 1
         elif category == "code":
             code_total += 1
@@ -241,7 +408,7 @@ def run_eval_suite(server_url: str, tasks: list[dict[str, Any]]) -> dict[str, fl
                 "model": "localmodel",
                 "messages": [{"role": "user", "content": task["prompt"]}],
                 "temperature": 0.0,
-                "max_tokens": 512,
+                "max_tokens": 1024,
             }
         ).encode("utf-8")
         req = urllib.request.Request(
@@ -252,24 +419,51 @@ def run_eval_suite(server_url: str, tasks: list[dict[str, Any]]) -> dict[str, fl
         )
         ok = False
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
+            with urllib.request.urlopen(req, timeout=90) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-            content = data["choices"][0]["message"].get("content", "")
+            msg = data["choices"][0]["message"]
+            content = msg.get("content") or ""
+            if not content.strip() and msg.get("reasoning_content"):
+                content = str(msg["reasoning_content"])
             ok = evaluate_single_task(task, content)
         except Exception:
             ok = False
 
+        tasks_detail.append(
+            {
+                "id": str(task.get("id", "")),
+                "category": category,
+                "check_type": str(task.get("check_type", "")),
+                "passed": ok,
+            }
+        )
         if ok:
             passed += 1
-            if category == "json":
+            per_domain_counts[category][1] += 1
+            if category in ("json", "agentic"):
                 json_passed += 1
             elif category == "code":
                 code_passed += 1
+
+    domain_scores = {
+        cat: round((ok_cnt / tot_cnt) * 100.0, 1) if tot_cnt else 0.0
+        for cat, (tot_cnt, ok_cnt) in per_domain_counts.items()
+    }
+    weighted_sum = 0.0
+    weight_tot = 0.0
+    for dom, weight in DOMAIN_WEIGHTS.items():
+        if dom in domain_scores:
+            weighted_sum += domain_scores[dom] * weight
+            weight_tot += weight
+    intel_idx = round(weighted_sum / weight_tot, 1) if weight_tot > 0 else round((passed / total) * 100.0, 1) if total else 0.0
 
     return {
         "eval_pass_rate": round(passed / total, 4) if total else 0.0,
         "eval_json_valid_rate": round(json_passed / json_total, 4) if json_total else 0.0,
         "eval_code_pass_rate": round(code_passed / code_total, 4) if code_total else 0.0,
+        "domain_scores": domain_scores,
+        "intelligence_index": intel_idx,
+        "eval_tasks_detail": tasks_detail,
     }
 
 
@@ -388,8 +582,15 @@ def measure_quant_cuda(
         ppl_proc = subprocess.run(ppl_cmd, capture_output=True, text=True, timeout=1800)
         ppl_metrics = parse_perplexity_output(ppl_proc.stdout + "\n" + ppl_proc.stderr)
 
-        # 3. Real VRAM measurement & deterministic eval suite via llama-server
-        eval_metrics = {"eval_pass_rate": 0.0, "eval_json_valid_rate": 0.0, "eval_code_pass_rate": 0.0}
+        # 3. Real VRAM measurement & deterministic multi-domain Vals eval suite via llama-server
+        eval_metrics: dict[str, Any] = {
+            "eval_pass_rate": 0.0,
+            "eval_json_valid_rate": 0.0,
+            "eval_code_pass_rate": 0.0,
+            "domain_scores": {},
+            "intelligence_index": 0.0,
+            "eval_tasks_detail": [],
+        }
         baseline_vram = query_nvidia_vram_used_mib()
         vram_total_8k = 0.0
         server_proc = subprocess.Popen(
@@ -477,7 +678,7 @@ def measure_quant_cuda(
         measured_8k = vram_total_8k if vram_total_8k > est_8k["weights_mib"] else est_8k["total_mib"]
         measured_32k = round(measured_8k + (est_32k["kv_mib"] - est_8k["kv_mib"]), 1)
 
-        return QuantBenchmark(
+        quant_obj = QuantBenchmark(
             quant_name=quant_name,
             gguf_file=gguf_file,
             hf_repo=hf_repo,
@@ -503,7 +704,12 @@ def measure_quant_cuda(
             measured_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             shard_files=shard_files,
             runtime_config=runtime_cfg,
+            domain_scores=dict(eval_metrics.get("domain_scores", {})),
+            intelligence_index=float(eval_metrics.get("intelligence_index", 0.0)),
+            eval_tasks_detail=list(eval_metrics.get("eval_tasks_detail", [])),
         )
+        quant_obj.overall_score = compute_overall_score(quant_obj)
+        return quant_obj
     finally:
         if not work_dir and tmp_root.exists():
             shutil.rmtree(tmp_root, ignore_errors=True)
@@ -514,6 +720,24 @@ def measure_quant_cuda(
                     target.unlink()
 
 
+def submit_benchmark_record(
+    record_dict: dict[str, Any],
+    server_url: str,
+    api_key: str = "",
+    timeout: int = 30,
+) -> dict[str, Any]:
+    """POST a validated ModelBenchmarkRecord payload to the AI-Portal HTTP server."""
+    endpoint = f"{server_url.rstrip('/')}/api/benchmarks/submit"
+    headers = {"Content-Type": "application/json", "User-Agent": "ai-portal-colab-runner/1.0"}
+    if api_key.strip():
+        headers["Authorization"] = f"Bearer {api_key.strip()}"
+        headers["X-API-Key"] = api_key.strip()
+    body = json.dumps(record_dict).encode("utf-8")
+    req = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="AI-Portal Google Colab CUDA Quantization Runner")
     parser.add_argument("--config", required=True, help="Path to benchmark job JSON spec")
@@ -521,6 +745,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--llama-bin-dir", type=Path, default=None, help="Directory with llama-bench/perplexity/server")
     parser.add_argument("--presets-dir", type=Path, default=None, help="Optional directory to emit .conf presets")
     parser.add_argument("--ppl-chunks", type=int, default=16, help="WikiText-2 chunks for PPL & KL-Div")
+    parser.add_argument("--server-url", default="", help="Optional AI-Portal HTTP server URL to push results")
+    parser.add_argument("--api-key", default="", help="Optional Bearer/X-API-Key for --server-url")
     return parser.parse_args()
 
 
@@ -559,6 +785,8 @@ def main() -> int:
             ref_ppl = res.ppl_wikitext2
         elif ref_ppl is not None and res.ppl_wikitext2 is not None:
             res.ppl_delta_vs_ref = round(res.ppl_wikitext2 - ref_ppl, 4)
+        res.intelligence_index = compute_intelligence_index(res)
+        res.overall_score = compute_overall_score(res)
         quants_results.append(res)
 
     record = ModelBenchmarkRecord(
@@ -587,6 +815,9 @@ def main() -> int:
             (args.presets_dir / f"{q_res.file_stem}.conf").write_text(conf_text, encoding="utf-8")
 
     print(f"Saved {len(record.quants)} quantized benchmarks to {out_path}")
+    if args.server_url:
+        resp = submit_benchmark_record(record.to_dict(), args.server_url, args.api_key or os.environ.get("AI_PORTAL_INGEST_KEY", ""))
+        print(f"Pushed benchmark record to {args.server_url}: {resp}")
     return 0
 
 

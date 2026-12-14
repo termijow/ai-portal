@@ -4,12 +4,18 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile
       args:
-        SITE_URL: ${SITE_URL:-https://ai-portal.example}
+        SITE_URL: ${SITE_URL:-https://ai-portal.prismabitetesting.xyz}
     container_name: ai-portal-web
     restart: unless-stopped
+    environment:
+      - SITE_URL=${SITE_URL:-https://ai-portal.prismabitetesting.xyz}
+      - AI_PORTAL_INGEST_KEY=${AI_PORTAL_INGEST_KEY:-}
     ports:
-      - "127.0.0.1:${PORT:-8088}:80"
-    mem_limit: 128m
+      - "127.0.0.1:${PORT:-8088}:8088"
+    volumes:
+      - ../data/benchmarks:/app/data/benchmarks
+      - ai_portal_presets:/app/web/public/presets
+    mem_limit: 256m
 
   cloudflared:
     image: cloudflare/cloudflared:latest
@@ -20,3 +26,6 @@ services:
     depends_on:
       - web
     mem_limit: 128m
+
+volumes:
+  ai_portal_presets:

@@ -5,8 +5,13 @@
   "hf_base_repo": "Qwen/Qwen3.5-9B",
   "hf_gguf_repo": "unsloth/Qwen3.5-9B-GGUF",
   "measurement_source": "seed_demo_calibrated",
-  "description": "Modelo denso 9B optimizado para razonamiento y código. Referencia de cómo Dynamic 2.0 / Q4_K_M vs IQ3_M escalan en GPUs de 8GB a 16GB.",
-  "tags": ["reasoning", "coding", "9b", "dense"],
+  "description": "Modelo denso 9B optimizado para razonamiento y c\u00f3digo. Referencia de c\u00f3mo Dynamic 2.0 / Q4_K_M vs IQ3_M escalan en GPUs de 8GB a 16GB.",
+  "tags": [
+    "reasoning",
+    "coding",
+    "9b",
+    "dense"
+  ],
   "updated_at": "2026-12-10",
   "architecture": {
     "params_b": 9.0,
@@ -64,6 +69,14 @@
         "top_k": 20,
         "min_p": 0.0,
         "presence_penalty": 1.0
+      },
+      "domain_scores": {
+        "code": 82.0,
+        "math": 79.5,
+        "reasoning": 83.0,
+        "writing": 78.5,
+        "knowledge": 76.0,
+        "agentic": 86.5
       }
     },
     {
@@ -107,6 +120,14 @@
         "top_k": 20,
         "min_p": 0.0,
         "presence_penalty": 1.0
+      },
+      "domain_scores": {
+        "code": 81.6,
+        "math": 79.1,
+        "reasoning": 82.6,
+        "writing": 78.1,
+        "knowledge": 75.6,
+        "agentic": 86.1
       }
     },
     {
@@ -133,7 +154,7 @@
       "gpu_measured": "NVIDIA L4 24GB (Seed Baseline)",
       "llama_cpp_build": "seed-schema-v1",
       "measured_at": "2026-12-10T00:00:00Z",
-      "notes": "Punto óptimo Pareto para GPUs de 8GB con contexto 8K-16K y KV q4_0.",
+      "notes": "Punto \u00f3ptimo Pareto para GPUs de 8GB con contexto 8K-16K y KV q4_0.",
       "runtime_config": {
         "ngl": 99,
         "ctx_size": 16384,
@@ -151,6 +172,14 @@
         "top_k": 20,
         "min_p": 0.0,
         "presence_penalty": 1.0
+      },
+      "domain_scores": {
+        "code": 80.7,
+        "math": 78.2,
+        "reasoning": 81.7,
+        "writing": 77.3,
+        "knowledge": 74.8,
+        "agentic": 85.1
       }
     },
     {
@@ -194,6 +223,14 @@
         "top_k": 20,
         "min_p": 0.0,
         "presence_penalty": 1.0
+      },
+      "domain_scores": {
+        "code": 80.0,
+        "math": 77.5,
+        "reasoning": 80.9,
+        "writing": 76.5,
+        "knowledge": 74.1,
+        "agentic": 84.3
       }
     },
     {
@@ -236,6 +273,14 @@
         "top_p": 0.95,
         "top_k": 20,
         "min_p": 0.0
+      },
+      "domain_scores": {
+        "code": 79.3,
+        "math": 76.9,
+        "reasoning": 80.3,
+        "writing": 75.9,
+        "knowledge": 73.5,
+        "agentic": 83.6
       }
     },
     {
@@ -262,7 +307,7 @@
       "gpu_measured": "NVIDIA L4 24GB (Seed Baseline)",
       "llama_cpp_build": "seed-schema-v1",
       "measured_at": "2026-12-10T00:00:00Z",
-      "notes": "Entra cómodo en GPUs de 6GB VRAM sacrificando precisión en coding estricto.",
+      "notes": "Entra c\u00f3modo en GPUs de 6GB VRAM sacrificando precisi\u00f3n en coding estricto.",
       "runtime_config": {
         "ngl": 99,
         "ctx_size": 8192,
@@ -279,6 +324,14 @@
         "top_p": 0.95,
         "top_k": 20,
         "min_p": 0.0
+      },
+      "domain_scores": {
+        "code": 68.6,
+        "math": 66.6,
+        "reasoning": 69.5,
+        "writing": 65.7,
+        "knowledge": 63.6,
+        "agentic": 72.4
       }
     },
     {
@@ -305,7 +358,7 @@
       "gpu_measured": "NVIDIA L4 24GB (Seed Baseline)",
       "llama_cpp_build": "seed-schema-v1",
       "measured_at": "2026-12-10T00:00:00Z",
-      "notes": "Degradación severa para código; no recomendado salvo límite estricto de 4GB VRAM.",
+      "notes": "Degradaci\u00f3n severa para c\u00f3digo; no recomendado salvo l\u00edmite estricto de 4GB VRAM.",
       "runtime_config": {
         "ngl": 99,
         "ctx_size": 8192,
@@ -322,6 +375,14 @@
         "top_p": 0.95,
         "top_k": 20,
         "min_p": 0.0
+      },
+      "domain_scores": {
+        "code": 50.9,
+        "math": 49.4,
+        "reasoning": 51.6,
+        "writing": 48.8,
+        "knowledge": 47.2,
+        "agentic": 53.7
       }
     }
   ]

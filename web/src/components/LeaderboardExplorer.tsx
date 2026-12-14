@@ -6,12 +6,12 @@ interface LeaderboardExplorerProps {
   models: ModelRecord[];
 }
 
-type SortField = 'quality' | 'speed' | 'vram' | 'params';
+type SortField = 'overall' | 'quality' | 'speed' | 'vram' | 'params';
 
 export function LeaderboardExplorer({ models }: LeaderboardExplorerProps) {
   const [search, setSearch] = useState('');
   const [vramFilter, setVramFilter] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<SortField>('quality');
+  const [sortBy, setSortBy] = useState<SortField>('overall');
 
   const rows = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -42,6 +42,7 @@ export function LeaderboardExplorer({ models }: LeaderboardExplorerProps) {
       });
 
     mapped.sort((a, b) => {
+      if (sortBy === 'overall') return (b.recommendedQuant.overall_score ?? b.recommendedQuant.quality_score) - (a.recommendedQuant.overall_score ?? a.recommendedQuant.quality_score);
       if (sortBy === 'speed') return b.recommendedQuant.tg128_tps - a.recommendedQuant.tg128_tps;
       if (sortBy === 'vram') return a.recommendedQuant.vram_total_8k_mib - b.recommendedQuant.vram_total_8k_mib;
       if (sortBy === 'params') return b.model.architecture.params_b - a.model.architecture.params_b;
@@ -87,6 +88,7 @@ export function LeaderboardExplorer({ models }: LeaderboardExplorerProps) {
           <span className="mr-1 text-zinc-500">Ordenar:</span>
           {(
             [
+              ['overall', 'Puntaje General'],
               ['quality', 'Calidad'],
               ['speed', 'tok/s'],
               ['vram', 'Menor VRAM'],
@@ -116,6 +118,7 @@ export function LeaderboardExplorer({ models }: LeaderboardExplorerProps) {
             <tr className="border-b border-white/10 font-mono-tech text-[10px] uppercase tracking-[0.18em] text-zinc-400">
               <th className="py-3 pr-4">Modelo Hugging Face</th>
               <th className="px-3 py-3">Quant Óptima</th>
+              <th className="px-3 py-3 text-red-400">Puntaje General</th>
               <th className="px-3 py-3">Retención Calidad</th>
               <th className="px-3 py-3">KL-Div</th>
               <th className="px-3 py-3">Generación (tg128)</th>
@@ -156,6 +159,16 @@ export function LeaderboardExplorer({ models }: LeaderboardExplorerProps) {
                     <span className="inline-block border border-red-500/35 bg-red-500/10 px-2.5 py-1 font-mono-tech text-xs font-bold text-red-300">
                       {recommendedQuant.quant_name}
                     </span>
+                  </td>
+                  <td className="px-3 py-4">
+                    <a
+                      href="/intelligence/"
+                      className="inline-flex items-baseline gap-1 font-mono-tech text-sm font-black text-red-400 transition hover:text-white"
+                      title="Ver desglose multi-dominio Vals Index"
+                    >
+                      <span>{(recommendedQuant.overall_score ?? recommendedQuant.quality_score).toFixed(1)}</span>
+                      <span className="text-[10px] font-normal text-zinc-500">/100</span>
+                    </a>
                   </td>
                   <td className="px-3 py-4 font-mono-tech text-sm font-bold text-emerald-300">
                     {recommendedQuant.quality_score}%

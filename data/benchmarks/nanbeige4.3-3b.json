@@ -5,8 +5,13 @@
   "hf_base_repo": "Nanbeige/Nanbeige4.3-3B-2511",
   "hf_gguf_repo": "bartowski/Nanbeige_Nanbeige4.3-3B-GGUF",
   "measurement_source": "seed_demo_calibrated",
-  "description": "Modelo compacto 3B de alto rendimiento en lógica y agentes TUI. Excelente para tarjetas de 4GB VRAM y APUs con memoria compartida.",
-  "tags": ["3b", "fast", "agentic", "apu-friendly"],
+  "description": "Modelo compacto 3B de alto rendimiento en l\u00f3gica y agentes TUI. Excelente para tarjetas de 4GB VRAM y APUs con memoria compartida.",
+  "tags": [
+    "3b",
+    "fast",
+    "agentic",
+    "apu-friendly"
+  ],
   "updated_at": "2026-12-10",
   "architecture": {
     "params_b": 3.1,
@@ -63,6 +68,14 @@
         "top_p": 0.95,
         "top_k": 20,
         "min_p": 0.0
+      },
+      "domain_scores": {
+        "code": 75.5,
+        "math": 73.0,
+        "reasoning": 74.5,
+        "writing": 71.0,
+        "knowledge": 66.5,
+        "agentic": 82.0
       }
     },
     {
@@ -106,6 +119,14 @@
         "top_p": 0.95,
         "top_k": 20,
         "min_p": 0.0
+      },
+      "domain_scores": {
+        "code": 73.5,
+        "math": 71.1,
+        "reasoning": 72.6,
+        "writing": 69.2,
+        "knowledge": 64.8,
+        "agentic": 79.9
       }
     }
   ]

@@ -20,6 +20,22 @@ KV_BYTES_PER_ELEM: dict[str, float] = {
     "q4_0": 0.5625,
 }
 VRAM_TIERS_GB = [4, 6, 8, 12, 16, 24, 48]
+DOMAIN_WEIGHTS: dict[str, float] = {
+    "code": 0.25,
+    "math": 0.20,
+    "reasoning": 0.20,
+    "writing": 0.15,
+    "knowledge": 0.10,
+    "agentic": 0.10,
+}
+DOMAIN_LABELS_ES: dict[str, str] = {
+    "code": "Código",
+    "math": "Matemáticas",
+    "reasoning": "Razonamiento",
+    "writing": "Redacción",
+    "knowledge": "Conocimiento",
+    "agentic": "Agéntico JSON",
+}
 
 
 def slugify(text: str) -> str:
@@ -144,6 +160,10 @@ class QuantBenchmark:
     shard_files: list[str] = field(default_factory=list)
     runtime_config: RuntimeConfig = field(default_factory=RuntimeConfig)
     notes: str = ""
+    domain_scores: dict[str, float] = field(default_factory=dict)
+    intelligence_index: float | None = None
+    overall_score: float | None = None
+    eval_tasks_detail: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def hf_resolve_url(self) -> str:
@@ -189,6 +209,18 @@ class QuantBenchmark:
             shard_files=[str(s) for s in data.get("shard_files", [])],
             runtime_config=RuntimeConfig.from_dict(data.get("runtime_config", {})),
             notes=str(data.get("notes", "")),
+            domain_scores={
+                str(k): round(float(v), 1)
+                for k, v in (data.get("domain_scores") or {}).items()
+                if v is not None
+            },
+            intelligence_index=_opt_float(data.get("intelligence_index")),
+            overall_score=_opt_float(data.get("overall_score")),
+            eval_tasks_detail=[
+                dict(item)
+                for item in (data.get("eval_tasks_detail") or [])
+                if isinstance(item, dict)
+            ],
         )
 
 
@@ -307,6 +339,39 @@ def compute_quality_retention_score(quant: QuantBenchmark) -> float:
         eval_pct = max(0.0, min(100.0, quant.eval_pass_rate * 100.0))
         return round(0.70 * base + 0.30 * eval_pct, 1)
     return round(base, 1)
+
+
+def compute_intelligence_index(quant: QuantBenchmark) -> float:
+    """Compute Artificial-Analysis-style 0-100 Intelligence Index across Vals domains."""
+    if quant.domain_scores:
+        total_weight = 0.0
+        weighted_sum = 0.0
+        for domain, weight in DOMAIN_WEIGHTS.items():
+            if domain in quant.domain_scores:
+                score = max(0.0, min(100.0, float(quant.domain_scores[domain])))
+                weighted_sum += score * weight
+                total_weight += weight
+        if total_weight > 0:
+            return round(weighted_sum / total_weight, 1)
+        vals = [max(0.0, min(100.0, float(v))) for v in quant.domain_scores.values()]
+        if vals:
+            return round(sum(vals) / len(vals), 1)
+    if quant.intelligence_index is not None:
+        return round(max(0.0, min(100.0, quant.intelligence_index)), 1)
+    if quant.eval_pass_rate is not None:
+        return round(max(0.0, min(100.0, quant.eval_pass_rate * 100.0)), 1)
+    return round(0.75 * compute_quality_retention_score(quant), 1)
+
+
+def compute_overall_score(quant: QuantBenchmark) -> float:
+    """Compute holistic 'Puntaje General' (0-100) balancing capability, fidelity, speed & VRAM."""
+    intel = compute_intelligence_index(quant)
+    quality = compute_quality_retention_score(quant)
+    speed_score = 100.0 * (1.0 - math.exp(-max(0.0, quant.tg128_tps) / 55.0))
+    vram_gb_8k = max(0.0, quant.vram_total_8k_mib / 1024.0)
+    vram_score = max(15.0, min(100.0, 100.0 * math.exp(-0.08 * max(0.0, vram_gb_8k - 3.0))))
+    composite = 0.55 * intel + 0.20 * quality + 0.15 * speed_score + 0.10 * vram_score
+    return round(max(0.0, min(100.0, composite)), 1)
 
 
 def compute_pareto_frontier(quants: list[QuantBenchmark]) -> set[str]:
