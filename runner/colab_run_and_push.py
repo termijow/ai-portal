@@ -16,8 +16,12 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
+import time
+import urllib.error
+import urllib.request
 from typing import Any
 
 from .colab_quant_bench import (
@@ -25,6 +29,7 @@ from .colab_quant_bench import (
     detect_nvidia_gpu,
     ensure_wikitext_corpus,
     fetch_hf_release_date,
+    infer_quant_name,
     measure_quant_cuda,
     run_eval_suite,
     submit_benchmark_record,
@@ -38,6 +43,7 @@ from .schema import (
     RuntimeConfig,
     compute_intelligence_index,
     compute_overall_score,
+    infer_quantizer,
     slugify,
 )
 
@@ -284,7 +290,128 @@ def parse_args() -> argparse.Namespace:
         help="Optional Bearer/X-API-Key token for AI-Portal ingest",
     )
     parser.add_argument("--no-push", action="store_true", help="Skip HTTP POST even when --server-url is set")
+    parser.add_argument(
+        "--on-exists",
+        choices=["ask", "skip", "overwrite"],
+        default="ask",
+        help="What to do if model already exists on --server-url (default: wait 15s confirmation, else skip)",
+    )
+    parser.add_argument("--force", action="store_true", help="Shortcut for --on-exists overwrite")
+    parser.add_argument("--confirm-timeout", type=int, default=15, help="Seconds to wait to confirm re-run (default: 15)")
     return parser.parse_args()
+
+
+def check_existing_benchmark_on_portal(server_url: str, slug: str, timeout: int = 6) -> dict[str, Any] | None:
+    """Query AI-Portal GET /api/benchmarks/<slug>; return record dict if exists, else None."""
+    if not server_url or not slug:
+        return None
+    url = f"{server_url.rstrip('/')}/api/benchmarks/{slug}"
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as resp:
+            if resp.status == 200:
+                data = json.loads(resp.read().decode("utf-8"))
+                return data if isinstance(data, dict) else None
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        return None
+    except Exception:
+        return None
+    return None
+
+
+def find_matching_variants(existing: dict[str, Any], job: dict[str, Any], quantizer_override: str = "") -> list[str]:
+    """Return human-readable labels for target quants that already exist on the server."""
+    existing_keys: set[tuple[str, str]] = set()
+    for eq in existing.get("quants", []) or []:
+        q_name = str(eq.get("quant_name", ""))
+        q_qzr = str(eq.get("quantizer") or infer_quantizer(str(eq.get("hf_repo", "")), str(eq.get("gguf_file", ""))))
+        existing_keys.add((q_name.lower(), q_qzr.lower()))
+
+    matches: list[str] = []
+    default_repo = str(job.get("hf_gguf_repo", ""))
+    for q in job.get("quants", []):
+        gfile = str(q.get("gguf_file", ""))
+        qn = infer_quant_name(gfile)
+        qq = quantizer_override or str(q.get("quantizer") or infer_quantizer(str(q.get("hf_repo", default_repo)), gfile))
+        if (qn.lower(), qq.lower()) in existing_keys:
+            matches.append(f"{qn} ({qq})")
+    return matches
+
+
+def prompt_existing_benchmark(
+    *,
+    slug: str,
+    existing: dict[str, Any],
+    matches: list[str],
+    wait_seconds: int = 15,
+    on_exists: str = "ask",
+    input_fn: Any = None,
+) -> str:
+    """Wait up to wait_seconds for confirmation to repeat an already-uploaded benchmark.
+
+    Returns 'run' (repeat), 'skip' (skip to next model), or 'cancel' (abort whole queue).
+    """
+    if on_exists == "overwrite":
+        return "run"
+    if on_exists == "skip":
+        print(f"[SKIP] '{slug}' ya existe en AI-Portal; saltando al siguiente modelo.")
+        return "skip"
+
+    existing_labels = [
+        f"{eq.get('quant_name')} ({eq.get('quantizer') or 'upstream'})"
+        for eq in (existing.get("quants") or [])
+    ]
+    print(f"\n⚠️  El benchmark para '{slug}' YA existe en el servidor:")
+    print(f"    Actualizado: {existing.get('updated_at', 'N/A')} | Fuente: {existing.get('measurement_source', 'N/A')}")
+    print(f"    Quants cargadas: {', '.join(existing_labels) or 'ninguna'}")
+    if matches:
+        print(f"    Coincidencias exactas: {', '.join(matches)}")
+    print(
+        f"⏳ Esperando {wait_seconds}s para confirmar si deseas repetirlo:\n"
+        f"   [s = repetir benchmark | n / Enter = saltar al próximo | c = cancelar proceso]"
+    )
+
+    if input_fn is not None:
+        raw = str(input_fn("Opción [s/n/c]: ")).strip().lower()
+    else:
+        class _PromptTimeout(Exception):
+            pass
+
+        def _alarm_handler(_signum: int, _frame: Any) -> None:
+            raise _PromptTimeout()
+
+        raw = ""
+        has_sigalrm = hasattr(signal, "SIGALRM") and sys.platform != "win32"
+        old_handler = None
+        try:
+            if has_sigalrm:
+                old_handler = signal.signal(signal.SIGALRM, _alarm_handler)
+                signal.alarm(max(1, int(wait_seconds)))
+            raw = input(f"Confirmar en {wait_seconds}s [s/n/c] (auto-salta): ").strip().lower()
+            if has_sigalrm:
+                signal.alarm(0)
+        except _PromptTimeout:
+            print(f"\n⏱  Pasaron {wait_seconds}s sin confirmación — cancelando ejecución de '{slug}' y pasando al siguiente.")
+            return "skip"
+        except EOFError:
+            # Non-interactive stream (no stdin available): countdown cleanly then auto-skip
+            for sec in range(wait_seconds, 0, -5):
+                print(f"   Auto-saltando '{slug}' en {sec}s (usa --force para repetir sin preguntar)...")
+                time.sleep(min(5, sec))
+            return "skip"
+        finally:
+            if has_sigalrm and old_handler is not None:
+                signal.alarm(0)
+                signal.signal(signal.SIGALRM, old_handler)
+
+    if raw in ("s", "si", "sí", "y", "yes", "r", "repeat"):
+        print(f"🔄 Confirmado: re-ejecutando benchmark de '{slug}'.")
+        return "run"
+    if raw in ("c", "cancel", "cancelar", "q", "quit", "exit"):
+        print("🛑 Proceso cancelado por el usuario.")
+        return "cancel"
+    print(f"⏭  Saltando '{slug}' y continuando con el siguiente modelo.")
+    return "skip"
 
 
 def _run_single_job(
@@ -295,12 +422,28 @@ def _run_single_job(
     eval_tasks: list[dict[str, Any]],
     wikitext_path: Path,
     cache_dir: Path,
-) -> Path:
+) -> tuple[str, Path | None]:
+    slug = slugify(job["slug"])
+    on_exists = "overwrite" if getattr(args, "force", False) else getattr(args, "on_exists", "ask")
+
+    if not args.no_push and args.server_url and on_exists != "overwrite":
+        existing = check_existing_benchmark_on_portal(args.server_url, slug)
+        if existing is not None:
+            matches = find_matching_variants(existing, job, quantizer_override=getattr(args, "quantizer", ""))
+            decision = prompt_existing_benchmark(
+                slug=slug,
+                existing=existing,
+                matches=matches,
+                wait_seconds=getattr(args, "confirm_timeout", 15),
+                on_exists=on_exists,
+            )
+            if decision != "run":
+                return decision, None
+
     arch = ModelArchitecture.from_dict(job["architecture"])
     if not arch.release_date:
         arch.release_date = args.release_date or fetch_hf_release_date(job.get("hf_base_repo", ""))
 
-    slug = slugify(job["slug"])
     logits_file = cache_dir / f"{slug}_ref.logits"
     quants_results: list[QuantBenchmark] = []
     ref_ppl: float | None = None
@@ -374,7 +517,7 @@ def _run_single_job(
         resp = submit_benchmark_record(record.to_dict(), args.server_url, args.api_key)
         print(f"Server response: {json.dumps(resp, ensure_ascii=False)}")
 
-    return out_path
+    return "done", out_path
 
 
 def main() -> int:
@@ -423,14 +566,17 @@ def main() -> int:
         for idx, job in enumerate(jobs, 1):
             print(f"\n==================== QUEUE [{idx}/{len(jobs)}]: {job.get('name', job.get('slug'))} ====================")
             try:
-                _run_single_job(job, args=args, bin_dir=bin_dir, eval_tasks=eval_tasks, wikitext_path=wikitext_path, cache_dir=cache_dir)
+                status, _ = _run_single_job(job, args=args, bin_dir=bin_dir, eval_tasks=eval_tasks, wikitext_path=wikitext_path, cache_dir=cache_dir)
+                if status == "cancel":
+                    print("[AI-Portal Colab] Cola cancelada.")
+                    return 0
             except Exception as exc:
                 failures += 1
                 print(f"[ERROR] Queue job {job.get('name')} failed: {exc}")
         return 1 if failures == len(jobs) else 0
 
     job = build_job_spec_from_args(args, gpu_profile)
-    _run_single_job(job, args=args, bin_dir=bin_dir, eval_tasks=eval_tasks, wikitext_path=wikitext_path, cache_dir=cache_dir)
+    status, _ = _run_single_job(job, args=args, bin_dir=bin_dir, eval_tasks=eval_tasks, wikitext_path=wikitext_path, cache_dir=cache_dir)
     return 0
 
 

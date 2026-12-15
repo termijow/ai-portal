@@ -15,6 +15,11 @@ from runner.colab_quant_bench import (
     parse_llama_bench_json,
     parse_perplexity_output,
 )
+from runner.colab_run_and_push import (
+    check_existing_benchmark_on_portal,
+    find_matching_variants,
+    prompt_existing_benchmark,
+)
 from runner.presets_export import (
     build_adapted_runtime_config,
     render_aicli_conf,
@@ -298,6 +303,11 @@ class TestAiPortal(unittest.TestCase):
                     sub2 = json.loads(resp.read().decode("utf-8"))
                 self.assertEqual(sub2["action"], "updated")
                 self.assertEqual(sub2["quants_count"], 3)
+
+                fetched = check_existing_benchmark_on_portal(base_url, "colab-test-model-7b")
+                self.assertIsNotNone(fetched)
+                self.assertEqual(fetched["slug"], "colab-test-model-7b")
+                self.assertIsNone(check_existing_benchmark_on_portal(base_url, "missing-model-xyz"))
             finally:
                 httpd.shutdown()
                 httpd.server_close()
@@ -332,6 +342,56 @@ class TestAiPortal(unittest.TestCase):
         rec = load_benchmark_file(FIXTURES_DIR / "qwen3.5-9b.json")
         env = compute_32gb_envelope_info(rec.quants[0])
         self.assertTrue(env["fits_32gb_envelope"])
+
+    def test_duplicate_benchmark_check_and_15s_prompt(self) -> None:
+        existing = {
+            "slug": "qwen3.5-4b",
+            "updated_at": "2026-12-14",
+            "measurement_source": "colab_cuda_verified",
+            "quants": [
+                {"quant_name": "Q4_K_M", "quantizer": "unsloth", "hf_repo": "unsloth/Qwen3.5-4B-GGUF"},
+                {"quant_name": "Q8_0", "quantizer": "unsloth", "hf_repo": "unsloth/Qwen3.5-4B-GGUF"},
+            ],
+        }
+        job = {
+            "slug": "qwen3.5-4b",
+            "hf_gguf_repo": "unsloth/Qwen3.5-4B-GGUF",
+            "quants": [
+                {"gguf_file": "Qwen3.5-4B-Q4_K_M.gguf"},
+                {"gguf_file": "Qwen3.5-4B-IQ4_XS.gguf"},
+            ],
+        }
+        matches = find_matching_variants(existing, job)
+        self.assertEqual(matches, ["Q4_K_M (unsloth)"])
+
+        # Overwrite / skip direct policies
+        self.assertEqual(
+            prompt_existing_benchmark(slug="qwen3.5-4b", existing=existing, matches=matches, on_exists="overwrite"),
+            "run",
+        )
+        self.assertEqual(
+            prompt_existing_benchmark(slug="qwen3.5-4b", existing=existing, matches=matches, on_exists="skip"),
+            "skip",
+        )
+        # Interactive responses within timeout
+        self.assertEqual(
+            prompt_existing_benchmark(
+                slug="qwen3.5-4b", existing=existing, matches=matches, wait_seconds=15, input_fn=lambda _: "s"
+            ),
+            "run",
+        )
+        self.assertEqual(
+            prompt_existing_benchmark(
+                slug="qwen3.5-4b", existing=existing, matches=matches, wait_seconds=15, input_fn=lambda _: ""
+            ),
+            "skip",
+        )
+        self.assertEqual(
+            prompt_existing_benchmark(
+                slug="qwen3.5-4b", existing=existing, matches=matches, wait_seconds=15, input_fn=lambda _: "c"
+            ),
+            "cancel",
+        )
 
 
 if __name__ == "__main__":
