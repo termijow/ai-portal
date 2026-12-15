@@ -106,8 +106,11 @@ def extract_html_code(raw: str) -> str:
     text = (raw or "").strip()
     if "</think>" in text:
         text = text.split("</think>")[-1].strip()
-    elif text.startswith("<think>"):
-        text = re.sub(r"^<think>", "", text).strip()
+    elif "<think>" in text:
+        # Never grade unclosed internal <think> scratchpad as delivered HTML
+        text = text.split("<think>", 1)[0].strip()
+    if not text:
+        return ""
 
     fences = re.findall(r"```(?:html|htm)?\s*(.*?)```", text, flags=re.DOTALL | re.IGNORECASE)
     if fences:

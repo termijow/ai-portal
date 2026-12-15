@@ -188,13 +188,12 @@ def parse_perplexity_output(text: str) -> dict[str, float | None]:
 
 
 def _strip_think_tags(raw: str) -> str:
-    """Remove <think>...</think> reasoning blocks if a thinking model emits them."""
-    text = raw.strip()
+    """Remove <think>...</think> blocks; unclosed <think> yields empty output rather than leaking reasoning."""
+    text = (raw or "").strip()
     if "</think>" in text:
-        text = text.split("</think>")[-1].strip()
-    elif text.startswith("<think>"):
-        # Fallback if cut off mid-thought
-        text = re.sub(r"^<think>", "", text).strip()
+        return text.split("</think>")[-1].strip()
+    if "<think>" in text:
+        return text.split("<think>", 1)[0].strip()
     return text
 
 
@@ -303,6 +302,13 @@ def evaluate_task_detailed(task: dict[str, Any], response_text: str) -> dict[str
 
     if check_type == "snake_arena_html":
         html_code = extract_html_code(response_text)
+        if not html_code.strip():
+            return {
+                "passed": False,
+                "score": 0.0,
+                "passed_checks": [],
+                "failed_checks": ["No final HTML emitted (unclosed <think> or empty response)."],
+            }
         score, _details, passed_checks, failed_checks = evaluate_snake_html(html_code, use_browser=True)
         thresh = float(task.get("pass_threshold", 60.0))
         return {
@@ -600,8 +606,15 @@ def run_eval_suite(
             timeout_s=request_timeout,
             on_token=_printer_factory() if stream_tokens else None,
         )
-        if res.error:
-            eval_res: dict[str, Any] = {"passed": False, "score": 0.0}
+        if res.unclosed_thinking:
+            eval_res: dict[str, Any] = {
+                "passed": False,
+                "score": 0.0,
+                "passed_checks": [],
+                "failed_checks": [f"Model exhausted {res.output_tokens} tokens inside <think> without emitting a final answer."],
+            }
+        elif res.error:
+            eval_res = {"passed": False, "score": 0.0}
         else:
             eval_res = evaluate_task_detailed(task, res.raw_combined)
 
@@ -615,7 +628,7 @@ def run_eval_suite(
         total_cost += res.cost_usd_1_5
         if res.ttft_ms > 0:
             ttfts.append(res.ttft_ms)
-        if res.gen_tps > 0 and not res.error:
+        if res.gen_tps > 0 and (not res.error or res.unclosed_thinking):
             speeds.append(res.gen_tps)
 
         if artifacts_dir and eval_res.get("artifact_html"):

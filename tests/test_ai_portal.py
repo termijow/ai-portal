@@ -39,7 +39,12 @@ from runner.schema import (
     load_benchmark_file,
     match_gpu_catalog,
 )
-from runner.vending_sim import VendingSimEnv, score_vending_episode
+from runner.vending_sim import (
+    VendingSimEnv,
+    run_vending_simulation,
+    score_vending_episode,
+    stream_chat_completion,
+)
 from server.app import create_server
 from tools.ingest import ingest_all
 from tools.new_model_template import build_job_template
@@ -485,6 +490,66 @@ class KVStore:
             ),
             "cancel",
         )
+
+    def test_unclosed_think_rejection_and_vending_stop(self) -> None:
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        import threading
+
+        tasks = json.loads((ROOT_DIR / "runner" / "eval_tasks.json").read_text(encoding="utf-8"))
+        by_id = {t["id"]: t for t in tasks}
+
+        # 1. Unclosed <think> containing scratchpad HTML/numbers must score 0 / FAIL
+        unclosed_snake = "<think>draft:\n```html\n<!DOCTYPE html><html><canvas></canvas></html>\n```"
+        snake_res = evaluate_task_detailed(by_id["code-arena-snake-html-25"], unclosed_snake)
+        self.assertFalse(snake_res["passed"])
+        self.assertEqual(snake_res["score"], 0.0)
+        self.assertFalse(evaluate_single_task(by_id["reasoning-state-trace-13"], "<think>Wait maybe 46"))
+
+        # 2. SSE server emitting only reasoning_content triggers unclosed_thinking & stops VendingSim after 2 turns
+        call_count = 0
+
+        class _UnclosedThinkHandler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                nonlocal call_count
+                length = int(self.headers.get("Content-Length", "0") or 0)
+                if length:
+                    self.rfile.read(length)
+                call_count += 1
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                events = [
+                    {"choices": [{"delta": {"reasoning_content": "Thinking forever... <html>"}}]},
+                    {"usage": {"prompt_tokens": 50, "completion_tokens": 16384}, "timings": {"predicted_per_second": 95.0}},
+                ]
+                for ev in events:
+                    self.wfile.write(f"data: {json.dumps(ev)}\n\n".encode("utf-8"))
+                self.wfile.write(b"data: [DONE]\n\n")
+                self.wfile.flush()
+
+            def log_message(self, _fmt: str, *_args: object) -> None:
+                return
+
+        srv = HTTPServer(("127.0.0.1", 0), _UnclosedThinkHandler)
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            url = f"http://127.0.0.1:{port}"
+            sr = stream_chat_completion(url, [{"role": "user", "content": "hi"}], max_tokens=16384)
+            self.assertTrue(sr.unclosed_thinking)
+            self.assertEqual(sr.raw_combined, "")
+            self.assertTrue(sr.error.startswith("UNCLOSED_THINK"))
+            self.assertEqual(sr.gen_tps, 95.0)
+
+            call_count = 0
+            vres = run_vending_simulation(url, max_turns=12, max_tokens=16384)
+            self.assertEqual(call_count, 2)
+            self.assertEqual(vres["score"], 0.0)
+            self.assertTrue(str(vres["error"]).startswith("UNCLOSED_THINK"))
+        finally:
+            srv.shutdown()
+            srv.server_close()
 
 
 if __name__ == "__main__":

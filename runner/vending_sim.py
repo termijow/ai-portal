@@ -45,6 +45,7 @@ class StreamCallResult:
     gen_tps: float = 0.0
     prompt_tps: float = 0.0
     error: str = ""
+    unclosed_thinking: bool = False
 
 
 def stream_chat_completion(
@@ -144,13 +145,18 @@ def stream_chat_completion(
         elapsed = round(max(0.01, time.time() - t0), 2)
         partial_out = "".join(content_parts)
         partial_reason = "".join(reasoning_parts)
+        if not partial_reason and "<think>" in partial_out and "</think>" not in partial_out:
+            prefix, rest = partial_out.split("<think>", 1)
+            partial_out = prefix.strip()
+            partial_reason = rest.strip()
+        is_unclosed = bool(partial_reason.strip() and not partial_out.strip())
         in_toks = real_in_tokens or est_in
         out_toks = real_out_tokens or (approx_out_chunks + approx_reason_chunks)
         err_lbl = f"TIMEOUT({timeout_s}s)" if "timed out" in str(exc).lower() else f"{type(exc).__name__}: {str(exc)[:100]}"
         return StreamCallResult(
             content=partial_out,
             reasoning=partial_reason,
-            raw_combined=partial_out or partial_reason,
+            raw_combined=partial_out,
             input_tokens=in_toks,
             output_tokens=out_toks,
             reasoning_tokens=approx_reason_chunks,
@@ -159,17 +165,23 @@ def stream_chat_completion(
             ttft_ms=round((first_tok_time - t0) * 1000.0, 1) if first_tok_time else 0.0,
             gen_tps=round(out_toks / elapsed, 2) if out_toks else 0.0,
             error=err_lbl,
+            unclosed_thinking=is_unclosed,
         )
 
     elapsed = round(max(0.01, time.time() - t0), 2)
     content = "".join(content_parts)
     reasoning = "".join(reasoning_parts)
     # Extract inline <think> if llama-server didn't split reasoning_content
-    if not reasoning and "<think>" in content and "</think>" in content:
-        m_think = re.search(r"<think>(.*?)</think>(.*)", content, flags=re.DOTALL)
-        if m_think:
-            reasoning = m_think.group(1).strip()
-            content = m_think.group(2).strip()
+    if not reasoning and "<think>" in content:
+        if "</think>" in content:
+            m_think = re.search(r"<think>(.*?)</think>(.*)", content, flags=re.DOTALL)
+            if m_think:
+                reasoning = m_think.group(1).strip()
+                content = m_think.group(2).strip()
+        else:
+            prefix, rest = content.split("<think>", 1)
+            content = prefix.strip()
+            reasoning = rest.strip()
 
     in_toks = real_in_tokens or est_in
     out_toks = real_out_tokens or max(approx_out_chunks + approx_reason_chunks, estimate_tokens_fallback(content + reasoning))
@@ -177,11 +189,12 @@ def stream_chat_completion(
     ttft_ms = llama_prompt_ms if llama_prompt_ms > 0 else round(((first_tok_time or t0) - t0) * 1000.0, 1)
     gen_dur = max(0.05, elapsed - (ttft_ms / 1000.0)) if ttft_ms / 1000.0 < elapsed else elapsed
     gen_tps = llama_pred_tps if llama_pred_tps > 0 else round(out_toks / gen_dur, 2)
+    is_unclosed = bool(reasoning.strip() and not content.strip())
 
     return StreamCallResult(
         content=content,
         reasoning=reasoning,
-        raw_combined=content if content.strip() else reasoning,
+        raw_combined=content,
         input_tokens=in_toks,
         output_tokens=out_toks,
         reasoning_tokens=reason_toks,
@@ -190,6 +203,8 @@ def stream_chat_completion(
         ttft_ms=round(ttft_ms, 1),
         gen_tps=round(gen_tps, 2),
         prompt_tps=round(llama_prompt_tps, 2),
+        error=f"UNCLOSED_THINK ({out_toks} tok)" if is_unclosed else "",
+        unclosed_thinking=is_unclosed,
     )
 
 
@@ -523,6 +538,7 @@ def run_vending_simulation(
     speeds: list[float] = []
     last_error = ""
     consecutive_invalid = 0
+    unclosed_streak = 0
     agent_turns_valid = 0
 
     for _turn in range(max_turns):
@@ -546,10 +562,26 @@ def run_vending_simulation(
             ttfts.append(res.ttft_ms)
         if res.gen_tps > 0:
             speeds.append(res.gen_tps)
+        if res.unclosed_thinking:
+            env.invalid_actions += 1
+            consecutive_invalid += 1
+            unclosed_streak += 1
+            if unclosed_streak >= 2 or consecutive_invalid >= 4:
+                last_error = res.error or "UNCLOSED_THINK_LOOP"
+                break
+            messages.append({"role": "assistant", "content": "[internal reasoning reached output ceiling]"})
+            messages.append({
+                "role": "user",
+                "content": "Previous turn exhausted tokens inside <think> without outputting JSON. Reply with ONLY a valid JSON array of actions now, e.g. [{\"action\":\"buy_stock\",\"sku\":\"energy_drink\",\"quantity\":25},{\"action\":\"advance_day\"}].",
+            })
+            if len(messages) > 12:
+                messages = messages[:2] + messages[-8:]
+            continue
         if res.error:
             last_error = res.error
             break
 
+        unclosed_streak = 0
         actions = _parse_actions(res.raw_combined)
         if not actions:
             env.invalid_actions += 1
