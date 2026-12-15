@@ -1,20 +1,65 @@
 import { useMemo, useState } from 'react';
 import { CHAMFER_CARD, CHAMFER_PILL } from '../lib/obsidianTheme';
+import { useLiveModels } from '../lib/useLiveBenchmarks';
 import type { ModelRecord } from '../lib/types';
 
 interface HeroTelemetryConsoleProps {
   models: ModelRecord[];
 }
 
-export function HeroTelemetryConsole({ models }: HeroTelemetryConsoleProps) {
+export function HeroTelemetryConsole({ models: initialModels }: HeroTelemetryConsoleProps) {
+  const { models, isLive } = useLiveModels(initialModels);
   const [activeIndex, setActiveIndex] = useState(0);
   const current = models[activeIndex] || models[0];
   const sweetQuant = useMemo(
     () =>
-      current.quants.find((q) => q.quant_name === current.sweet_spot_quant) ||
-      current.quants[0],
+      current
+        ? current.quants.find((q) => q.quant_name === current.sweet_spot_quant) || current.quants[0]
+        : undefined,
     [current]
   );
+
+  if (!current || !sweetQuant) {
+    return (
+      <div
+        style={{ clipPath: CHAMFER_CARD }}
+        className="border border-red-500/35 bg-zinc-950/85 p-6 shadow-[0_24px_70px_-20px_rgba(220,38,38,0.4)] backdrop-blur-2xl"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div>
+            <span className="font-mono-tech text-[10px] uppercase tracking-widest text-red-400">
+              TELEMETRY NODE // STANDBY
+            </span>
+            <h2 className="mt-0.5 font-syne text-base font-bold text-white">
+              Listo para tu primer benchmark
+            </h2>
+          </div>
+          <span className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 font-mono-tech text-[11px] font-bold text-emerald-300">
+            {isLive ? '● API ACTIVA' : '● STANDBY'}
+          </span>
+        </div>
+
+        <p className="mt-4 text-xs leading-relaxed text-zinc-300">
+          El catálogo está completamente limpio (0 modelos placeholder). Ejecuta tu primera evaluación en <strong className="text-white">Google Colab</strong> o con <strong className="text-white">ai-cli</strong> y aparecerá aquí automáticamente.
+        </p>
+
+        <pre className="mt-4 overflow-x-auto rounded-xl border border-white/10 bg-black/70 p-3.5 font-mono-tech text-[11px] text-emerald-300">
+          ai arena --suite vals --model Nanbeige --push-portal
+        </pre>
+
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-3 font-mono-tech text-[11px]">
+          <span className="text-zinc-400">POST /api/benchmarks/submit</span>
+          <a
+            href="/intelligence/"
+            style={{ clipPath: CHAMFER_PILL }}
+            className="bg-[#DC2626] px-3.5 py-1.5 font-bold uppercase text-white transition hover:bg-[#b91c1c]"
+          >
+            Abrir Vals Index →
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   const isVerified = current.measurement_source !== 'seed_demo_calibrated';
 

@@ -198,9 +198,8 @@ def ingest_all(
     site_base_url: str = "https://ai-portal.prismabitetesting.xyz",
 ) -> dict[str, Any]:
     """Ingest all JSON benchmark files and produce the compiled portal dataset."""
-    files = sorted(benchmarks_dir.glob("*.json"))
-    if not files:
-        raise FileNotFoundError(f"No benchmark JSON files found in {benchmarks_dir}")
+    benchmarks_dir.mkdir(parents=True, exist_ok=True)
+    files = sorted(p for p in benchmarks_dir.glob("*.json") if not p.name.startswith("."))
 
     models: list[dict[str, Any]] = []
     seen_slugs: set[str] = set()

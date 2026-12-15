@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CHAMFER_CARD, CHAMFER_PILL } from '../lib/obsidianTheme';
+import { useLiveModels } from '../lib/useLiveBenchmarks';
 import type { GpuCatalogEntry, ModelRecord, QuantEntry } from '../lib/types';
 
 interface GpuBandwidthEstimatorProps {
@@ -45,7 +46,8 @@ interface EstimateRow {
   secPer1kTokens: number;
 }
 
-export function GpuBandwidthEstimator({ models, gpuCatalog }: GpuBandwidthEstimatorProps) {
+export function GpuBandwidthEstimator({ models: initialModels, gpuCatalog }: GpuBandwidthEstimatorProps) {
+  const { models } = useLiveModels(initialModels);
   const [selectedGpuId, setSelectedGpuId] = useState<string>('rx_6600');
   const [bandwidthGbps, setBandwidthGbps] = useState<number>(224);
   const [vramGb, setVramGb] = useState<number>(8);
@@ -347,6 +349,11 @@ export function GpuBandwidthEstimator({ models, gpuCatalog }: GpuBandwidthEstima
             })}
           </tbody>
         </table>
+        {rows.length === 0 && (
+          <div className="py-6 text-center font-mono-tech text-xs text-zinc-500">
+            Cuando registres modelos en el portal, aquí verás los tok/s estimados para {bandwidthGbps} GB/s · {vramGb} GB VRAM + {systemRamGb} GB RAM.
+          </div>
+        )}
       </div>
     </div>
   );

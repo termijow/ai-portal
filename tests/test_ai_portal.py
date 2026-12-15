@@ -40,12 +40,12 @@ from tools.new_model_template import build_job_template
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+FIXTURES_DIR = ROOT_DIR / "tests" / "fixtures" / "benchmarks"
 
 
 class TestAiPortal(unittest.TestCase):
     def test_seed_datasets_validate_cleanly(self) -> None:
-        bench_dir = ROOT_DIR / "data" / "benchmarks"
-        files = sorted(bench_dir.glob("*.json"))
+        files = sorted(FIXTURES_DIR.glob("*.json"))
         self.assertGreaterEqual(len(files), 3)
         for path in files:
             record = load_benchmark_file(path)
@@ -53,7 +53,7 @@ class TestAiPortal(unittest.TestCase):
             self.assertGreaterEqual(len(record.quants), 2)
 
     def test_pareto_frontier_and_quality_monotonicity(self) -> None:
-        record = load_benchmark_file(ROOT_DIR / "data" / "benchmarks" / "qwen3.5-9b.json")
+        record = load_benchmark_file(FIXTURES_DIR / "qwen3.5-9b.json")
         scores = {q.quant_name: compute_quality_retention_score(q) for q in record.quants}
         self.assertGreater(scores["Q8_0"], scores["IQ3_M"])
         self.assertGreater(scores["UD-Q4_K_XL"], scores["IQ2_XXS"])
@@ -63,7 +63,7 @@ class TestAiPortal(unittest.TestCase):
         self.assertIn("UD-Q4_K_XL", frontier)
 
     def test_kv_cache_and_vram_offload_adaptation(self) -> None:
-        record = load_benchmark_file(ROOT_DIR / "data" / "benchmarks" / "qwen3.5-9b.json")
+        record = load_benchmark_file(FIXTURES_DIR / "qwen3.5-9b.json")
         ud_q4 = next(q for q in record.quants if q.quant_name == "UD-Q4_K_XL")
 
         kv_f16 = estimate_kv_cache_mib(record.architecture, 32768, "f16", "f16")
@@ -83,7 +83,7 @@ class TestAiPortal(unittest.TestCase):
         self.assertEqual(tight_6gb["fit"], "on")
 
     def test_preset_export_matches_aicli_and_llama_server_contract(self) -> None:
-        record = load_benchmark_file(ROOT_DIR / "data" / "benchmarks" / "nanbeige4.3-3b.json")
+        record = load_benchmark_file(FIXTURES_DIR / "nanbeige4.3-3b.json")
         q4 = next(q for q in record.quants if q.quant_name == "Q4_K_M")
         cfg = build_adapted_runtime_config(record, q4)
         conf_text = render_aicli_conf(record, q4, cfg)
@@ -135,10 +135,16 @@ class TestAiPortal(unittest.TestCase):
             tmp_dir = Path(tmp)
             out_json = tmp_dir / "generated.json"
             presets_dir = tmp_dir / "presets"
-            compiled = ingest_all(ROOT_DIR / "data" / "benchmarks", out_json, presets_dir, "https://test.local")
+            compiled = ingest_all(FIXTURES_DIR, out_json, presets_dir, "https://test.local")
             self.assertEqual(compiled["summary"]["total_models"], 4)
             self.assertIn("8", compiled["gpu_tiers"])
             self.assertTrue((presets_dir / "qwen3.5-9b" / "Qwen3.5-9B-UD-Q4_K_XL.conf").exists())
+
+            empty_dir = tmp_dir / "empty_bench"
+            empty_dir.mkdir(parents=True, exist_ok=True)
+            empty_compiled = ingest_all(empty_dir, tmp_dir / "empty.json", tmp_dir / "empty_presets", "https://test.local")
+            self.assertEqual(empty_compiled["summary"]["total_models"], 0)
+            self.assertEqual(empty_compiled["models"], [])
 
             tmpl = build_job_template(
                 name="Llama 4 Test 8B",
@@ -202,7 +208,7 @@ class TestAiPortal(unittest.TestCase):
         ))
 
         # Intelligence index & overall score ("Puntaje General")
-        record = load_benchmark_file(ROOT_DIR / "data" / "benchmarks" / "qwen3.5-9b.json")
+        record = load_benchmark_file(FIXTURES_DIR / "qwen3.5-9b.json")
         q8 = next(q for q in record.quants if q.quant_name == "Q8_0")
         iq2 = next(q for q in record.quants if q.quant_name == "IQ2_XXS")
         self.assertGreater(compute_intelligence_index(q8), compute_intelligence_index(iq2))
@@ -219,7 +225,7 @@ class TestAiPortal(unittest.TestCase):
             tmp_dir = Path(tmp)
             bench_dir = tmp_dir / "benchmarks"
             bench_dir.mkdir(parents=True, exist_ok=True)
-            shutil.copytree(ROOT_DIR / "data" / "benchmarks", bench_dir, dirs_exist_ok=True)
+            shutil.copytree(FIXTURES_DIR, bench_dir, dirs_exist_ok=True)
             dist_dir = tmp_dir / "dist"
             dist_dir.mkdir(parents=True, exist_ok=True)
             (dist_dir / "index.html").write_text("<html><body>OK</body></html>", encoding="utf-8")
@@ -245,7 +251,7 @@ class TestAiPortal(unittest.TestCase):
                 self.assertEqual(health["models_count"], 4)
 
                 # Unauthorized submit returns 401
-                sample_rec = json.loads((ROOT_DIR / "data" / "benchmarks" / "nanbeige4.3-3b.json").read_text(encoding="utf-8"))
+                sample_rec = json.loads((FIXTURES_DIR / "nanbeige4.3-3b.json").read_text(encoding="utf-8"))
                 sample_rec["slug"] = "colab-test-model-7b"
                 sample_rec["name"] = "Colab Test 7B"
                 sample_rec["measurement_source"] = "colab_cuda_verified"
@@ -323,7 +329,7 @@ class TestAiPortal(unittest.TestCase):
         self.assertEqual(infer_quantizer("bartowski/Qwen3.5-9B-GGUF"), "bartowski")
         h100 = match_gpu_catalog("NVIDIA H100 80GB HBM3")
         self.assertEqual(h100["bandwidth_gbps"], 3350.0)
-        rec = load_benchmark_file(ROOT_DIR / "data" / "benchmarks" / "qwen3.5-9b.json")
+        rec = load_benchmark_file(FIXTURES_DIR / "qwen3.5-9b.json")
         env = compute_32gb_envelope_info(rec.quants[0])
         self.assertTrue(env["fits_32gb_envelope"])
 

@@ -310,7 +310,7 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div style={{ clipPath: CHAMFER_CARD }} className="border border-red-500/40 bg-gradient-to-br from-red-950/45 via-zinc-950 to-black p-5">
           <div className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-red-400">#1 PUNTAJE GENERAL</div>
-          {topOverall && (
+          {topOverall ? (
             <>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="font-mono-tech text-4xl font-black text-white">{topOverall.overall.toFixed(1)}</span>
@@ -321,12 +321,14 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                 {topOverall.quant.quant_name} ({topOverall.quantizer}) · {topOverall.quant.tg128_tps} tok/s
               </div>
             </>
+          ) : (
+            <div className="mt-3 font-mono-tech text-xs text-zinc-400">Esperando primer benchmark real...</div>
           )}
         </div>
 
         <div style={{ clipPath: CHAMFER_CARD }} className="border border-white/15 bg-zinc-950 p-5">
           <div className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-orange-400">#1 VALS INDEX (7 ÁREAS)</div>
-          {topIntel && (
+          {topIntel ? (
             <>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="font-mono-tech text-4xl font-black text-orange-300">{topIntel.intelligence.toFixed(1)}</span>
@@ -337,12 +339,14 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                 Cód {topIntel.domains.code}% · Cap.$ {topIntel.domains.commerce}% · Razón {topIntel.domains.reasoning}%
               </div>
             </>
+          ) : (
+            <div className="mt-3 font-mono-tech text-xs text-zinc-400">25 tareas (Python, SQLite, IFEval, Capital Sim)</div>
           )}
         </div>
 
         <div style={{ clipPath: CHAMFER_CARD }} className="border border-white/15 bg-zinc-950 p-5">
           <div className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-amber-400">#1 SIM. CAPITAL ($500 → $)</div>
-          {topVending && (
+          {topVending ? (
             <>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="font-mono-tech text-3xl font-black text-amber-300">
@@ -358,12 +362,14 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                 {topVending.quant.quant_name} ({topVending.quantizer}) · 8 días simulados
               </div>
             </>
+          ) : (
+            <div className="mt-3 font-mono-tech text-xs text-zinc-400">Capital inicial $500 USD / 8 días</div>
           )}
         </div>
 
         <div style={{ clipPath: CHAMFER_CARD }} className="border border-white/15 bg-zinc-950 p-5">
           <div className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-emerald-400">MÁXIMA VELOCIDAD MEDIDA</div>
-          {topSpeed && (
+          {topSpeed ? (
             <>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="font-mono-tech text-4xl font-black text-emerald-300">{topSpeed.quant.tg128_tps}</span>
@@ -374,6 +380,8 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                 {topSpeed.quant.gpu_measured} ({topSpeed.quant.hardware_profile?.memory_bandwidth_gbps ?? 300} GB/s)
               </div>
             </>
+          ) : (
+            <div className="mt-3 font-mono-tech text-xs text-zinc-400">Techo local ≤ 32 GB RAM+VRAM</div>
           )}
         </div>
       </div>
@@ -818,6 +826,13 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
               })}
             </tbody>
           </table>
+          {filteredRows.length === 0 && (
+            <div className="py-10 text-center font-mono-tech text-xs text-zinc-400">
+              {dataset.models.length === 0
+                ? 'Catálogo limpio (0 modelos placeholder). Ejecuta tu primer benchmark abajo en Colab o con ai-cli y pulsa ↻ Actualizar en vivo.'
+                : 'No hay resultados que coincidan con los filtros activos.'}
+            </div>
+          )}
         </div>
       </div>
 

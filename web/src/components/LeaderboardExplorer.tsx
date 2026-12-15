@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CHAMFER_CARD, CHAMFER_PILL } from '../lib/obsidianTheme';
+import { useLiveModels } from '../lib/useLiveBenchmarks';
 import type { ModelRecord } from '../lib/types';
 
 interface LeaderboardExplorerProps {
@@ -8,7 +9,8 @@ interface LeaderboardExplorerProps {
 
 type SortField = 'overall' | 'quality' | 'speed' | 'vram' | 'params';
 
-export function LeaderboardExplorer({ models }: LeaderboardExplorerProps) {
+export function LeaderboardExplorer({ models: initialModels }: LeaderboardExplorerProps) {
+  const { models } = useLiveModels(initialModels);
   const [search, setSearch] = useState('');
   const [vramFilter, setVramFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortField>('overall');
@@ -207,11 +209,24 @@ export function LeaderboardExplorer({ models }: LeaderboardExplorerProps) {
         </table>
         {rows.length === 0 && (
           <p className="py-8 text-center text-sm text-zinc-400">
-            Ningún modelo cabe completo en {vramFilter} GB VRAM. Prueba el{' '}
-            <a href="/configurator/" className="font-semibold text-red-400 underline hover:text-white">
-              Configurador Híbrido GPU+RAM
-            </a>{' '}
-            o un tier superior.
+            {models.length === 0 ? (
+              <>
+                Catálogo limpio esperando tu primer benchmark real. Ejecuta{' '}
+                <code className="text-emerald-300">ai arena --suite vals --push-portal</code> o lanza{' '}
+                <a href="/intelligence/" className="font-semibold text-red-400 underline hover:text-white">
+                  Colab Runner
+                </a>
+                .
+              </>
+            ) : (
+              <>
+                Ningún modelo cabe completo en {vramFilter} GB VRAM. Prueba el{' '}
+                <a href="/configurator/" className="font-semibold text-red-400 underline hover:text-white">
+                  Configurador Híbrido GPU+RAM
+                </a>{' '}
+                o un tier superior.
+              </>
+            )}
           </p>
         )}
       </div>

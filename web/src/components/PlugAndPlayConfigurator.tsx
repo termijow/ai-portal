@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { SITE_CONFIG } from '../config/site.config';
 import { buildLiveConfigs, type HardwareBackend, type KvCacheType } from '../lib/configurator';
 import { CHAMFER_CARD, CHAMFER_PILL } from '../lib/obsidianTheme';
+import { useLiveModels } from '../lib/useLiveBenchmarks';
 import type { ModelRecord } from '../lib/types';
 
 interface PlugAndPlayConfiguratorProps {
@@ -24,13 +25,21 @@ const BACKENDS: { id: HardwareBackend; label: string }[] = [
 type ExportTab = 'aicli_ps' | 'aicli_bash' | 'llama_server' | 'conf' | 'json' | 'ollama';
 
 export function PlugAndPlayConfigurator({
-  models,
+  models: initialModels,
   initialModelSlug,
   initialQuantName,
   allowModelSwitch = true,
 }: PlugAndPlayConfiguratorProps) {
+  const { models } = useLiveModels(initialModels);
   const defaultModel = models.find((m) => m.slug === initialModelSlug) || models[0];
-  const [selectedSlug, setSelectedSlug] = useState<string>(defaultModel.slug);
+  const [selectedSlug, setSelectedSlug] = useState<string>(defaultModel?.slug ?? '');
+
+  useEffect(() => {
+    if (!selectedSlug && defaultModel?.slug) {
+      setSelectedSlug(defaultModel.slug);
+    }
+  }, [selectedSlug, defaultModel?.slug]);
+
   const currentModel = useMemo(
     () => models.find((m) => m.slug === selectedSlug) || models[0],
     [models, selectedSlug]
@@ -38,22 +47,32 @@ export function PlugAndPlayConfigurator({
 
   const defaultQuantName =
     initialQuantName ||
-    currentModel.sweet_spot_quant ||
-    currentModel.quants[0].quant_name;
+    currentModel?.sweet_spot_quant ||
+    currentModel?.quants[0]?.quant_name ||
+    '';
 
   const [selectedQuantName, setSelectedQuantName] = useState<string>(defaultQuantName);
+
+  useEffect(() => {
+    if (!selectedQuantName && defaultQuantName) {
+      setSelectedQuantName(defaultQuantName);
+    }
+  }, [selectedQuantName, defaultQuantName]);
+
   const currentQuant = useMemo(
     () =>
-      currentModel.quants.find((q) => q.quant_name === selectedQuantName) ||
-      currentModel.quants.find((q) => q.quant_name === currentModel.sweet_spot_quant) ||
-      currentModel.quants[0],
+      currentModel
+        ? currentModel.quants.find((q) => q.quant_name === selectedQuantName) ||
+          currentModel.quants.find((q) => q.quant_name === currentModel.sweet_spot_quant) ||
+          currentModel.quants[0]
+        : undefined,
     [currentModel, selectedQuantName]
   );
 
   const [vramGb, setVramGb] = useState<number>(8);
-  const [ctxSize, setCtxSize] = useState<number>(currentQuant.runtime_config.ctx_size || 8192);
+  const [ctxSize, setCtxSize] = useState<number>(currentQuant?.runtime_config.ctx_size || 8192);
   const [cacheType, setCacheType] = useState<KvCacheType>(
-    (currentQuant.runtime_config.cache_type_k as KvCacheType) || 'q8_0'
+    (currentQuant?.runtime_config.cache_type_k as KvCacheType) || 'q8_0'
   );
   const [backend, setBackend] = useState<HardwareBackend>('CUDA');
   const [activeTab, setActiveTab] = useState<ExportTab>('aicli_ps');
@@ -62,11 +81,15 @@ export function PlugAndPlayConfigurator({
   const origin = typeof window !== 'undefined' ? window.location.origin : SITE_CONFIG.siteUrl;
 
   const built = useMemo(
-    () => buildLiveConfigs(currentModel, currentQuant, vramGb, ctxSize, cacheType, cacheType, backend, origin),
+    () =>
+      currentModel && currentQuant
+        ? buildLiveConfigs(currentModel, currentQuant, vramGb, ctxSize, cacheType, cacheType, backend, origin)
+        : null,
     [currentModel, currentQuant, vramGb, ctxSize, cacheType, backend, origin]
   );
 
   const codeToDisplay = useMemo(() => {
+    if (!built) return '';
     switch (activeTab) {
       case 'aicli_ps':
         return built.aicliPowerShell;
@@ -82,6 +105,26 @@ export function PlugAndPlayConfigurator({
         return built.ollamaModelfile;
     }
   }, [activeTab, built]);
+
+  if (!currentModel || !currentQuant || !built) {
+    return (
+      <section
+        id="plug-and-play"
+        style={{ clipPath: CHAMFER_CARD }}
+        className="crimson-showcase border border-red-500/25 p-6 text-center sm:p-10"
+      >
+        <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
+          PLUG &amp; PLAY CONFIGURATOR // WAITING FOR BENCHMARKS
+        </span>
+        <h2 className="mt-2 font-syne text-2xl font-extrabold text-white">
+          Exportador de Presets .conf listo
+        </h2>
+        <p className="mx-auto mt-2 max-w-xl text-xs text-zinc-300">
+          En cuanto envíes el resultado de tu primer benchmark al portal, aquí se habilitará la calculadora exacta de capas GPU (<code className="text-emerald-300">-ngl</code>), KV cache y descarga directa de <code className="text-red-300">.conf</code>.
+        </p>
+      </section>
+    );
+  }
 
   const handleCopy = async () => {
     try {
