@@ -199,6 +199,8 @@ def ingest_all(
 ) -> dict[str, Any]:
     """Ingest all JSON benchmark files and produce the compiled portal dataset."""
     benchmarks_dir.mkdir(parents=True, exist_ok=True)
+    if presets_public_dir is not None:
+        presets_public_dir.mkdir(parents=True, exist_ok=True)
     files = sorted(p for p in benchmarks_dir.glob("*.json") if not p.name.startswith("."))
 
     models: list[dict[str, Any]] = []
