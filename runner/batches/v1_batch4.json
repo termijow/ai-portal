@@ -38,12 +38,16 @@
       "reasoning": "on",
       "thinking_level": "high",
       "max_tokens": -1,
-      "temperature": 0.0,
+      "temperature": 0.7,
       "mtp": "on",
       "spec_type": "draft-dflash",
       "draft_repo": "unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF",
       "draft_file": "dflash-NVIDIA-Nemotron-3.5-Bolt-E4B-Q8_0.gguf",
-      "draft_n_max": 4
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
     },
     "quants": [
       {
@@ -91,12 +95,16 @@
       "reasoning": "on",
       "thinking_level": "high",
       "max_tokens": -1,
-      "temperature": 0.0,
+      "temperature": 0.7,
       "mtp": "on",
       "spec_type": "ngram-cache",
       "draft_repo": "",
       "draft_file": "",
-      "draft_n_max": 4
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
     },
     "quants": [
       {
@@ -144,12 +152,16 @@
       "reasoning": "on",
       "thinking_level": "high",
       "max_tokens": -1,
-      "temperature": 0.0,
+      "temperature": 0.7,
       "mtp": "on",
       "spec_type": "ngram-cache",
       "draft_repo": "",
       "draft_file": "",
-      "draft_n_max": 4
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
     },
     "quants": [
       {

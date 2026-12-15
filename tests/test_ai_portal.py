@@ -681,6 +681,16 @@ class KVStore:
         # Tiny 15-char period caught via multiple 2*15=30 (>=20)
         self.assertTrue(_detect_repeat_loop(("step=retry_now\n") * 25))
 
+        # Counter-incrementing loop (Step 2..Step 12, exact math-vram-sum-7 pattern crossing 9->10 digits)
+        step_loop = "".join(
+            f"\n    *   **Step {i}: Solve for $x \\pmod{{7}}$.**\n"
+            "        *   $x \\equiv 5 \\pmod{7}$\n"
+            "        *   $x \\equiv 3 \\pmod{11}$\n"
+            "        *   $x \\equiv 9 \\pmod{13}$\n"
+            for i in range(6, 15)
+        )
+        self.assertTrue(_detect_repeat_loop("Thinking:\n" + step_loop))
+
         # Legitimate structured reasoning with varying steps must NEVER trigger
         valid_reasoning = "\n".join(
             f"Step {i}: compute dp[{i}] = max(dp[{i-1}], val[{i}] + dp[{max(0, i-2)}]) with constraint check {i*7}."
@@ -688,16 +698,18 @@ class KVStore:
         )
         self.assertFalse(_detect_repeat_loop(valid_reasoning))
 
-        # 2. SSE stream emitting the 47-char loop aborts early (< 30 chunks of 100) and stops VendingSim
+        # 2. SSE stream emitting the 47-char loop aborts early (< 30 chunks of 100), stops VendingSim,
+        # and forwards anti-loop sampling flags (presence_penalty, min_p, top_p, top_k, repeat_penalty, seed)
         call_count = 0
         max_chunks_sent = 0
+        seen_payloads: list[dict[str, object]] = []
 
         class _RepeatLoopHandler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:
                 nonlocal call_count, max_chunks_sent
                 length = int(self.headers.get("Content-Length", "0") or 0)
                 if length:
-                    self.rfile.read(length)
+                    seen_payloads.append(json.loads(self.rfile.read(length).decode("utf-8")))
                 call_count += 1
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
@@ -724,17 +736,41 @@ class KVStore:
         t.start()
         try:
             url = f"http://127.0.0.1:{port}"
-            sr = stream_chat_completion(url, [{"role": "user", "content": "hi"}], max_tokens=-1)
+            sr = stream_chat_completion(
+                url,
+                [{"role": "user", "content": "hi"}],
+                max_tokens=-1,
+                temperature=0.7,
+                top_p=0.95,
+                top_k=20,
+                min_p=0.0,
+                presence_penalty=1.5,
+                repeat_penalty=1.0,
+                seed=42,
+            )
             self.assertTrue(sr.error.startswith("REPEAT_LOOP"))
             self.assertFalse(sr.unclosed_thinking)
             self.assertLess(sr.output_tokens, 120)
             self.assertLessEqual(max_chunks_sent, 8)
+            self.assertEqual(seen_payloads[-1]["presence_penalty"], 1.5)
+            self.assertEqual(seen_payloads[-1]["min_p"], 0.0)
+            self.assertEqual(seen_payloads[-1]["temperature"], 0.7)
+            self.assertEqual(seen_payloads[-1]["repeat_penalty"], 1.0)
+            self.assertEqual(seen_payloads[-1]["seed"], 42)
 
             call_count = 0
-            vres = run_vending_simulation(url, max_turns=12, max_tokens=-1)
+            vres = run_vending_simulation(
+                url,
+                max_turns=12,
+                max_tokens=-1,
+                temperature=0.7,
+                presence_penalty=1.5,
+                min_p=0.0,
+            )
             self.assertEqual(call_count, 2)
             self.assertEqual(vres["score"], 0.0)
             self.assertTrue(str(vres["error"]).startswith("REPEAT_LOOP"))
+            self.assertEqual(seen_payloads[-1]["presence_penalty"], 1.5)
         finally:
             srv.shutdown()
             srv.server_close()

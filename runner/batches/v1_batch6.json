@@ -38,12 +38,16 @@
       "reasoning": "on",
       "thinking_level": "high",
       "max_tokens": -1,
-      "temperature": 0.0,
+      "temperature": 0.7,
       "mtp": "on",
       "spec_type": "draft-dspark",
       "draft_repo": "openbmb/MiniCPM5-15B-A2.5B-DSpark-GGUF",
       "draft_file": "MiniCPM5-15B-A2.5B-DSpark.gguf",
-      "draft_n_max": 7
+      "draft_n_max": 7,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
     },
     "quants": [
       {
@@ -91,12 +95,16 @@
       "reasoning": "on",
       "thinking_level": "high",
       "max_tokens": -1,
-      "temperature": 0.0,
+      "temperature": 0.7,
       "mtp": "on",
       "spec_type": "ngram-cache",
       "draft_repo": "",
       "draft_file": "",
-      "draft_n_max": 4
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
     },
     "quants": [
       {
@@ -145,12 +153,16 @@
       "reasoning": "on",
       "thinking_level": "high",
       "max_tokens": -1,
-      "temperature": 0.0,
+      "temperature": 0.7,
       "mtp": "on",
       "spec_type": "draft-mtp",
       "draft_repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
       "draft_file": "MTP/mtp-gemma-4-26B-A4B-it-Q8_0.gguf",
-      "draft_n_max": 3
+      "draft_n_max": 3,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
     },
     "quants": [
       {

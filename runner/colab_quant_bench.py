@@ -588,6 +588,13 @@ def run_eval_suite(
     stream_tokens: bool = True,
     include_vending_sim: bool = True,
     max_tokens: int = -1,
+    temperature: float = 0.0,
+    top_p: float | None = None,
+    top_k: int | None = None,
+    min_p: float | None = None,
+    presence_penalty: float | None = None,
+    repeat_penalty: float | None = None,
+    seed: int | None = 42,
     request_timeout: int = 900,
     artifacts_dir: Path | None = None,
     artifact_prefix: str = "",
@@ -644,7 +651,13 @@ def run_eval_suite(
             server_url,
             [{"role": "user", "content": task["prompt"]}],
             max_tokens=max_tokens,
-            temperature=0.0,
+            temperature=temperature,
+            top_p=top_p,
+            top_k=top_k,
+            min_p=min_p,
+            presence_penalty=presence_penalty,
+            repeat_penalty=repeat_penalty,
+            seed=seed,
             timeout_s=request_timeout,
             on_token=_printer_factory() if stream_tokens else None,
         )
@@ -744,6 +757,13 @@ def run_eval_suite(
             server_url,
             request_timeout=request_timeout,
             max_tokens=max_tokens,
+            temperature=temperature,
+            top_p=top_p,
+            top_k=top_k,
+            min_p=min_p,
+            presence_penalty=presence_penalty,
+            repeat_penalty=repeat_penalty,
+            seed=seed,
             on_token=_printer_factory() if stream_tokens else None,
         )
         domain_scores["commerce"] = round(float(v_res["score"]), 1)
@@ -1022,6 +1042,18 @@ def measure_quant_cuda(
             "--flash-attn",
             runtime_cfg.flash_attn,
             "--jinja",
+            "--temp",
+            str(runtime_cfg.temperature),
+            "--top-p",
+            str(runtime_cfg.top_p),
+            "--top-k",
+            str(runtime_cfg.top_k),
+            "--min-p",
+            str(runtime_cfg.min_p),
+            "--presence-penalty",
+            str(runtime_cfg.presence_penalty),
+            "--repeat-penalty",
+            "1.0",
         ]
         if runtime_cfg.fit == "on":
             base_server_cmd.extend(["--fit", "on"])
@@ -1071,11 +1103,24 @@ def measure_quant_cuda(
 
         try:
             if server_proc is not None:
+                if stream_tokens:
+                    print(
+                        f"[Sampling] temp={runtime_cfg.temperature} top_p={runtime_cfg.top_p} "
+                        f"top_k={runtime_cfg.top_k} min_p={runtime_cfg.min_p} "
+                        f"presence_penalty={runtime_cfg.presence_penalty} repeat_penalty=1.0 spec={actual_spec_mode}"
+                    )
                 eval_metrics = run_eval_suite(
                     "http://127.0.0.1:8989",
                     eval_tasks,
                     stream_tokens=stream_tokens,
                     max_tokens=int(getattr(runtime_cfg, "max_tokens", -1) or -1),
+                    temperature=float(getattr(runtime_cfg, "temperature", 0.6)),
+                    top_p=float(getattr(runtime_cfg, "top_p", 0.95)),
+                    top_k=int(getattr(runtime_cfg, "top_k", 20)),
+                    min_p=float(getattr(runtime_cfg, "min_p", 0.0)),
+                    presence_penalty=float(getattr(runtime_cfg, "presence_penalty", 0.0)),
+                    repeat_penalty=1.0,
+                    seed=42,
                     request_timeout=900,
                     artifacts_dir=artifacts_dir,
                     artifact_prefix=f"{slugify(quant_name)}_{slugify(resolved_quantizer)}",

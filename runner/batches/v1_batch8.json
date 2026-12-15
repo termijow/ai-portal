@@ -39,12 +39,16 @@
       "reasoning": "on",
       "thinking_level": "high",
       "max_tokens": -1,
-      "temperature": 0.0,
+      "temperature": 0.7,
       "mtp": "on",
       "spec_type": "draft-mtp",
       "draft_repo": "",
       "draft_file": "",
-      "draft_n_max": 3
+      "draft_n_max": 3,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.5
     },
     "quants": [
       {
@@ -90,19 +94,23 @@
       "ctx_size": 49152,
       "batch_size": 2048,
       "ubatch_size": 512,
-      "cache_type_k": "q4_0",
-      "cache_type_v": "q4_0",
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
       "flash_attn": "on",
       "fit": "off",
       "reasoning": "on",
       "thinking_level": "high",
       "max_tokens": -1,
-      "temperature": 0.0,
+      "temperature": 0.7,
       "mtp": "on",
       "spec_type": "draft-dflash2",
       "draft_repo": "Nanbeige/Nanbeige4.3-3B-Dflash2-GGUF",
       "draft_file": "Nanbeige4.3-3B-Dflash2-Q4_K_M.gguf",
-      "draft_n_max": 7
+      "draft_n_max": 7,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
     },
     "quants": [
       {

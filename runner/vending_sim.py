@@ -48,34 +48,78 @@ class StreamCallResult:
     unclosed_thinking: bool = False
 
 
-def _detect_repeat_loop(tail: str) -> bool:
-    """Return True when tail ends with consecutive verbatim repeats of any 20..2000-char period."""
-    n = len(tail)
-    if n < 200:
-        return False
-    probe = tail[-20:]
+_DIGIT_RUN_RE = re.compile(r"\d+")
+
+
+def _scan_periodic_suffix(
+    s: str,
+    *,
+    min_period: int,
+    need_for_period: Callable[[int], int],
+    min_alpha: int = 0,
+) -> tuple[int, int]:
+    """Return (period, need) if suffix repeats consecutively; else (0, 0)."""
+    n = len(s)
+    if n < min_period * need_for_period(min_period):
+        return 0, 0
+    probe = s[-20:]
     search_end = n - 20
     for _ in range(32):
-        idx = tail.rfind(probe, 0, search_end)
+        idx = s.rfind(probe, 0, search_end)
         if idx < 0:
-            return False
+            return 0, 0
         period = (n - 20) - idx
         if period > 2000:
-            return False
-        if period >= 20:
-            if period < 45:
-                need = 10
-            elif period < 120:
-                need = 6
-            elif period < 300:
-                need = 5
-            else:
-                need = 4
+            return 0, 0
+        if period >= min_period:
+            need = need_for_period(period)
             total_len = period * need
-            if n >= total_len and tail[-period:] * need == tail[n - total_len:]:
-                return True
+            if n >= total_len:
+                unit = s[-period:]
+                if (
+                    min_alpha <= 0 or sum(1 for c in unit if c.isalpha()) >= min_alpha
+                ) and unit * need == s[n - total_len:]:
+                    return period, need
         search_end = idx + 19
-    return False
+    return 0, 0
+
+
+def _detect_repeat_loop(tail: str) -> bool:
+    """Return True when tail ends with verbatim repeats or frozen counter-incrementing loops."""
+    period, _ = _scan_periodic_suffix(
+        tail,
+        min_period=20,
+        need_for_period=lambda p: 10 if p < 45 else (6 if p < 120 else (5 if p < 300 else 4)),
+    )
+    if period:
+        return True
+    if len(tail) < 540:
+        return False
+    # Catch numbered-step / counter-incrementing loops (e.g. "Step 1: ... Step 2: ... Step 443: ...")
+    # Only flag when at most 1 numeric column varies while the surrounding reasoning stays verbatim.
+    norm = _DIGIT_RUN_RE.sub("\x00", tail)
+    n_period, n_need = _scan_periodic_suffix(
+        norm,
+        min_period=45,
+        need_for_period=lambda p: 12 if p < 120 else (7 if p < 300 else 5),
+        min_alpha=25,
+    )
+    if not n_period:
+        return False
+    norm_unit = norm[-n_period:]
+    if "\x00" not in norm_unit:
+        return True
+    noncap = "".join(r"\d+" if ch == "\x00" else re.escape(ch) for ch in norm_unit)
+    m = re.search(f"(?:{noncap}){{{n_need}}}$", tail)
+    if not m:
+        return False
+    cap_pat = re.compile("".join(r"(\d+)" if ch == "\x00" else re.escape(ch) for ch in norm_unit))
+    rows = cap_pat.findall(m.group(0))
+    if len(rows) < n_need:
+        return False
+    norm_rows = [((r,) if isinstance(r, str) else r) for r in rows[-n_need:]]
+    varying_cols = sum(1 for col in zip(*norm_rows) if len(set(col)) > 1)
+    return varying_cols <= 1
 
 
 def stream_chat_completion(
@@ -84,13 +128,19 @@ def stream_chat_completion(
     *,
     max_tokens: int = -1,
     temperature: float = 0.0,
+    top_p: float | None = None,
+    top_k: int | None = None,
+    min_p: float | None = None,
+    presence_penalty: float | None = None,
+    repeat_penalty: float | None = None,
+    seed: int | None = 42,
     timeout_s: int = 900,
     on_token: Callable[[str, bool], None] | None = None,
 ) -> StreamCallResult:
     """Call /v1/chat/completions with stream=True and emit every token live.
 
     When max_tokens <= 0, sets n_predict=-1 so llama-server uses the full remaining context window.
-    Includes a lossless multi-period degenerate repetition-loop guard (periods 20..2000 chars).
+    Includes a lossless multi-period + counter-normalized degenerate repetition-loop guard.
     """
     est_in = sum(estimate_tokens_fallback(m.get("content", "")) for m in messages) + len(messages) * 6
     payload: dict[str, Any] = {
@@ -100,6 +150,18 @@ def stream_chat_completion(
         "stream": True,
         "stream_options": {"include_usage": True},
     }
+    if top_p is not None:
+        payload["top_p"] = top_p
+    if top_k is not None:
+        payload["top_k"] = top_k
+    if min_p is not None:
+        payload["min_p"] = min_p
+    if presence_penalty is not None:
+        payload["presence_penalty"] = presence_penalty
+    if repeat_penalty is not None:
+        payload["repeat_penalty"] = repeat_penalty
+    if seed is not None:
+        payload["seed"] = seed
     if max_tokens > 0:
         payload["max_tokens"] = max_tokens
     else:
@@ -559,6 +621,13 @@ def run_vending_simulation(
     max_turns: int = 12,
     request_timeout: int = 900,
     max_tokens: int = -1,
+    temperature: float = 0.0,
+    top_p: float | None = None,
+    top_k: int | None = None,
+    min_p: float | None = None,
+    presence_penalty: float | None = None,
+    repeat_penalty: float | None = None,
+    seed: int | None = 42,
     on_token: Callable[[str, bool], None] | None = None,
 ) -> dict[str, Any]:
     """Run multi-turn autonomous capital simulation ($500 -> Net Worth) over 8 simulated days."""
@@ -605,7 +674,13 @@ def run_vending_simulation(
             server_url,
             messages,
             max_tokens=max_tokens,
-            temperature=0.0,
+            temperature=temperature,
+            top_p=top_p,
+            top_k=top_k,
+            min_p=min_p,
+            presence_penalty=presence_penalty,
+            repeat_penalty=repeat_penalty,
+            seed=seed,
             timeout_s=request_timeout,
             on_token=on_token,
         )
