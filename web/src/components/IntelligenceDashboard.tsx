@@ -19,7 +19,7 @@ interface DomainMeta {
 }
 
 const DOMAINS: DomainMeta[] = [
-  { key: 'code', label: 'Código Ejecutable', short: 'Cód.', weightPct: 22, desc: 'Python aislado & SQLite SQL real' },
+  { key: 'code', label: 'Código & App Arena', short: 'Cód.', weightPct: 22, desc: 'Python, SQLite, Motor KV y Juego Snake HTML5' },
   { key: 'math', label: 'Matemáticas', short: 'Mat.', weightPct: 16, desc: 'Álgebra, probabilidad y conteo' },
   { key: 'reasoning', label: 'Razonamiento', short: 'Razón.', weightPct: 16, desc: 'Lógica formal y traza de estado' },
   { key: 'commerce', label: 'Sim. Capital ($500→$)', short: 'Cap.$', weightPct: 14, desc: 'Vending-Bench local 8 días ($500 USD)' },
@@ -897,9 +897,21 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                       <td className="px-2 py-1.5 uppercase text-zinc-400">{t.category}</td>
                       <td className="px-2 py-1.5">
                         {t.passed ? (
-                          <span className="text-emerald-300 font-bold">PASS{typeof t.final_net_worth_usd === 'number' ? ` ($${t.final_net_worth_usd.toFixed(0)})` : ''}</span>
+                          <span className="text-emerald-300 font-bold" title={(t.passed_checks || []).join(' • ')}>
+                            PASS
+                            {typeof t.final_net_worth_usd === 'number'
+                              ? ` ($${t.final_net_worth_usd.toFixed(0)})`
+                              : (t.check_type === 'snake_arena_html' || t.check_type === 'python_suite_exec') && typeof t.score === 'number'
+                                ? ` (${t.score.toFixed(0)}/100)`
+                                : ''}
+                          </span>
                         ) : (
-                          <span className="text-red-400 font-bold">{t.error || 'FAIL'}</span>
+                          <span className="text-red-400 font-bold" title={(t.failed_checks || []).join(' • ')}>
+                            {t.error || 'FAIL'}
+                            {(t.check_type === 'snake_arena_html' || t.check_type === 'python_suite_exec') && typeof t.score === 'number'
+                              ? ` (${t.score.toFixed(0)}/100)`
+                              : ''}
+                          </span>
                         )}
                       </td>
                       <td className="px-2 py-1.5 text-right text-zinc-400">{t.input_tokens ?? '—'}</td>
@@ -932,7 +944,7 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
           <div className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-red-400">FÓRMULA DE EVALUACIÓN (7 DOMINIOS)</div>
           <h3 className="mt-1 font-syne text-xl font-bold text-white">Puntaje General &amp; Costo Simulado</h3>
           <p className="mt-2 text-xs leading-relaxed text-zinc-300">
-            Cada quant se evalúa en streaming (<code className="text-red-300">stream=true</code>) con 24 pruebas deterministas + Simulación Económica de Capital (<code className="text-amber-300">$500 → Patrimonio Neto en 8 días</code>). Consulta la comparativa completa contra Artificial Analysis y Vending-Bench en <a href="/methodology/" className="text-red-400 underline hover:text-white">/methodology/</a>.
+            Cada quant se evalúa en streaming (<code className="text-red-300">stream=true</code>) con libertad total de razonamiento (hasta 16K tokens) en 26 pruebas deterministas (incluyendo <strong>Snake HTML5 DOM/Canvas</strong> y <strong>KVStore Transaccional</strong>) + Simulación Económica de Capital (<code className="text-amber-300">$500 → Patrimonio Neto en 8 días</code>). Consulta <a href="/methodology/" className="text-red-400 underline hover:text-white">/methodology/</a>.
           </p>
           <div className="mt-4 space-y-2 rounded-lg border border-white/10 bg-black/70 p-4 font-mono-tech text-[11px] text-zinc-300">
             <div>

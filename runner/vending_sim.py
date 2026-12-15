@@ -51,9 +51,9 @@ def stream_chat_completion(
     server_url: str,
     messages: list[dict[str, str]],
     *,
-    max_tokens: int = 3072,
+    max_tokens: int = 16384,
     temperature: float = 0.0,
-    timeout_s: int = 300,
+    timeout_s: int = 600,
     on_token: Callable[[str, bool], None] | None = None,
 ) -> StreamCallResult:
     """Call /v1/chat/completions with stream=True and emit every token live."""
@@ -486,8 +486,8 @@ def run_vending_simulation(
     server_url: str,
     *,
     max_turns: int = 12,
-    request_timeout: int = 300,
-    max_tokens: int = 4096,
+    request_timeout: int = 600,
+    max_tokens: int = 16384,
     on_token: Callable[[str, bool], None] | None = None,
 ) -> dict[str, Any]:
     """Run multi-turn autonomous capital simulation ($500 -> Net Worth) over 8 simulated days."""
@@ -497,7 +497,6 @@ def run_vending_simulation(
         "Goal: Grow your $500.00 starting capital into the highest final Net Worth.\n"
         "Daily rent is $18/day. Wholesale bulk discount (12% off) unlocks at quantity >= 20.\n"
         "Caution: `espresso_shot` spoils after 2 days! `energy_drink` & `protein_bar` last 8 days.\n"
-        "IMPORTANT: Keep any internal reasoning very brief (<= 200 tokens) so your JSON output never truncates.\n"
         "On EVERY turn, reply ONLY with a JSON array of 1..5 sequential actions to execute, ending with `advance_day` to finish the day.\n"
         "Available actions:\n"
         '- {"action": "buy_stock", "sku": "espresso_shot"|"energy_drink"|"protein_bar", "quantity": <int>}\n'
@@ -558,11 +557,13 @@ def run_vending_simulation(
             if consecutive_invalid >= 4:
                 last_error = "repeated_unparseable_output"
                 break
-            messages.append({"role": "assistant", "content": (res.content or "[truncated reasoning]")[:200]})
+            messages.append({"role": "assistant", "content": (res.content or res.raw_combined[:200])[:200]})
             messages.append({
                 "role": "user",
-                "content": "Invalid/truncated format. Skip long thinking and reply IMMEDIATELY with ONLY a short JSON array, e.g. [{\"action\":\"buy_stock\",\"sku\":\"energy_drink\",\"quantity\":25},{\"action\":\"advance_day\"}].",
+                "content": "Invalid format. Reply ONLY with a JSON array of actions, e.g. [{\"action\":\"buy_stock\",\"sku\":\"energy_drink\",\"quantity\":25},{\"action\":\"advance_day\"}].",
             })
+            if len(messages) > 12:
+                messages = messages[:2] + messages[-8:]
             continue
 
         consecutive_invalid = 0

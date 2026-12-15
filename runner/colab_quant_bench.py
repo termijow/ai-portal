@@ -44,6 +44,7 @@ from .schema import (
     match_gpu_catalog,
     slugify,
 )
+from .snake_verifier import evaluate_snake_html, extract_html_code
 from .vending_sim import run_vending_simulation, stream_chat_completion
 
 
@@ -199,7 +200,7 @@ def _strip_think_tags(raw: str) -> str:
 
 def _strip_markdown_fences(raw: str) -> str:
     cleaned = _strip_think_tags(raw)
-    fence = re.search(r"```(?:json|python|sql)?\s*(.*?)```", cleaned, flags=re.DOTALL | re.IGNORECASE)
+    fence = re.search(r"```(?:json|python|sql|html|htm)?\s*(.*?)```", cleaned, flags=re.DOTALL | re.IGNORECASE)
     if fence:
         return fence.group(1).strip()
     return cleaned
@@ -296,8 +297,77 @@ def _grade_ifeval_constraints(task: dict[str, Any], raw_post_think: str) -> bool
     return True
 
 
+def evaluate_task_detailed(task: dict[str, Any], response_text: str) -> dict[str, Any]:
+    """Deterministically grade one task response, returning pass flag, 0-100 score, and check diagnostics."""
+    check_type = task["check_type"]
+
+    if check_type == "snake_arena_html":
+        html_code = extract_html_code(response_text)
+        score, _details, passed_checks, failed_checks = evaluate_snake_html(html_code, use_browser=True)
+        thresh = float(task.get("pass_threshold", 60.0))
+        return {
+            "passed": score >= thresh,
+            "score": float(score),
+            "passed_checks": passed_checks,
+            "failed_checks": failed_checks,
+            "artifact_html": html_code,
+        }
+
+    if check_type == "python_suite_exec":
+        cleaned = _strip_markdown_fences(response_text)
+        class_name = str(task.get("class_name", "")).strip()
+        cases = list(task.get("assertion_cases", []))
+        if (class_name and f"class {class_name}" not in cleaned) or not cases:
+            return {
+                "passed": False,
+                "score": 0.0,
+                "passed_checks": [],
+                "failed_checks": [f"Missing class {class_name}"],
+            }
+        prelude = "from __future__ import annotations\nfrom typing import Any, Optional, List, Dict\n"
+        runner_lines = [
+            prelude + cleaned,
+            "import json as __json",
+            "__cases = " + repr(cases),
+            "__ok = []",
+            "__bad = []",
+            "for __idx, __c in enumerate(__cases, 1):",
+            "    try:",
+            "        exec(__c, dict(globals()))",
+            "        __ok.append(f'Case {__idx} PASS')",
+            "    except Exception as __exc:",
+            "        __bad.append(f'Case {__idx} FAIL: {type(__exc).__name__}: {__exc}')",
+            "print(__json.dumps({'ok': __ok, 'bad': __bad}))",
+        ]
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-I", "-c", "\n".join(runner_lines)],
+                capture_output=True,
+                text=True,
+                timeout=6,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                res_obj = json.loads(proc.stdout.strip().splitlines()[-1])
+                ok_c = list(res_obj.get("ok", []))
+                bad_c = list(res_obj.get("bad", []))
+                sc = round((len(ok_c) / len(cases)) * 100.0, 1)
+                thresh = float(task.get("pass_threshold", 75.0))
+                return {"passed": sc >= thresh, "score": sc, "passed_checks": ok_c, "failed_checks": bad_c}
+        except Exception as exc:
+            return {"passed": False, "score": 0.0, "passed_checks": [], "failed_checks": [str(exc)]}
+        return {"passed": False, "score": 0.0, "passed_checks": [], "failed_checks": ["Syntax or runtime error"]}
+
+    ok = _evaluate_binary_task(task, response_text)
+    return {"passed": ok, "score": 100.0 if ok else 0.0}
+
+
 def evaluate_single_task(task: dict[str, Any], response_text: str) -> bool:
     """Deterministically grade one response from eval_tasks.json."""
+    return bool(evaluate_task_detailed(task, response_text).get("passed"))
+
+
+def _evaluate_binary_task(task: dict[str, Any], response_text: str) -> bool:
+    """Evaluate classic deterministic pass/fail tasks."""
     post_think = _strip_think_tags(response_text)
     cleaned = _strip_markdown_fences(response_text)
     check_type = task["check_type"]
@@ -469,15 +539,19 @@ def run_eval_suite(
     *,
     stream_tokens: bool = True,
     include_vending_sim: bool = True,
+    max_tokens: int = 16384,
+    request_timeout: int = 600,
+    artifacts_dir: Path | None = None,
+    artifact_prefix: str = "",
 ) -> dict[str, Any]:
-    """Execute multi-domain Vals eval_tasks + Vending Capital Sim with live token streaming."""
+    """Execute multi-domain Vals eval_tasks (incl. Snake Coding Arena) + Vending Capital Sim."""
     total_tasks_len = len(tasks) + (1 if include_vending_sim else 0)
     passed = 0
     json_total = 0
     json_passed = 0
     code_total = 0
     code_passed = 0
-    per_domain_counts: dict[str, list[int]] = {}
+    per_domain_scores: dict[str, list[float]] = {}
     tasks_detail: list[dict[str, Any]] = []
     total_in = 0
     total_out = 0
@@ -509,8 +583,7 @@ def run_eval_suite(
     for idx, task in enumerate(tasks, 1):
         tid = str(task.get("id", f"task-{idx}"))
         category = str(task.get("category", "other"))
-        per_domain_counts.setdefault(category, [0, 0])
-        per_domain_counts[category][0] += 1
+        per_domain_scores.setdefault(category, [])
         if category in ("json", "agentic"):
             json_total += 1
         elif category == "code":
@@ -522,12 +595,20 @@ def run_eval_suite(
         res = stream_chat_completion(
             server_url,
             [{"role": "user", "content": task["prompt"]}],
-            max_tokens=4096,
+            max_tokens=max_tokens,
             temperature=0.0,
-            timeout_s=240,
+            timeout_s=request_timeout,
             on_token=_printer_factory() if stream_tokens else None,
         )
-        ok = False if res.error else evaluate_single_task(task, res.raw_combined)
+        if res.error:
+            eval_res: dict[str, Any] = {"passed": False, "score": 0.0}
+        else:
+            eval_res = evaluate_task_detailed(task, res.raw_combined)
+
+        ok = bool(eval_res["passed"])
+        task_score = float(eval_res.get("score", 100.0 if ok else 0.0))
+        per_domain_scores[category].append(task_score)
+
         total_in += res.input_tokens
         total_out += res.output_tokens
         total_reason += res.reasoning_tokens
@@ -537,12 +618,17 @@ def run_eval_suite(
         if res.gen_tps > 0 and not res.error:
             speeds.append(res.gen_tps)
 
+        if artifacts_dir and eval_res.get("artifact_html"):
+            artifacts_dir.mkdir(parents=True, exist_ok=True)
+            fname = f"{artifact_prefix}_{tid}.html" if artifact_prefix else f"{tid}.html"
+            (artifacts_dir / fname).write_text(str(eval_res["artifact_html"]), encoding="utf-8")
+
         detail_item: dict[str, Any] = {
             "id": tid,
             "category": category,
             "check_type": str(task.get("check_type", "")),
             "passed": ok,
-            "score": 100.0 if ok else 0.0,
+            "score": task_score,
             "input_tokens": res.input_tokens,
             "output_tokens": res.output_tokens,
             "reasoning_tokens": res.reasoning_tokens,
@@ -551,26 +637,35 @@ def run_eval_suite(
             "ttft_ms": res.ttft_ms,
             "gen_tps": res.gen_tps,
         }
+        if eval_res.get("passed_checks"):
+            detail_item["passed_checks"] = eval_res["passed_checks"]
+        if eval_res.get("failed_checks"):
+            detail_item["failed_checks"] = eval_res["failed_checks"]
         if res.error:
             detail_item["error"] = res.error
         tasks_detail.append(detail_item)
         if stream_tokens:
-            status_lbl = "PASS" if ok else (res.error or "FAIL")
+            score_note = f" ({task_score:.0f}/100)" if task.get("check_type") in ("snake_arena_html", "python_suite_exec") else ""
+            status_lbl = ("PASS" if ok else (res.error or "FAIL")) + score_note
             print(
                 f"\n  -> {status_lbl} | In:{res.input_tokens} Out:{res.output_tokens} "
                 f"| ${res.cost_usd_1_5:.5f} ($1/$5) | {res.latency_s:.2f}s | TTFT:{res.ttft_ms:.0f}ms | {res.gen_tps:.1f} tok/s"
             )
+            if eval_res.get("passed_checks") or eval_res.get("failed_checks"):
+                for pc in (eval_res.get("passed_checks") or [])[:10]:
+                    print(f"     [OK]   {pc}")
+                for fc in (eval_res.get("failed_checks") or [])[:6]:
+                    print(f"     [FAIL] {fc}")
         if ok:
             passed += 1
-            per_domain_counts[category][1] += 1
             if category in ("json", "agentic"):
                 json_passed += 1
             elif category == "code":
                 code_passed += 1
 
     domain_scores = {
-        cat: round((ok_cnt / tot_cnt) * 100.0, 1) if tot_cnt else 0.0
-        for cat, (tot_cnt, ok_cnt) in per_domain_counts.items()
+        cat: round(sum(scores_list) / len(scores_list), 1) if scores_list else 0.0
+        for cat, scores_list in per_domain_scores.items()
     }
 
     vending_nw: float | None = None
@@ -580,8 +675,8 @@ def run_eval_suite(
             print(f"\n[{total_tasks_len:02d}/{total_tasks_len:02d}] COMMERCE | Vending Capital Sim ($500 -> Net Worth)")
         v_res = run_vending_simulation(
             server_url,
-            request_timeout=240,
-            max_tokens=4096,
+            request_timeout=request_timeout,
+            max_tokens=max_tokens,
             on_token=_printer_factory() if stream_tokens else None,
         )
         domain_scores["commerce"] = round(float(v_res["score"]), 1)
@@ -681,6 +776,7 @@ def measure_quant_cuda(
     work_dir: Path | None = None,
     quantizer: str = "",
     stream_tokens: bool = True,
+    artifacts_dir: Path | None = None,
 ) -> QuantBenchmark:
     """Run complete CUDA benchmark suite on a single HF GGUF quantization."""
     quant_t0 = time.time()
@@ -808,7 +904,14 @@ def measure_quant_cuda(
                 except Exception:
                     time.sleep(1.0)
             if ready:
-                eval_metrics = run_eval_suite("http://127.0.0.1:8989", eval_tasks, stream_tokens=stream_tokens)
+                eval_metrics = run_eval_suite(
+                    "http://127.0.0.1:8989",
+                    eval_tasks,
+                    stream_tokens=stream_tokens,
+                    max_tokens=max(16384, int(getattr(runtime_cfg, "max_tokens", 16384) or 16384)),
+                    artifacts_dir=artifacts_dir,
+                    artifact_prefix=f"{slugify(quant_name)}_{slugify(resolved_quantizer)}",
+                )
                 vram_total_8k = max(0.0, round(query_nvidia_vram_used_mib() - baseline_vram, 1))
         finally:
             server_proc.terminate()

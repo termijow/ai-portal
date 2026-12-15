@@ -44,6 +44,8 @@ export interface EvalTaskDetailItem {
   gen_tps?: number;
   final_net_worth_usd?: number;
   roi_pct?: number;
+  passed_checks?: string[];
+  failed_checks?: string[];
   error?: string;
 }
 

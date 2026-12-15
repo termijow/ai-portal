@@ -229,5 +229,30 @@
       {"tool": "read_file", "path": "config.py"},
       {"tool": "run_command", "cmd": "pytest"}
     ]
+  },
+  {
+    "id": "code-arena-snake-html-25",
+    "category": "code",
+    "prompt": "Eres un ingeniero de software senior y desarrollador experto en videojuegos web. Programa un juego arcade retro Snake (la viborita) en un ÚNICO archivo HTML autocontenido (HTML + CSS embebido + JavaScript sin dependencias externas).\n\nRequisitos obligatorios:\n1. Gráficos en Canvas 2D con estética retro cyberpunk o arcade oscura (colores neón, rejilla tenue, serpiente con gradiente/brillo).\n2. Bucle de juego fluido a velocidad constante (10-14 ticks por segundo con requestAnimationFrame o setInterval).\n3. Controles: Teclado (Flechas y WASD) y controles táctiles en pantalla (D-Pad táctil responsivo para móvil con eventos touchstart/touchend).\n4. Mecánicas: Sistema de puntuación actual y récord (High Score) persistido en localStorage.\n5. Efectos: Efecto de partículas al comer manzana, vibración/screen shake ligero al morir, y sonidos sintetizados con Web Audio API (sin audios externos ni librerías) incluyendo audioCtx.resume() en la interacción inicial.\n6. Pantalla de Game Over con botón de reinicio y botón de inicio/pausa.\n7. Cero placeholders y código 100% completo.\n\nEntrega el archivo HTML completo dentro de un bloque ```html ... ```.",
+    "check_type": "snake_arena_html",
+    "pass_threshold": 60
+  },
+  {
+    "id": "code-arena-kv-store-26",
+    "category": "code",
+    "prompt": "Write ONLY a complete, self-contained Python class `class KVStore:` implementing an in-memory transactional key-value database (no external libraries).\nRequired methods:\n- `set(key: str, value: Any) -> None`\n- `get(key: str) -> Any` (returns `None` if missing or deleted)\n- `delete(key: str) -> None`\n- `count(value: Any) -> int` (returns count of active keys currently equal to `value`)\n- `begin() -> None` (opens a nested transaction)\n- `commit() -> bool` (commits ALL open nested transactions; returns `False` if no transaction is open, else `True`)\n- `rollback() -> bool` (reverts ONLY the most recent open transaction; returns `False` if no transaction is open, else `True`)\nDeliver ONLY valid Python code.",
+    "check_type": "python_suite_exec",
+    "class_name": "KVStore",
+    "pass_threshold": 75,
+    "assertion_cases": [
+      "db = KVStore(); db.set('a', 10); assert db.get('a') == 10 and db.get('b') is None",
+      "db = KVStore(); db.set('a', 10); db.set('b', 10); assert db.count(10) == 2; db.delete('a'); assert db.count(10) == 1 and db.get('a') is None",
+      "db = KVStore(); assert db.rollback() is False and db.commit() is False",
+      "db = KVStore(); db.set('x', 1); db.begin(); db.set('x', 2); assert db.get('x') == 2; assert db.rollback() is True; assert db.get('x') == 1",
+      "db = KVStore(); db.begin(); db.set('a', 10); db.begin(); db.set('a', 20); assert db.get('a') == 20; db.rollback(); assert db.get('a') == 10; db.rollback(); assert db.get('a') is None",
+      "db = KVStore(); db.begin(); db.set('a', 5); db.begin(); db.delete('a'); assert db.get('a') is None and db.count(5) == 0; db.rollback(); assert db.get('a') == 5 and db.count(5) == 1",
+      "db = KVStore(); db.begin(); db.set('k', 9); db.begin(); db.set('k', 99); assert db.commit() is True; assert db.get('k') == 99 and db.rollback() is False",
+      "db = KVStore(); db.set('n', 0); db.begin(); db.set('n', 1); db.delete('n'); assert db.count(0) == 0 and db.get('n') is None; db.rollback(); assert db.count(0) == 1 and db.get('n') == 0"
+    ]
   }
 ]

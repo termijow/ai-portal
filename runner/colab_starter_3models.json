@@ -21,7 +21,7 @@
     },
     "default_runtime_config": {
       "ngl": 99,
-      "ctx_size": 16384,
+      "ctx_size": 32768,
       "batch_size": 2048,
       "ubatch_size": 512,
       "cache_type_k": "q8_0",
@@ -29,7 +29,7 @@
       "flash_attn": "on",
       "reasoning": "on",
       "thinking_level": "high",
-      "max_tokens": 4096,
+      "max_tokens": 16384,
       "temperature": 0.6
     },
     "quants": [
@@ -60,7 +60,7 @@
     },
     "default_runtime_config": {
       "ngl": 99,
-      "ctx_size": 16384,
+      "ctx_size": 32768,
       "batch_size": 2048,
       "ubatch_size": 512,
       "cache_type_k": "q8_0",
@@ -68,7 +68,7 @@
       "flash_attn": "on",
       "reasoning": "on",
       "thinking_level": "high",
-      "max_tokens": 4096,
+      "max_tokens": 16384,
       "temperature": 0.6
     },
     "quants": [
@@ -100,7 +100,7 @@
     },
     "default_runtime_config": {
       "ngl": 99,
-      "ctx_size": 16384,
+      "ctx_size": 32768,
       "batch_size": 2048,
       "ubatch_size": 512,
       "cache_type_k": "q8_0",
@@ -108,7 +108,7 @@
       "flash_attn": "on",
       "reasoning": "on",
       "thinking_level": "high",
-      "max_tokens": 4096,
+      "max_tokens": 16384,
       "temperature": 0.6
     },
     "quants": [

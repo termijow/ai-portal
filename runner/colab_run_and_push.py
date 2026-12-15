@@ -467,6 +467,7 @@ def _run_single_job(
                 ppl_chunks=args.ppl_chunks,
                 quantizer=args.quantizer or str(q.get("quantizer", "")),
                 stream_tokens=not args.no_stream,
+                artifacts_dir=args.presets_dir,
             )
             if res.is_reference and res.ppl_wikitext2 is not None:
                 ref_ppl = res.ppl_wikitext2
@@ -520,6 +521,19 @@ def _run_single_job(
     return "done", out_path
 
 
+def ensure_node_available() -> None:
+    """Install Node.js on Linux/Colab if missing so strict DOM & JS verification runs for Snake Arena."""
+    if shutil.which("node"):
+        return
+    if sys.platform.startswith("linux") and shutil.which("apt-get"):
+        print("[AI-Portal Colab] Node.js not found; installing nodejs for Strict DOM Snake verifier...")
+        try:
+            subprocess.run(["apt-get", "update", "-qq"], check=False, timeout=90)
+            subprocess.run(["apt-get", "install", "-y", "-qq", "nodejs"], check=False, timeout=180)
+        except Exception as exc:
+            print(f"[WARN] Could not auto-install nodejs: {exc}")
+
+
 def main() -> int:
     args = parse_args()
     gpu_profile = detect_colab_cuda_profile()
@@ -545,6 +559,7 @@ def main() -> int:
         else:
             bin_dir = args.llama_dir / "build" / "bin"
 
+    ensure_node_available()
     hw = detect_colab_hardware_profile()
     print(
         f"[AI-Portal Colab] Instance: {hw.environment} | Bandwidth: {hw.memory_bandwidth_gbps} GB/s | "

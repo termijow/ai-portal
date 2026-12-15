@@ -10,6 +10,7 @@ import unittest
 
 from runner.colab_quant_bench import (
     evaluate_single_task,
+    evaluate_task_detailed,
     infer_bpw,
     infer_quant_name,
     parse_llama_bench_json,
@@ -169,7 +170,7 @@ class TestAiPortal(unittest.TestCase):
     def test_multidomain_vals_graders_and_scoring(self) -> None:
         tasks = json.loads((ROOT_DIR / "runner" / "eval_tasks.json").read_text(encoding="utf-8"))
         by_id = {t["id"]: t for t in tasks}
-        self.assertEqual(len(tasks), 24)
+        self.assertEqual(len(tasks), 26)
 
         # Think-tag stripping + python exec
         self.assertTrue(evaluate_single_task(
@@ -212,6 +213,97 @@ class TestAiPortal(unittest.TestCase):
             by_id["agentic-multi-step-plan-24"],
             '[{"tool": "read_file", "path": "config.py"}, {"tool": "run_command", "cmd": "pytest"}]',
         ))
+
+        # Snake HTML5 Coding Arena verifier (0-100 strict DOM & feature audit)
+        good_snake_html = """<think>planning retro cyberpunk snake</think>
+```html
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body>
+<canvas id="gameCanvas" width="400" height="400"></canvas>
+<div id="score">0</div><div id="highScore">0</div>
+<div id="gameOver">GAME OVER</div>
+<button id="startBtn">Iniciar</button>
+<button id="upBtn" class="touch-btn" data-dir="up">U</button>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let particles = [], shake = 0, dir = {x: 1, y: 0};
+let best = localStorage.getItem('snake_best') || 0;
+localStorage.setItem('snake_best', best);
+document.getElementById('startBtn').addEventListener('click', () => {
+  audioCtx.resume();
+  const o = audioCtx.createOscillator();
+});
+document.getElementById('upBtn').addEventListener('touchstart', () => {});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowUp' || e.key === 'w') { dir = {x: 0, y: -1}; }
+});
+function loop() {
+  ctx.fillRect(0, 0, 400, 400);
+  requestAnimationFrame(loop);
+}
+window.onload = loop;
+</script>
+</body>
+</html>
+```"""
+        snake_res = evaluate_task_detailed(by_id["code-arena-snake-html-25"], good_snake_html)
+        self.assertTrue(snake_res["passed"])
+        self.assertGreaterEqual(snake_res["score"], 80.0)
+        bad_snake_res = evaluate_task_detailed(by_id["code-arena-snake-html-25"], "<div>not a game</div>")
+        self.assertFalse(bad_snake_res["passed"])
+        self.assertLess(bad_snake_res["score"], 40.0)
+
+        # Transactional KVStore full Python suite grader
+        kv_code = """```python
+class KVStore:
+    def __init__(self):
+        self._stack = [{}]
+
+    def set(self, key: str, value: Any) -> None:
+        self._stack[-1][key] = value
+
+    def get(self, key: str) -> Any:
+        for frame in reversed(self._stack):
+            if key in frame:
+                return frame[key]
+        return None
+
+    def delete(self, key: str) -> None:
+        self._stack[-1][key] = None
+
+    def count(self, value: Any) -> int:
+        if value is None:
+            return 0
+        seen = {}
+        for frame in self._stack:
+            seen.update(frame)
+        return sum(1 for v in seen.values() if v == value)
+
+    def begin(self) -> None:
+        self._stack.append({})
+
+    def rollback(self) -> bool:
+        if len(self._stack) <= 1:
+            return False
+        self._stack.pop()
+        return True
+
+    def commit(self) -> bool:
+        if len(self._stack) <= 1:
+            return False
+        merged = {}
+        for frame in self._stack:
+            merged.update(frame)
+        self._stack = [{k: v for k, v in merged.items() if v is not None}]
+        return True
+```"""
+        kv_res = evaluate_task_detailed(by_id["code-arena-kv-store-26"], kv_code)
+        self.assertTrue(kv_res["passed"])
+        self.assertEqual(kv_res["score"], 100.0)
 
         # Intelligence index & overall score ("Puntaje General")
         record = load_benchmark_file(FIXTURES_DIR / "qwen3.5-9b.json")
