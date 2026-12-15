@@ -408,7 +408,7 @@ def run_eval_suite(server_url: str, tasks: list[dict[str, Any]]) -> dict[str, An
                 "model": "localmodel",
                 "messages": [{"role": "user", "content": task["prompt"]}],
                 "temperature": 0.0,
-                "max_tokens": 1024,
+                "max_tokens": 3072,
             }
         ).encode("utf-8")
         req = urllib.request.Request(
@@ -418,25 +418,28 @@ def run_eval_suite(server_url: str, tasks: list[dict[str, Any]]) -> dict[str, An
             method="POST",
         )
         ok = False
+        err_msg = ""
         try:
-            with urllib.request.urlopen(req, timeout=90) as resp:
+            with urllib.request.urlopen(req, timeout=240) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             msg = data["choices"][0]["message"]
             content = msg.get("content") or ""
             if not content.strip() and msg.get("reasoning_content"):
                 content = str(msg["reasoning_content"])
             ok = evaluate_single_task(task, content)
-        except Exception:
+        except Exception as exc:
             ok = False
+            err_msg = type(exc).__name__
 
-        tasks_detail.append(
-            {
-                "id": str(task.get("id", "")),
-                "category": category,
-                "check_type": str(task.get("check_type", "")),
-                "passed": ok,
-            }
-        )
+        detail_item: dict[str, Any] = {
+            "id": str(task.get("id", "")),
+            "category": category,
+            "check_type": str(task.get("check_type", "")),
+            "passed": ok,
+        }
+        if err_msg:
+            detail_item["error"] = err_msg
+        tasks_detail.append(detail_item)
         if ok:
             passed += 1
             per_domain_counts[category][1] += 1
