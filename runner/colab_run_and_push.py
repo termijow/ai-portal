@@ -207,7 +207,13 @@ def build_job_spec_from_args(args: argparse.Namespace, gpu_profile: dict[str, An
     name = args.name or args.hf_repo.split("/")[-1].replace("-GGUF", "").replace("-", " ")
     slug = slugify(args.slug or name)
     quant_specs = [
-        {"gguf_file": q, "is_reference": (idx == 0)}
+        {
+            "gguf_file": q,
+            "is_reference": (
+                idx == 0
+                and any(tok in q.upper() for tok in ("F16", "BF16", "F32", "Q8_0", "Q8_K"))
+            ),
+        }
         for idx, q in enumerate(args.quants)
     ]
     return {

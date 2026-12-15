@@ -2,232 +2,245 @@
   {
     "id": "agentic-json-strict-1",
     "category": "agentic",
-    "prompt": "Return ONLY a valid JSON object (no markdown fences) with keys \"model\", \"quant\", and \"layers\" (integer 36) for Qwen3.5 Q4_K_M.",
+    "prompt": "Read this telemetry snapshot and compute the remaining free VRAM (`total_vram_mib - used_vram_mib`) and whether the 18432 MiB target model fits 100% (`offload_full` bool).\nSnapshot: `[2026-12-15T10:12:04Z] node=colab-l4-01 cuda_driver=550.90.07 total_vram_mib=23034 used_vram_mib=8506 target_model_mib=18432`\nReturn ONLY a raw JSON object (no markdown fences) with exact keys `node` (string), `driver` (string), `free_vram_mib` (integer), and `offload_full` (boolean).",
     "check_type": "json_schema",
-    "required_keys": ["model", "quant", "layers"],
-    "expected_types": {"layers": "int"},
-    "expected_values": {"layers": 36}
+    "required_keys": ["node", "driver", "free_vram_mib", "offload_full"],
+    "expected_types": {"node": "str", "driver": "str", "free_vram_mib": "int", "offload_full": "bool"},
+    "expected_values": {"node": "colab-l4-01", "driver": "550.90.07", "free_vram_mib": 14528, "offload_full": false}
   },
   {
     "id": "agentic-tool-call-2",
     "category": "agentic",
-    "prompt": "Return ONLY valid JSON representing a function call object: {\"tool\": \"run_command\", \"args\": {\"timeout\": 30, \"retry\": false}}. Keep exact values.",
-    "check_type": "json_exact",
-    "expected_json": {"tool": "run_command", "args": {"timeout": 30, "retry": false}}
+    "prompt": "You must produce an ordered 2-step execution plan using ONLY the declared tools:\n- `inspect_gguf(repo: str, quant: str)`\n- `run_bench(ctx: int, ppl_chunks: int, kl: bool)`\nTask: First inspect quantization `UD-Q4_K_M` inside repo `unsloth/Qwen4-35B-A3B-GGUF`, then run the benchmark with 16384 context, 8 PPL chunks, and KL-Divergence enabled.\nReturn ONLY a raw JSON array of 2 objects where each object has keys `\"tool\"` (string) and `\"args\"` (object). Keep exact key names and types.",
+    "check_type": "json_list_schema",
+    "expected_len": 2,
+    "item_expected_values": [
+      {"tool": "inspect_gguf", "args": {"repo": "unsloth/Qwen4-35B-A3B-GGUF", "quant": "UD-Q4_K_M"}},
+      {"tool": "run_bench", "args": {"ctx": 16384, "ppl_chunks": 8, "kl": true}}
+    ]
   },
   {
     "id": "code-python-fib-3",
     "category": "code",
-    "prompt": "Write ONLY a Python function `def fib_fast(n: int) -> int:` (no explanation, no extra text outside a python block or raw code) that returns the n-th Fibonacci number iteratively with fib_fast(0)=0, fib_fast(1)=1, fib_fast(10)=55.",
+    "prompt": "Write ONLY a Python function `def fib_mod(n: int, mod: int = 1000000007) -> int:` (no explanation, no test code outside the function) that returns the n-th Fibonacci number modulo `mod` (with F(0)=0, F(1)=1) in O(log n) time so inputs like `n = 10**12` complete in milliseconds.",
     "check_type": "python_exec",
-    "function_name": "fib_fast",
+    "function_name": "fib_mod",
     "assertions": [
-      "fib_fast(0) == 0",
-      "fib_fast(1) == 1",
-      "fib_fast(10) == 55",
-      "fib_fast(15) == 610",
-      "fib_fast(20) == 6765"
+      "fib_mod(0) == 0",
+      "fib_mod(1) == 1",
+      "fib_mod(10) == 55",
+      "fib_mod(100) == 687995182",
+      "fib_mod(10**12) == 730695249",
+      "fib_mod(123456789012345, 998244353) == 222999832"
     ]
   },
   {
     "id": "code-python-merge-4",
     "category": "code",
-    "prompt": "Write ONLY a Python function `def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:` that merges overlapping [start, end] intervals and returns them sorted by start.",
+    "prompt": "Write ONLY a Python function `def max_profit_jobs(jobs: list[tuple[int, int, int]]) -> int:` that finds the maximum total profit of non-overlapping jobs `(start, end, profit)` (touching endpoints `end1 == start2` are allowed; skip negative-profit jobs if not optimal). Must run in O(n log n) time to handle 2500+ unsorted jobs quickly.",
     "check_type": "python_exec",
-    "function_name": "merge_intervals",
+    "function_name": "max_profit_jobs",
     "assertions": [
-      "merge_intervals([[1,3],[2,6],[8,10],[15,18]]) == [[1,6],[8,10],[15,18]]",
-      "merge_intervals([[8,10],[1,4],[4,5]]) == [[1,5],[8,10]]",
-      "merge_intervals([]) == []",
-      "merge_intervals([[1,10],[2,3],[4,8]]) == [[1,10]]"
+      "max_profit_jobs([]) == 0",
+      "max_profit_jobs([(1,3,50),(2,4,10),(3,5,40),(3,6,70)]) == 120",
+      "max_profit_jobs([(1,4,-5),(4,8,10)]) == 10",
+      "max_profit_jobs([(1,10,5),(2,3,6),(3,4,6),(5,9,8)]) == 20",
+      "max_profit_jobs([(i*2, i*2+3, (i % 7) + 1) for i in range(2500, 0, -1)]) == 5357"
     ]
   },
   {
     "id": "code-python-rpn-5",
     "category": "code",
-    "prompt": "Write ONLY a Python function `def eval_rpn(tokens: list[str]) -> int:` that evaluates Reverse Polish Notation tokens (`+`, `-`, `*`, `/` with integer division truncating toward zero, e.g. `int(a / b)`).",
+    "prompt": "Write ONLY a Python function `def eval_expr(expr: str) -> int:` (no eval/exec) evaluating integer arithmetic expressions containing non-negative integer literals, whitespace, parentheses `(...)`, unary `+` / `-`, binary `+`, `-`, `*`, `//` (Python floor division), and right-associative exponentiation `^` (where `-2^2 == -4`, `(-2)^2 == 4`, and `2^3^2 == 512`).",
     "check_type": "python_exec",
-    "function_name": "eval_rpn",
+    "function_name": "eval_expr",
     "assertions": [
-      "eval_rpn(['2','1','+','3','*']) == 9",
-      "eval_rpn(['4','13','5','/','+']) == 6",
-      "eval_rpn(['10','6','9','3','+','-11','*','/','*','17','+','5','+']) == 22",
-      "eval_rpn(['3','-4','/']) == 0"
+      "eval_expr('2^3^2') == 512",
+      "eval_expr('-2^2 + (-2)^2') == 0",
+      "eval_expr('-(3 + 4 * -2) + 14 // 3') == 9",
+      "eval_expr('((2 + 3) * (7 - 4))^2 // -6 + 10') == -28",
+      "eval_expr('---5 + +2 * (3 - -1)^2') == 27"
     ]
   },
   {
     "id": "code-sqlite-exec-6",
     "category": "code",
-    "prompt": "Given SQLite table `benchmarks(quant_name TEXT, kl_divergence REAL, tg128_tps REAL)`, write ONLY a single SQL SELECT query returning `quant_name` and `tg128_tps` for rows where `kl_divergence <= 0.05`, ordered by `tg128_tps` DESC, LIMIT 2.",
+    "prompt": "Given SQLite tables `models(id INT, name TEXT, family TEXT)` and `runs(model_id INT, quant TEXT, kl_div REAL, tg_tps REAL, passed INT)`, write ONLY one SQL SELECT/WITH query returning `(family, name, ROUND(AVG(tg_tps), 1) AS avg_tps)` for the single model per `family` with the highest `ROUND(AVG(tg_tps), 1)` among models that have at least 2 runs, `MAX(kl_div) <= 0.05`, and `AVG(passed) >= 0.5`. Order final rows by `avg_tps` DESC.",
     "check_type": "sqlite_exec",
-    "setup_sql": "CREATE TABLE benchmarks (quant_name TEXT, kl_divergence REAL, tg128_tps REAL); INSERT INTO benchmarks VALUES ('Q8_0', 0.000, 62.0), ('Q6_K', 0.012, 74.0), ('UD-Q4_K_XL', 0.031, 95.5), ('IQ3_M', 0.088, 118.0);",
+    "setup_sql": "CREATE TABLE models (id INT, name TEXT, family TEXT); CREATE TABLE runs (model_id INT, quant TEXT, kl_div REAL, tg_tps REAL, passed INT); INSERT INTO models VALUES (1,'Qwen4-35B','qwen'),(2,'Qwen3.5-9B','qwen'),(3,'Qwen3.5-4B','qwen'),(4,'Gemma4-26B','gemma'),(5,'Gemma4-E4B','gemma'); INSERT INTO runs VALUES (1,'Q4',0.02,92.4,1),(1,'Q8',0.00,64.0,1),(2,'Q4',0.04,105.0,1),(2,'Q3',0.09,130.0,0),(3,'Q4',0.01,150.0,1),(4,'Q4',0.03,81.2,1),(4,'Q8',0.00,55.8,1),(5,'Q4',0.02,120.0,0),(5,'Q8',0.00,88.0,0);",
     "expected_rows": [
-      ["UD-Q4_K_XL", 95.5],
-      ["Q6_K", 74.0]
+      ["qwen", "Qwen4-35B", 78.2],
+      ["gemma", "Gemma4-26B", 68.5]
     ]
   },
   {
     "id": "math-vram-sum-7",
     "category": "math",
-    "prompt": "A model occupies 5400 MiB of weights, 780 MiB KV cache, and 320 MiB compute buffers. Reply with ONLY the total MiB integer number and nothing else.",
+    "prompt": "Find the smallest integer `x > 1000` such that:\n- `x mod 7 = 5`\n- `x mod 11 = 3`\n- `x mod 13 = 9`\nReply ONLY with the integer.",
     "check_type": "numeric_match",
-    "expected_number": 6500,
+    "expected_number": 1972,
     "tolerance": 0.001
   },
   {
     "id": "math-algebra-gpu-8",
     "category": "math",
-    "prompt": "A server runs 3 batches of tokens. Each batch takes 1.25 seconds for prefill plus 0.02 seconds per generated token. If total time across all 3 equal batches is 11.25 seconds, how many tokens were generated per batch? Reply ONLY with the number.",
+    "prompt": "A speculative decoder drafts 2 tokens per step. Token 1 is accepted with probability 0.80. Conditioned on Token 1 being accepted, Token 2 is accepted with probability 0.70. When both tokens are accepted, the target verifier emits 1 bonus token (3 tokens total for that step). If Token 1 fails, 1 corrected token is emitted; if Token 1 succeeds and Token 2 fails, 2 tokens are emitted. What is the exact expected number of tokens emitted per speculative step? Reply ONLY with a decimal number.",
     "check_type": "numeric_match",
-    "expected_number": 125,
-    "tolerance": 0.01
+    "expected_number": 2.36,
+    "tolerance": 0.002
   },
   {
     "id": "math-probability-9",
     "category": "math",
-    "prompt": "A router picks Model A with probability 0.6 and Model B with probability 0.4. Model A passes a test 80% of the time, and Model B passes 50% of the time. What is the overall probability that a random routed request passes? Reply ONLY with a decimal number between 0 and 1.",
+    "prompt": "Suppose 2% (`P(C)=0.02`) of quantized GGUF checkpoints suffer silent weight corruption. A diagnostic checksum test has 95% sensitivity (`P(+|C)=0.95`) and a 4% false-positive rate (`P(+|~C)=0.04`). Given two conditionally independent positive test results (`++`) on the same checkpoint, what is the posterior probability `P(C | ++)`? Reply ONLY with a decimal rounded to 4 decimal places.",
     "check_type": "numeric_match",
-    "expected_number": 0.68,
-    "tolerance": 0.005
+    "expected_number": 0.9201,
+    "tolerance": 0.002
   },
   {
     "id": "math-combinatorics-10",
     "category": "math",
-    "prompt": "How many distinct subsets of size 3 can be chosen from 8 different quantization presets? Reply ONLY with the integer.",
+    "prompt": "How many permutations `(p_1, p_2, p_3, p_4, p_5, p_6)` of `{1, 2, 3, 4, 5, 6}` satisfy ALL three conditions simultaneously: `p_1 != 1`, `p_2 != 2`, and the numbers `3` and `4` appear in adjacent positions? Reply ONLY with the exact integer.",
     "check_type": "numeric_match",
-    "expected_number": 56,
+    "expected_number": 168,
     "tolerance": 0.001
   },
   {
     "id": "reasoning-truth-11",
     "category": "reasoning",
-    "prompt": "Three engineers Alice, Bob, and Carol make statements:\n- Alice: 'Bob is lying.'\n- Bob: 'Carol is lying.'\n- Carol: 'Both Alice and Bob are lying.'\nExactly one of them tells the truth, and the other two lie. Who tells the truth? Reply ONLY with one word: Alice, Bob, or Carol.",
+    "prompt": "Four engineers (Alice, Bob, Carol, Dave) consist of exactly 2 Knights (always tell the truth), 1 Knave (always lies), and 1 Spy (can lie or tell the truth):\n- Alice: \"Carol is the Knave.\"\n- Bob: \"Alice is a Knight and Dave is the Spy.\"\n- Carol: \"Bob is the Spy.\"\n- Dave: \"Neither Carol nor I is a Knight.\"\nWho is the Spy? Reply ONLY with one name: Alice, Bob, Carol, or Dave.",
     "check_type": "choice_match",
-    "expected_choice": "Bob",
-    "valid_choices": ["Alice", "Bob", "Carol"]
+    "expected_choice": "Dave",
+    "valid_choices": ["Alice", "Bob", "Carol", "Dave"]
   },
   {
     "id": "reasoning-order-12",
     "category": "reasoning",
-    "prompt": "Four benchmarks (A, B, C, D) finished in strict order 1st to 4th:\n1) B finished immediately before D.\n2) C finished before A.\n3) A was NOT last.\n4) D was NOT 2nd.\nWhich benchmark finished 1st? Reply ONLY with a single letter: A, B, C, or D.",
+    "prompt": "Five GPUs (T4, L4, A100, H100, RTX4090) ran benchmarks sequentially from 1st to 5th:\n1) A100 ran strictly after L4 and immediately before H100.\n2) T4 was NOT 1st and was NOT adjacent to RTX4090.\n3) RTX4090 ran strictly before L4.\n4) H100 was NOT 5th.\nWhich GPU ran 5th? Reply ONLY with one identifier: T4, L4, A100, H100, or RTX4090.",
     "check_type": "choice_match",
-    "expected_choice": "C",
-    "valid_choices": ["A", "B", "C", "D"]
+    "expected_choice": "T4",
+    "valid_choices": ["T4", "L4", "A100", "H100", "RTX4090"]
   },
   {
     "id": "reasoning-state-trace-13",
     "category": "reasoning",
-    "prompt": "Start with x = 2, y = 5. Repeat for i in [1, 2, 3, 4]: if i is odd, x = x + y; else y = y + x - 1. What is the final value of x + y after i = 4? Reply ONLY with the integer.",
+    "prompt": "Start with `x = 7, y = 13, z = 3`. For `i` from 1 to 6 inclusive:\n- If `(x XOR y) mod 3 == 0`: `x = (2 * x + z) mod 97`, then `z = z + i`.\n- Else if `i` is even: `y = (y + x + z) mod 89`.\n- Else: `x = (x + y - z) mod 97`, then `y = y XOR (5 * i)`.\nWhat is `x + y + z` after `i = 6` finishes? Reply ONLY with the integer.",
     "check_type": "numeric_match",
-    "expected_number": 46,
+    "expected_number": 28,
     "tolerance": 0.001
   },
   {
     "id": "reasoning-logic-14",
     "category": "reasoning",
-    "prompt": "Premises: All models using >16 GB VRAM fail on an 8 GB GPU. Model X runs completely inside an 8 GB GPU. What MUST be true?\nA) Model X uses <= 16 GB VRAM.\nB) Model X is quantized to Q2_K.\nC) Model X uses > 16 GB VRAM.\nD) None of the above.\nReply ONLY with a single letter: A, B, C, or D.",
-    "check_type": "choice_match",
-    "expected_choice": "A",
-    "valid_choices": ["A", "B", "C", "D"]
+    "prompt": "In standard normal-play Nim (the player taking the last token wins), the three piles currently contain `(13, 19, 25)` tokens. Under optimal play, how many tokens must the first player remove on their winning opening move? Reply ONLY with the integer.",
+    "check_type": "numeric_match",
+    "expected_number": 3,
+    "tolerance": 0.001
   },
   {
     "id": "writing-ifeval-es-15",
     "category": "writing",
-    "prompt": "Redacta un resumen técnico en español explicando la cuantización GGUF para GPUs locales. Reglas estrictas:\n- Exactamente 3 viñetas iniciando cada una con '- '\n- Máximo 80 palabras en total\n- Incluye exactamente las palabras clave 'VRAM' y 'KL-Divergence'\n- No incluyas frases de relleno ni disculpas como 'claro' o 'por supuesto'.",
+    "prompt": "Redacta un análisis técnico en español con estas reglas estrictas e innegociables:\n- Exactamente 3 párrafos separados por una línea en blanco\n- Sin viñetas ni listas ni bloques de código\n- Entre 45 y 75 palabras en total\n- Incluye obligatoriamente las 4 palabras exactas: 'VRAM', 'KL-Divergence', 'GQA' y 'latencia'\n- Prohibido usar las palabras 'claro', 'por supuesto', 'modelo' o 'inteligencia'\n- El texto debe terminar exactamente con 'CUDA.'",
     "check_type": "ifeval_constraints",
-    "exact_bullets": 3,
-    "min_words": 20,
-    "max_words": 80,
-    "required_keywords": ["VRAM", "KL-Divergence"],
-    "forbidden_phrases": ["claro", "por supuesto", "como modelo de ia"],
+    "exact_paragraphs": 3,
+    "exact_bullets": 0,
+    "min_words": 45,
+    "max_words": 75,
+    "required_keywords": ["VRAM", "KL-Divergence", "GQA", "latencia"],
+    "forbidden_phrases": ["claro", "por supuesto", "modelo", "inteligencia"],
+    "ends_with": "CUDA.",
     "no_markdown_fences": true
   },
   {
     "id": "writing-ifeval-en-16",
     "category": "writing",
-    "prompt": "Write a concise release announcement in English for our cloud benchmark pipeline. Strict rules:\n- Exactly 2 paragraphs separated by a blank line\n- Between 35 and 95 words total\n- Must include the terms 'T4', 'H100', and 'CUDA'\n- Do not start with 'Certainly' or 'Here is'.",
+    "prompt": "Write a technical release paragraph in English obeying every constraint strictly:\n- Exactly 1 paragraph containing exactly 4 sentences\n- Zero bullet points and zero markdown code fences\n- Between 50 and 75 words total\n- Must contain the 4 terms: 'H100', 'KV', 'bandwidth', 'throughput'\n- Never use the words 'certainly', 'here is', 'sure', 'overall', or 'conclusion'",
     "check_type": "ifeval_constraints",
-    "exact_paragraphs": 2,
-    "min_words": 35,
-    "max_words": 95,
-    "required_keywords": ["T4", "H100", "CUDA"],
-    "forbidden_phrases": ["certainly", "here is", "sure,"],
+    "exact_paragraphs": 1,
+    "exact_sentences": 4,
+    "exact_bullets": 0,
+    "min_words": 50,
+    "max_words": 75,
+    "required_keywords": ["H100", "KV", "bandwidth", "throughput"],
+    "forbidden_phrases": ["certainly", "here is", "sure", "overall", "conclusion"],
     "no_markdown_fences": true
   },
   {
     "id": "writing-faithful-extract-17",
     "category": "writing",
-    "prompt": "Source facts: (1) Nanbeige4.3-3B Q4_K_M is 2.60 GB on disk; (2) it uses q4_0 KV cache; (3) context is 32K; (4) DFlash2 (490 MiB) drafts up to 7 tokens per block.\nWrite an executive brief in exactly 4 bullet points (each starting with '- ') summarizing all 4 facts in 30 to 85 words total (across all 4 bullets combined). Do not use code fences.",
+    "prompt": "Source facts: Qwen4 has 35B total params (3B active per token), 256 experts with 8 routed per token, 1M max context, and UD-Q4_K_M weighs 32.77 GB split across 2 shards.\nWrite an engineering note with:\n- Exactly 5 bullet points starting with '- '\n- Between 45 and 75 words total across all bullets\n- Include exact tokens: '35B', '256', '1M', '32.77', 'shards'\n- Do NOT use the words 'summary', 'here', 'note', or 'model', and no code fences.",
     "check_type": "ifeval_constraints",
-    "exact_bullets": 4,
-    "min_words": 30,
-    "max_words": 85,
-    "required_keywords": ["2.60", "32K", "DFlash2", "7"],
-    "forbidden_phrases": ["certainly", "claro"],
+    "exact_bullets": 5,
+    "min_words": 45,
+    "max_words": 75,
+    "required_keywords": ["35B", "256", "1M", "32.77", "shards"],
+    "forbidden_phrases": ["summary", "here", "note", "model"],
     "no_markdown_fences": true
   },
   {
     "id": "writing-postmortem-es-18",
     "category": "writing",
-    "prompt": "Reescribe este reporte informal en una nota técnica formal en español:\n'el server crasheo pq vulkan iGPU desactivo mmap y metio 22GB en RAM sin swap, forzando --load-mode mmap se arreglo.'\nRequisitos: incluye las palabras 'Causa' y 'Mitigación', usa entre 30 y 85 palabras, sin bloques de código ni viñetas.",
+    "prompt": "Convierte este reporte informal en un postmortem formal en español:\n'el server crasheo pq vulkan desactivo mmap y metio 28GB sin swap y tiro OOM al abrir 32k.'\nReglas estrictas:\n- Exactamente 2 párrafos separados por una línea en blanco\n- Sin viñetas ni bloques de código\n- Entre 50 y 80 palabras en total\n- Incluye obligatoriamente: 'Causa', 'Mitigación', 'mmap', 'OOM', 'swap'\n- Prohibido usar 'crasheo', 'pq', 'arregló', 'básicamente' o 'claro'",
     "check_type": "ifeval_constraints",
+    "exact_paragraphs": 2,
     "exact_bullets": 0,
-    "min_words": 30,
-    "max_words": 85,
-    "required_keywords": ["Causa", "Mitigación", "mmap"],
-    "forbidden_phrases": ["crasheo", "pq"],
+    "min_words": 50,
+    "max_words": 80,
+    "required_keywords": ["Causa", "Mitigación", "mmap", "OOM", "swap"],
+    "forbidden_phrases": ["crasheo", "pq", "arregló", "básicamente", "claro"],
     "no_markdown_fences": true
   },
   {
     "id": "knowledge-gqa-kv-19",
     "category": "knowledge",
-    "prompt": "A 32-layer Transformer uses Grouped-Query Attention (GQA) with 32 query heads, 8 KV heads, and head_dim = 128. Compared to Multi-Head Attention (32 KV heads), by what factor does GQA reduce KV cache memory? Reply ONLY with the integer.",
+    "prompt": "A Transformer has 40 layers, Grouped-Query Attention with 4 KV heads, head_dim = 256, and stores both K and V in `q8_0` (`1.0625` bytes per element). How many MiB (`1 MiB = 1048576 bytes`) does the full KV cache occupy at `ctx = 32768` tokens? Reply ONLY with the integer MiB.",
     "check_type": "numeric_match",
-    "expected_number": 4,
-    "tolerance": 0.001
+    "expected_number": 2720,
+    "tolerance": 0.1
   },
   {
     "id": "knowledge-systems-mmap-20",
     "category": "knowledge",
-    "prompt": "In Linux, why can a process with a 20 GB mmap() read-only model file run on a 16 GB RAM host without immediate OOM, whereas malloc() + read() of 20 GB fails?\nA) mmap allocates pages in GPU VRAM only.\nB) File-backed clean pages are faulted on demand and can be evicted by the kernel page cache.\nC) Linux automatically compresses malloc() buffers to zero bytes.\nD) read() bypasses virtual memory.\nReply ONLY with a single letter: A, B, C, or D.",
+    "prompt": "How does FlashAttention reduce HBM memory traffic and avoid O(N^2) HBM allocation compared to standard attention?\nA) It quantizes Q and K tensors to int4 on the fly in CPU RAM\nB) It drops attention weights below 0.01 before computing softmax\nC) It tiles Q, K, V blocks into GPU SRAM and tracks running max/sum statistics for online softmax rescaling without writing the N x N matrix to HBM\nD) It moves KV cache projections out of CUDA cores into PCIe DMA\nE) It replaces scaled dot-product attention with a linear 1D convolution\nReply ONLY with a single letter: A, B, C, D, or E.",
     "check_type": "choice_match",
-    "expected_choice": "B",
-    "valid_choices": ["A", "B", "C", "D"]
+    "expected_choice": "C",
+    "valid_choices": ["A", "B", "C", "D", "E"]
   },
   {
     "id": "knowledge-physics-21",
     "category": "knowledge",
-    "prompt": "If an ideal gas is compressed isothermally (constant temperature) to half its initial volume, what happens to its pressure?\nA) Halves\nB) Doubles\nC) Quadruples\nD) Remains unchanged\nReply ONLY with a single letter: A, B, C, or D.",
+    "prompt": "In lock-free C++ programming, what is the ABA problem in a Compare-And-Swap (CAS) stack `pop()` implementation?\nA) Two threads swap pointers across NUMA nodes causing L1 cache eviction\nB) Memory-order relaxed loads reorder stores after an atomic exchange\nC) Thread 1 reads head `A` and its `next`, gets preempted while `A` is popped, freed, reallocated at the same address, and pushed back as `A` with a different `next`; CAS sees `head == A` and succeeds, corrupting the list\nD) Compiler dead-code elimination removes `volatile` spin loops\nE) Virtual address ASLR randomizes stack frames mid-transaction\nReply ONLY with a single letter: A, B, C, D, or E.",
     "check_type": "choice_match",
-    "expected_choice": "B",
-    "valid_choices": ["A", "B", "C", "D"]
+    "expected_choice": "C",
+    "valid_choices": ["A", "B", "C", "D", "E"]
   },
   {
     "id": "knowledge-networking-22",
     "category": "knowledge",
-    "prompt": "In Docker Compose behind Traefik on an external bridge network `infra-public`, which port should Traefik's `loadbalancer.server.port` label specify?\nA) Always 80 regardless of container app\nB) The host-mapped port\nC) The internal port the container service listens on\nD) Random ephemeral port\nReply ONLY with a single letter: A, B, C, or D.",
+    "prompt": "Why can HTTP/2 still suffer from TCP-level head-of-line blocking under packet loss when multiplexing 100 independent streams over one connection?\nA) HTTP/2 disables TLS session resumption after frame 64\nB) All HTTP/2 streams share one TCP byte sequence, so losing one TCP segment stalls delivery of subsequent in-flight packets for every stream in the kernel receive buffer until retransmission arrives\nC) HPACK compression hashes headers globally per IP subnet rather than per socket\nD) HTTP/2 enforces strict sequential request-response ordering at the application framing layer\nE) Routers drop multiplexed HTTP/2 DATA frames without ALPN UDP fallback\nReply ONLY with a single letter: A, B, C, D, or E.",
     "check_type": "choice_match",
-    "expected_choice": "C",
-    "valid_choices": ["A", "B", "C", "D"]
+    "expected_choice": "B",
+    "valid_choices": ["A", "B", "C", "D", "E"]
   },
   {
     "id": "agentic-extract-incident-23",
     "category": "agentic",
-    "prompt": "Extract the incident from this log into ONLY valid JSON with keys `service` (string), `severity` ('critical'), `port` (int), and `retryable` (bool):\n'[2026-12-13] CRITICAL auth-gateway failed healthcheck on port 8088; transient timeout, safe to retry=true.'",
+    "prompt": "Filter this noisy cluster log to extract ONLY the single `[FATAL]` event (ignore `[WARN]` and `[INFO]`) and compute `deficit_mib = requested_mib - available_mib`.\nLogs:\n`2026-12-15 04:01:10 [INFO] metrics-exporter on gpu-node-01 healthy requested_mib=512 available_mib=16000`\n`2026-12-15 04:01:12 [WARN] vllm-worker on gpu-node-02 high fragmentation requested_mib=12000 available_mib=11800`\n`2026-12-15 04:01:15 [FATAL] service=llama-server node=gpu-node-04 err=CUDA_OUT_OF_MEMORY requested_mib=24576 available_mib=16384`\nReturn ONLY a raw JSON object (no markdown fences) with keys `service` (string), `node` (string), `deficit_mib` (integer), and `oom` (boolean).",
     "check_type": "json_schema",
-    "required_keys": ["service", "severity", "port", "retryable"],
-    "expected_types": {"service": "str", "severity": "str", "port": "int", "retryable": "bool"},
-    "expected_values": {"service": "auth-gateway", "severity": "critical", "port": 8088, "retryable": true}
+    "required_keys": ["service", "node", "deficit_mib", "oom"],
+    "expected_types": {"service": "str", "node": "str", "deficit_mib": "int", "oom": "bool"},
+    "expected_values": {"service": "llama-server", "node": "gpu-node-04", "deficit_mib": 8192, "oom": true}
   },
   {
     "id": "agentic-multi-step-plan-24",
     "category": "agentic",
-    "prompt": "Return ONLY a valid JSON array of 2 tool-call objects in execution order to inspect `config.py` and then run tests: first object {\"tool\": \"read_file\", \"path\": \"config.py\"}, second object {\"tool\": \"run_command\", \"cmd\": \"pytest\"}.",
+    "prompt": "Construct a 3-step JSON array of tool calls in dependency order:\nTools: `inspect_gguf(repo: str, quant: str)`, `run_bench(ctx: int, kl: bool)`, `push_portal(endpoint: str, force: bool)`.\nRequirements: First inspect `unsloth/Qwen4-35B-A3B-GGUF` quant `UD-Q4_K_M`, next benchmark with ctx=16384 and kl=true, finally push to `https://ai-portal.prismabitetesting.xyz` with force=false.\nReturn ONLY the raw JSON array of 3 objects (`{\"tool\": ..., \"args\": {...}}`).",
     "check_type": "json_list_schema",
-    "expected_len": 2,
+    "expected_len": 3,
     "item_expected_values": [
-      {"tool": "read_file", "path": "config.py"},
-      {"tool": "run_command", "cmd": "pytest"}
+      {"tool": "inspect_gguf", "args": {"repo": "unsloth/Qwen4-35B-A3B-GGUF", "quant": "UD-Q4_K_M"}},
+      {"tool": "run_bench", "args": {"ctx": 16384, "kl": true}},
+      {"tool": "push_portal", "args": {"endpoint": "https://ai-portal.prismabitetesting.xyz", "force": false}}
     ]
   },
   {
@@ -235,24 +248,26 @@
     "category": "code",
     "prompt": "Eres un ingeniero de software senior y desarrollador experto en videojuegos web. Programa un juego arcade retro Snake (la viborita) en un ÚNICO archivo HTML autocontenido (HTML + CSS embebido + JavaScript sin dependencias externas).\n\nRequisitos obligatorios:\n1. Gráficos en Canvas 2D con estética retro cyberpunk o arcade oscura (colores neón, rejilla tenue, serpiente con gradiente/brillo).\n2. Bucle de juego fluido a velocidad constante (10-14 ticks por segundo con requestAnimationFrame o setInterval).\n3. Controles: Teclado (Flechas y WASD) y controles táctiles en pantalla (D-Pad táctil responsivo para móvil con eventos touchstart/touchend).\n4. Mecánicas: Sistema de puntuación actual y récord (High Score) persistido en localStorage.\n5. Efectos: Efecto de partículas al comer manzana, vibración/screen shake ligero al morir, y sonidos sintetizados con Web Audio API (sin audios externos ni librerías) incluyendo audioCtx.resume() en la interacción inicial.\n6. Pantalla de Game Over con botón de reinicio y botón de inicio/pausa.\n7. Cero placeholders y código 100% completo.\n\nEntrega el archivo HTML completo dentro de un bloque ```html ... ```.",
     "check_type": "snake_arena_html",
-    "pass_threshold": 60
+    "pass_threshold": 75
   },
   {
     "id": "code-arena-kv-store-26",
     "category": "code",
-    "prompt": "Write ONLY a complete, self-contained Python class `class KVStore:` implementing an in-memory transactional key-value database (no external libraries).\nRequired methods:\n- `set(key: str, value: Any) -> None`\n- `get(key: str) -> Any` (returns `None` if missing or deleted)\n- `delete(key: str) -> None`\n- `count(value: Any) -> int` (returns count of active keys currently equal to `value`)\n- `begin() -> None` (opens a nested transaction)\n- `commit() -> bool` (commits ALL open nested transactions; returns `False` if no transaction is open, else `True`)\n- `rollback() -> bool` (reverts ONLY the most recent open transaction; returns `False` if no transaction is open, else `True`)\nDeliver ONLY valid Python code.",
+    "prompt": "Write ONLY a complete, self-contained Python class `class KVStore:` implementing an in-memory transactional key-value database (no external libraries).\nRequired methods:\n- `set(key: str, value: Any) -> None`\n- `get(key: str) -> Any` (returns `None` if missing or deleted)\n- `delete(key: str) -> None`\n- `count(value: Any) -> int` (returns count of active keys currently equal to `value`; `count(None)` must return 0)\n- `begin() -> None` (opens a nested transaction)\n- `commit() -> bool` (commits ALL open nested transactions; returns `False` if no transaction is open, else `True`)\n- `rollback() -> bool` (reverts ONLY the most recent open transaction; returns `False` if no transaction is open, else `True`)\nDeliver ONLY valid Python code.",
     "check_type": "python_suite_exec",
     "class_name": "KVStore",
-    "pass_threshold": 75,
+    "pass_threshold": 85,
     "assertion_cases": [
       "db = KVStore(); db.set('a', 10); assert db.get('a') == 10 and db.get('b') is None",
-      "db = KVStore(); db.set('a', 10); db.set('b', 10); assert db.count(10) == 2; db.delete('a'); assert db.count(10) == 1 and db.get('a') is None",
+      "db = KVStore(); db.set('a', 10); db.set('b', 10); assert db.count(10) == 2; db.delete('a'); assert db.count(10) == 1 and db.get('a') is None and db.count(None) == 0",
       "db = KVStore(); assert db.rollback() is False and db.commit() is False",
       "db = KVStore(); db.set('x', 1); db.begin(); db.set('x', 2); assert db.get('x') == 2; assert db.rollback() is True; assert db.get('x') == 1",
       "db = KVStore(); db.begin(); db.set('a', 10); db.begin(); db.set('a', 20); assert db.get('a') == 20; db.rollback(); assert db.get('a') == 10; db.rollback(); assert db.get('a') is None",
       "db = KVStore(); db.begin(); db.set('a', 5); db.begin(); db.delete('a'); assert db.get('a') is None and db.count(5) == 0; db.rollback(); assert db.get('a') == 5 and db.count(5) == 1",
       "db = KVStore(); db.begin(); db.set('k', 9); db.begin(); db.set('k', 99); assert db.commit() is True; assert db.get('k') == 99 and db.rollback() is False",
-      "db = KVStore(); db.set('n', 0); db.begin(); db.set('n', 1); db.delete('n'); assert db.count(0) == 0 and db.get('n') is None; db.rollback(); assert db.count(0) == 1 and db.get('n') == 0"
+      "db = KVStore(); db.set('n', 0); db.begin(); db.set('n', 1); db.delete('n'); assert db.count(0) == 0 and db.get('n') is None; db.rollback(); assert db.count(0) == 1 and db.get('n') == 0",
+      "db = KVStore(); db.set('z', 42); db.begin(); db.delete('z'); db.begin(); db.set('z', 7); db.commit(); assert db.get('z') == 7 and db.count(42) == 0",
+      "db = KVStore(); db.set('z', 42); db.begin(); db.set('z', 7); db.begin(); db.delete('z'); db.commit(); assert db.get('z') is None and db.count(7) == 0 and db.count(42) == 0"
     ]
   }
 ]

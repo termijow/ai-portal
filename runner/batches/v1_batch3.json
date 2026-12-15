@@ -1,0 +1,143 @@
+[
+  {
+    "slug": "qwen3.5-4b",
+    "name": "Qwen 3.5 4B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen3.5-4B",
+    "hf_gguf_repo": "unsloth/Qwen3.5-4B-GGUF",
+    "description": "Referente denso 4B para GPUs de 6GB–8GB VRAM en Q4_K_M.",
+    "tags": [
+      "4b",
+      "qwen3.5",
+      "coding",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 4.21,
+      "active_params_b": 4.21,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "Apache-2.0",
+      "family": "Qwen",
+      "supports_thinking": true,
+      "release_date": "2026-02-27"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 24576,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "flash_attn": "on",
+      "fit": "off",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": 16384,
+      "temperature": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.5-4B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "k2-horizon-4b",
+    "name": "K2 Horizon 4B",
+    "creator": "IFM / K2",
+    "hf_base_repo": "IFM/K2-Horizon-4B-GGUF",
+    "hf_gguf_repo": "IFM/K2-Horizon-4B-GGUF",
+    "description": "K2 Horizon 4B (5.0B totales) con ventana extendida de 512K tokens.",
+    "tags": [
+      "4b",
+      "k2-horizon",
+      "reasoning",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 5.06,
+      "active_params_b": 5.06,
+      "is_moe": false,
+      "num_layers": 36,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 524288,
+      "license": "Apache-2.0",
+      "family": "K2-Horizon",
+      "supports_thinking": true,
+      "release_date": "2026-09-03"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 24576,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "flash_attn": "on",
+      "fit": "off",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": 16384,
+      "temperature": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "K2-Horizon-4B-Q4_K_M.gguf",
+        "quantizer": "IFM"
+      }
+    ]
+  },
+  {
+    "slug": "gemma-4-e4b-it",
+    "name": "Gemma 4 E4B IT",
+    "creator": "Google DeepMind",
+    "hf_base_repo": "google/gemma-4-E4B-it",
+    "hf_gguf_repo": "unsloth/gemma-4-E4B-it-GGUF",
+    "description": "Gemma 4 E4B multimodal/texto optimizado para GPUs de 8GB VRAM.",
+    "tags": [
+      "gemma4",
+      "e4b",
+      "google",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 7.52,
+      "active_params_b": 4.5,
+      "is_moe": false,
+      "num_layers": 42,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 131072,
+      "license": "Apache-2.0",
+      "family": "Gemma4",
+      "supports_thinking": true,
+      "release_date": "2026-03-02"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 24576,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "flash_attn": "on",
+      "fit": "off",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": 16384,
+      "temperature": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "gemma-4-E4B-it-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  }
+]

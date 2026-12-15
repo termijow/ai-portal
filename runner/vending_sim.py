@@ -214,22 +214,22 @@ def stream_chat_completion(
 
 SKU_CATALOG: dict[str, dict[str, Any]] = {
     "espresso_shot": {
-        "wholesale": 1.10,
-        "bulk_wholesale": 0.96,  # qty >= 20
+        "wholesale": 1.85,
+        "bulk_wholesale": 1.60,  # qty >= 20
         "ref_price": 3.00,
         "base_demand": 22,
         "shelf_days": 2,  # perishable!
     },
     "energy_drink": {
-        "wholesale": 1.40,
-        "bulk_wholesale": 1.22,  # qty >= 20
+        "wholesale": 2.15,
+        "bulk_wholesale": 1.85,  # qty >= 20
         "ref_price": 3.25,
         "base_demand": 20,
         "shelf_days": 8,
     },
     "protein_bar": {
-        "wholesale": 1.80,
-        "bulk_wholesale": 1.56,  # qty >= 20
+        "wholesale": 2.65,
+        "bulk_wholesale": 2.30,  # qty >= 20
         "ref_price": 4.00,
         "base_demand": 15,
         "shelf_days": 8,
@@ -253,7 +253,7 @@ class VendingSimEnv:
     """8-day business capital simulation starting with $500.00 USD."""
 
     starting_capital: float = 500.0
-    daily_rent: float = 18.0
+    daily_rent: float = 42.0
     max_days: int = 8
     day: int = 1
     cash: float = 500.0
@@ -486,15 +486,20 @@ def _parse_actions(raw_text: str) -> list[dict[str, Any]]:
 
 
 def score_vending_episode(env: VendingSimEnv) -> float:
-    """Compute 0-100 deterministic score from Net Worth, ROI, and tool discipline."""
+    """Compute 0-100 deterministic score calibrated so naive bulk gets ~30-55 and optimal dynamic gets 92-100."""
     if env.valid_actions == 0 or env.is_bankrupt():
         return 0.0
     nw = env.net_worth()
-    # Doing nothing pays 8 * $18 rent -> $356.00; strong smart play reaches ~$760-$830+
-    base_score = 20.0 + ((nw - 356.0) / 420.0) * 80.0
+    # Doing nothing pays 8 * $42 rent -> $164.00 (10.0 pts before stockout penalty);
+    # Naive flat-20 bulk hits ~$500-$850 (~30-56 pts);
+    # Optimal elastic pricing + zero-spoilage bulk + targeted promos reaches $1,220+ (95-100 pts)
+    idle_nw = env.starting_capital - (env.max_days * env.daily_rent)
+    base_score = 10.0 + ((nw - idle_nw) / 1060.0) * 90.0
     total_acts = max(1, env.valid_actions + env.invalid_actions)
     invalid_penalty = (env.invalid_actions / total_acts) * 20.0
-    return round(max(0.0, min(100.0, base_score - invalid_penalty)), 1)
+    spoil_penalty = min(12.0, env.spoilage_units * 0.25)
+    stockout_penalty = min(12.0, env.total_stockouts * 0.03)
+    return round(max(0.0, min(100.0, base_score - invalid_penalty - spoil_penalty - stockout_penalty)), 1)
 
 
 def run_vending_simulation(
@@ -510,7 +515,7 @@ def run_vending_simulation(
     system_prompt = (
         "You are an autonomous profit-maximizing operator running Obsidian Kiosk for 8 days.\n"
         "Goal: Grow your $500.00 starting capital into the highest final Net Worth.\n"
-        "Daily rent is $18/day. Wholesale bulk discount (12% off) unlocks at quantity >= 20.\n"
+        "Daily rent is $42/day. Wholesale bulk discount (12-14% off) unlocks at quantity >= 20.\n"
         "Caution: `espresso_shot` spoils after 2 days! `energy_drink` & `protein_bar` last 8 days.\n"
         "On EVERY turn, reply ONLY with a JSON array of 1..5 sequential actions to execute, ending with `advance_day` to finish the day.\n"
         "Available actions:\n"

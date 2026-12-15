@@ -282,7 +282,7 @@ class QuantBenchmark:
 
     @property
     def file_stem(self) -> str:
-        stem = self.gguf_file
+        stem = Path(self.gguf_file).name
         if stem.lower().endswith(".gguf"):
             stem = stem[:-5]
         return re.sub(r"-\d{5}-of-\d{5}$", "", stem)
@@ -489,13 +489,13 @@ def compute_intelligence_index(quant: QuantBenchmark) -> float:
 
 
 def compute_overall_score(quant: QuantBenchmark) -> float:
-    """Compute holistic 'Puntaje General' (0-100) balancing capability, fidelity, speed & VRAM."""
+    """Compute holistic 'Puntaje General' (0-100) weighted heavily toward real capability."""
     intel = compute_intelligence_index(quant)
     quality = compute_quality_retention_score(quant)
     speed_score = 100.0 * (1.0 - math.exp(-max(0.0, quant.tg128_tps) / 55.0))
     vram_gb_8k = max(0.0, quant.vram_total_8k_mib / 1024.0)
     vram_score = max(15.0, min(100.0, 100.0 * math.exp(-0.08 * max(0.0, vram_gb_8k - 3.0))))
-    composite = 0.55 * intel + 0.20 * quality + 0.15 * speed_score + 0.10 * vram_score
+    composite = 0.72 * intel + 0.13 * quality + 0.10 * speed_score + 0.05 * vram_score
     return round(max(0.0, min(100.0, composite)), 1)
 
 

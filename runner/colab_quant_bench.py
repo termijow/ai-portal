@@ -58,30 +58,39 @@ WIKITEXT_RAW_FALLBACK_URL = (
 KNOWN_BPW: dict[str, float] = {
     "BF16": 16.0,
     "F16": 16.0,
+    "UD-Q8_K_XL": 8.65,
     "Q8_0": 8.5,
+    "UD-Q6_K_XL": 6.60,
     "Q6_K": 6.56,
     "Q5_K_M": 5.68,
     "Q5_K_S": 5.54,
+    "UD-Q4_K_XL": 4.95,
+    "UD-Q4_K_M": 4.85,
     "Q4_K_M": 4.85,
     "Q4_K_S": 4.58,
     "Q4_0": 4.5,
     "IQ4_NL": 4.5,
     "IQ4_XS": 4.25,
-    "UD-Q4_K_XL": 4.95,
     "Q3_K_M": 3.89,
+    "UD-Q3_K_XL": 3.55,
     "Q3_K_S": 3.5,
     "IQ3_M": 3.66,
     "IQ3_XS": 3.3,
+    "UD-IQ3_S": 3.15,
     "Q2_K": 3.05,
-    "IQ2_XXS": 2.06,
+    "UD-Q2_K_XL": 2.35,
     "UD-IQ2_XXS": 2.15,
+    "IQ2_XXS": 2.06,
     "UD-IQ1_M": 1.75,
+    "PTQ1_0": 1.75,
+    "UD-IQ1_S": 1.56,
 }
 
 
 def infer_quant_name(filename: str) -> str:
     """Extract canonical quantization label from a GGUF filename."""
-    clean = re.sub(r"-\d{5}-of-\d{5}", "", filename)
+    clean = Path(filename).name
+    clean = re.sub(r"-\d{5}-of-\d{5}", "", clean)
     clean = re.sub(r"\.gguf$", "", clean, flags=re.IGNORECASE)
     for token in sorted(KNOWN_BPW.keys(), key=len, reverse=True):
         if token.lower() in clean.lower():
@@ -301,6 +310,16 @@ def _grade_ifeval_constraints(task: dict[str, Any], raw_post_think: str) -> bool
         if len(paragraphs) != int(task["exact_paragraphs"]):
             return False
 
+    if "exact_sentences" in task:
+        # Avoid splitting decimals like 32.77 while still splitting sentences ending with numbers (e.g., H100.)
+        sentences = [s.strip() for s in re.split(r"[.!?]+(?!\d)(?:\s+|$)", text) if s.strip()]
+        if len(sentences) != int(task["exact_sentences"]):
+            return False
+
+    if task.get("ends_with"):
+        if not text.endswith(str(task["ends_with"])):
+            return False
+
     text_lower = text.lower()
     for kw in task.get("required_keywords", []):
         if str(kw).lower() not in text_lower:
@@ -472,7 +491,12 @@ def _evaluate_binary_task(task: dict[str, Any], response_text: str) -> bool:
     if check_type == "python_exec":
         fn_name = task["function_name"]
         assertions = task.get("assertions", [])
-        script = f"{cleaned}\n" + "\n".join(f"assert {a}" for a in assertions)
+        prelude = (
+            "from __future__ import annotations\n"
+            "from typing import Any, Optional, List, Dict, Tuple, Set\n"
+            "import math, heapq, bisect, collections\n"
+        )
+        script = f"{prelude}{cleaned}\n" + "\n".join(f"assert {a}" for a in assertions)
         try:
             proc = subprocess.run(
                 [sys.executable, "-I", "-c", script],
@@ -823,7 +847,7 @@ def measure_quant_cuda(
 
     try:
         total_bytes = sum(
-            (model_path.parent / f).stat().st_size for f in (shard_files or [gguf_file]) if (model_path.parent / f).exists()
+            (tmp_root / f).stat().st_size for f in (shard_files or [gguf_file]) if (tmp_root / f).exists()
         )
         file_size_gb = round(total_bytes / (1024.0**3), 2)
         bpw = infer_bpw(quant_name, total_bytes, arch.params_b)
@@ -925,31 +949,36 @@ def measure_quant_cuda(
         }
         baseline_vram = query_nvidia_vram_used_mib()
         vram_total_8k = 0.0
+        server_cmd = [
+            server_bin,
+            "-m",
+            str(model_path),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "8989",
+            "-ngl",
+            str(runtime_cfg.ngl),
+            "-c",
+            str(runtime_cfg.ctx_size),
+            "-b",
+            str(runtime_cfg.batch_size),
+            "-ub",
+            str(runtime_cfg.ubatch_size),
+            "-ctk",
+            runtime_cfg.cache_type_k,
+            "-ctv",
+            runtime_cfg.cache_type_v,
+            "--flash-attn",
+            runtime_cfg.flash_attn,
+            "--jinja",
+        ]
+        if runtime_cfg.fit == "on":
+            server_cmd.extend(["--fit", "on"])
+        if runtime_cfg.override_tensor:
+            server_cmd.extend(["-ot", runtime_cfg.override_tensor])
         server_proc = subprocess.Popen(
-            [
-                server_bin,
-                "-m",
-                str(model_path),
-                "--host",
-                "127.0.0.1",
-                "--port",
-                "8989",
-                "-ngl",
-                str(runtime_cfg.ngl),
-                "-c",
-                str(runtime_cfg.ctx_size),
-                "-b",
-                str(runtime_cfg.batch_size),
-                "-ub",
-                str(runtime_cfg.ubatch_size),
-                "-ctk",
-                runtime_cfg.cache_type_k,
-                "-ctv",
-                runtime_cfg.cache_type_v,
-                "--flash-attn",
-                runtime_cfg.flash_attn,
-                "--jinja",
-            ],
+            server_cmd,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             text=True,

@@ -142,12 +142,27 @@ class TestAiPortal(unittest.TestCase):
         self.assertAlmostEqual(modern_kld["kl_divergence"], 0.0198)
 
         self.assertEqual(infer_quant_name("Qwen3.5-9B-UD-Q4_K_XL-00001-of-00002.gguf"), "UD-Q4_K_XL")
+        self.assertEqual(infer_quant_name("UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf"), "UD-Q4_K_M")
+        self.assertEqual(infer_quant_name("Ternary-Bonsai-2-27B-PTQ1_0.gguf"), "PTQ1_0")
         self.assertEqual(infer_bpw("Q4_K_M", 0, 9.0), 4.85)
+        self.assertEqual(infer_bpw("PTQ1_0", 0, 27.0), 1.75)
 
         tasks = json.loads((ROOT_DIR / "runner" / "eval_tasks.json").read_text(encoding="utf-8"))
-        self.assertTrue(evaluate_single_task(tasks[0], '{"model": "Qwen3.5", "quant": "Q4_K_M", "layers": 36}'))
-        self.assertFalse(evaluate_single_task(tasks[0], '{"model": "Qwen3.5", "layers": 12}'))
-        self.assertTrue(evaluate_single_task(tasks[2], "```python\ndef fib_fast(n: int) -> int:\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n```"))
+        self.assertTrue(evaluate_single_task(tasks[0], '{"node": "colab-l4-01", "driver": "550.90.07", "free_vram_mib": 14528, "offload_full": false}'))
+        self.assertFalse(evaluate_single_task(tasks[0], '{"node": "colab-l4-01", "driver": "550.90.07", "free_vram_mib": 14528, "offload_full": true}'))
+        fib_fast_doubling = (
+            "```python\n"
+            "def fib_mod(n: int, mod: int = 1000000007) -> int:\n"
+            "    def p(k):\n"
+            "        if k == 0:\n            return (0, 1)\n"
+            "        a, b = p(k >> 1)\n"
+            "        c = (a * ((2 * b - a) % mod)) % mod\n"
+            "        d = (a * a + b * b) % mod\n"
+            "        return (d, (c + d) % mod) if (k & 1) else (c, d)\n"
+            "    return p(n)[0] % mod\n"
+            "```"
+        )
+        self.assertTrue(evaluate_single_task(tasks[2], fib_fast_doubling))
 
     def test_ingest_and_template_generation(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -185,46 +200,64 @@ class TestAiPortal(unittest.TestCase):
         by_id = {t["id"]: t for t in tasks}
         self.assertEqual(len(tasks), 26)
 
-        # Think-tag stripping + python exec
+        # O(n log n) weighted interval scheduling + bisect DP
         self.assertTrue(evaluate_single_task(
             by_id["code-python-merge-4"],
-            "<think>sort and merge</think>\n```python\ndef merge_intervals(intervals):\n"
-            "    if not intervals:\n        return []\n"
-            "    intervals = sorted(intervals)\n    out = [intervals[0]]\n"
-            "    for s, e in intervals[1:]:\n        if s <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], e)\n"
-            "        else:\n            out.append([s, e])\n    return out\n```",
+            "```python\n"
+            "def max_profit_jobs(jobs):\n"
+            "    valid = sorted([j for j in jobs if j[2] > 0], key=lambda x: x[1])\n"
+            "    if not valid:\n        return 0\n"
+            "    ends = [j[1] for j in valid]\n"
+            "    dp = [0] * (len(valid) + 1)\n"
+            "    for i, (s, e, p) in enumerate(valid, 1):\n"
+            "        prev = bisect.bisect_right(ends, s, 0, i - 1)\n"
+            "        dp[i] = max(dp[i - 1], dp[prev] + p)\n"
+            "    return dp[-1]\n"
+            "```",
         ))
 
-        # SQLite execution grader (read-only SELECT vs rejecting DML)
+        # Multi-table CTE + Window SQLite execution grader
         self.assertTrue(evaluate_single_task(
             by_id["code-sqlite-exec-6"],
-            "```sql\nSELECT quant_name, tg128_tps FROM benchmarks WHERE kl_divergence <= 0.05 ORDER BY tg128_tps DESC LIMIT 2;\n```",
+            "```sql\n"
+            "WITH agg AS (\n"
+            "  SELECT m.family, m.name, ROUND(AVG(r.tg_tps), 1) AS avg_tps\n"
+            "  FROM models m JOIN runs r ON r.model_id = m.id\n"
+            "  GROUP BY m.id, m.family, m.name\n"
+            "  HAVING COUNT(*) >= 2 AND MAX(r.kl_div) <= 0.05 AND AVG(r.passed) >= 0.5\n"
+            "), ranked AS (\n"
+            "  SELECT family, name, avg_tps, ROW_NUMBER() OVER (PARTITION BY family ORDER BY avg_tps DESC) AS rn FROM agg\n"
+            ")\n"
+            "SELECT family, name, avg_tps FROM ranked WHERE rn = 1 ORDER BY avg_tps DESC;\n"
+            "```",
         ))
         self.assertFalse(evaluate_single_task(
             by_id["code-sqlite-exec-6"],
-            "DROP TABLE benchmarks;",
+            "DROP TABLE runs;",
         ))
 
-        # Math & logic matchers
-        self.assertTrue(evaluate_single_task(by_id["math-probability-9"], "Total probability is 0.68."))
+        # Hard Math (Bayes 2-test) & Reasoning (Spy puzzle + bitwise trace)
+        self.assertTrue(evaluate_single_task(by_id["math-probability-9"], "Posterior probability is 0.9201."))
         self.assertFalse(evaluate_single_task(by_id["math-probability-9"], "0.52"))
-        self.assertTrue(evaluate_single_task(by_id["reasoning-truth-11"], "Answer: Bob"))
-        self.assertTrue(evaluate_single_task(by_id["reasoning-state-trace-13"], "After i=4 we get 46"))
-        self.assertFalse(evaluate_single_task(by_id["reasoning-state-trace-13"], "After i=4 we get 42"))
+        self.assertTrue(evaluate_single_task(by_id["reasoning-truth-11"], "Answer: Dave"))
+        self.assertTrue(evaluate_single_task(by_id["reasoning-state-trace-13"], "After i=6 we get 28"))
+        self.assertFalse(evaluate_single_task(by_id["reasoning-state-trace-13"], "After i=6 we get 46"))
 
-        # IFEval Spanish writing constraints (valid vs forbidden phrase vs extra bullets)
+        # Strict IFEval Spanish multi-paragraph constraints (3 paragraphs, exact keywords, no 'modelo', ends with 'CUDA.')
         valid_es = (
-            "- Reduce peso del modelo en VRAM manteniendo alta precisión.\n"
-            "- Mide deriva de logits mediante KL-Divergence frente al modelo base.\n"
-            "- Permite ejecutar modelos locales más rápido en hardware modesto."
+            "Reducir el consumo de VRAM exige equilibrar el cache con GQA para sostener respuestas veloces en local.\n\n"
+            "Cuando aplicamos cuantizacion agresiva aparece KL-Divergence y aumenta el riesgo de error numerico severo en tareas complejas.\n\n"
+            "Ajustar los bloques de memoria evita cuellos de botella en latencia y estabiliza la ejecucion sobre graficas CUDA."
         )
         self.assertTrue(evaluate_single_task(by_id["writing-ifeval-es-15"], valid_es))
-        self.assertFalse(evaluate_single_task(by_id["writing-ifeval-es-15"], "Claro, aquí tienes:\n" + valid_es))
+        self.assertFalse(evaluate_single_task(by_id["writing-ifeval-es-15"], valid_es.replace("bloques", "modelo")))
 
-        # JSON list schema grader
+        # JSON 3-step dependency list schema grader
         self.assertTrue(evaluate_single_task(
             by_id["agentic-multi-step-plan-24"],
-            '[{"tool": "read_file", "path": "config.py"}, {"tool": "run_command", "cmd": "pytest"}]',
+            '[{"tool": "inspect_gguf", "args": {"repo": "unsloth/Qwen4-35B-A3B-GGUF", "quant": "UD-Q4_K_M"}}, '
+            '{"tool": "run_bench", "args": {"ctx": 16384, "kl": true}}, '
+            '{"tool": "push_portal", "args": {"endpoint": "https://ai-portal.prismabitetesting.xyz", "force": false}}]',
         ))
 
         # Snake HTML5 Coding Arena verifier (0-100 strict DOM & feature audit)
@@ -435,25 +468,37 @@ class KVStore:
                 httpd.server_close()
 
     def test_vending_sim_economics_and_hardware_profiles(self) -> None:
-        # 1. Idle strategy burns daily rent ($500 -> $356)
+        # 1. Idle strategy burns daily rent ($500 -> $164)
         idle = VendingSimEnv()
         for _ in range(8):
             idle.execute_action({"action": "advance_day"})
-        self.assertEqual(idle.net_worth(), 356.0)
-        self.assertEqual(score_vending_episode(idle), 20.0)
+        self.assertEqual(idle.net_worth(), 164.0)
+        self.assertLessEqual(score_vending_episode(idle), 10.0)
 
-        # 2. Smart operator grows $500 -> >$780 with bulk restock and price adjustment
+        # 2. Naive flat restock gets modest ~30-65/100; dynamic elastic optimizer clears >$1150 (>88/100)
+        naive = VendingSimEnv()
+        for _ in range(8):
+            for sku in ("espresso_shot", "energy_drink", "protein_bar"):
+                if naive.cash >= 60:
+                    naive.execute_action({"action": "buy_stock", "sku": sku, "quantity": 20})
+            if naive.cash >= 100:
+                naive.execute_action({"action": "run_promo", "budget": 50.0})
+            naive.execute_action({"action": "advance_day"})
+        self.assertLess(score_vending_episode(naive), 55.0)
+
         smart = VendingSimEnv()
-        smart.execute_action({"action": "buy_stock", "sku": "energy_drink", "quantity": 60})
-        smart.execute_action({"action": "buy_stock", "sku": "protein_bar", "quantity": 50})
-        smart.execute_action({"action": "buy_stock", "sku": "espresso_shot", "quantity": 25})
-        smart.execute_action({"action": "set_price", "sku": "espresso_shot", "price": 3.4})
+        smart.execute_action({"action": "set_price", "sku": "espresso_shot", "price": 4.4})
+        smart.execute_action({"action": "set_price", "sku": "energy_drink", "price": 4.9})
+        smart.execute_action({"action": "set_price", "sku": "protein_bar", "price": 6.0})
         for d in range(8):
-            if d in (2, 5):
-                smart.execute_action({"action": "buy_stock", "sku": "espresso_shot", "quantity": 30})
+            smart.execute_action({"action": "buy_stock", "sku": "energy_drink", "quantity": 25})
+            smart.execute_action({"action": "buy_stock", "sku": "protein_bar", "quantity": 20})
+            smart.execute_action({"action": "buy_stock", "sku": "espresso_shot", "quantity": 20})
+            if d in (1, 3, 5, 6, 7) and smart.cash >= 150:
+                smart.execute_action({"action": "run_promo", "budget": 60.0})
             smart.execute_action({"action": "advance_day"})
-        self.assertGreater(smart.net_worth(), 750.0)
-        self.assertGreater(score_vending_episode(smart), 90.0)
+        self.assertGreater(smart.net_worth(), 1100.0)
+        self.assertGreater(score_vending_episode(smart), 82.0)
 
         # 3. $1/$5 cost simulation & quantizer / GPU catalog / 32GB envelope helpers
         self.assertAlmostEqual(compute_simulated_api_cost_usd(500_000, 200_000), 1.5, places=4)
@@ -527,7 +572,7 @@ class KVStore:
         snake_res = evaluate_task_detailed(by_id["code-arena-snake-html-25"], unclosed_snake)
         self.assertFalse(snake_res["passed"])
         self.assertEqual(snake_res["score"], 0.0)
-        self.assertFalse(evaluate_single_task(by_id["reasoning-state-trace-13"], "<think>Wait maybe 46"))
+        self.assertFalse(evaluate_single_task(by_id["reasoning-state-trace-13"], "<think>Wait maybe 28"))
 
         # 2. SSE server emitting only reasoning_content triggers unclosed_thinking & stops VendingSim after 2 turns
         call_count = 0

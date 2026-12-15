@@ -1,0 +1,102 @@
+[
+  {
+    "slug": "qwen4-35b-a3b",
+    "name": "Qwen 4 35B-A3B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen4-35B-A3B",
+    "hf_gguf_repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "description": "MoE Qwen4 con tabla Engram (56.4B totales, 3B activos) en UD-Q4_K_M (32.77 GB, 2 shards). Requiere A100 40GB en Colab o --fit.",
+    "tags": [
+      "35b",
+      "moe",
+      "qwen4",
+      "engram",
+      "ud-q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 56.38,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 1048576,
+      "license": "Apache-2.0",
+      "family": "Qwen4",
+      "supports_thinking": true,
+      "release_date": "2026-12-03"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 16384,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": 16384,
+      "temperature": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+        "shard_files": [
+          "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+          "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf"
+        ],
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "nanbeige4.3-3b",
+    "name": "Nanbeige 4.3 3B",
+    "creator": "Nanbeige",
+    "hf_base_repo": "Nanbeige/Nanbeige4.3-3B",
+    "hf_gguf_repo": "Nanbeige/Nanbeige4.3-3B-GGUF",
+    "description": "Re-evaluación justa de Nanbeige 4.3 3B Q4_K_M frente a la suite difícil Vals v2.",
+    "tags": [
+      "3b",
+      "agentic",
+      "thinking",
+      "q4_k_m",
+      "vals-v2"
+    ],
+    "architecture": {
+      "params_b": 4.17,
+      "active_params_b": 4.17,
+      "is_moe": false,
+      "num_layers": 22,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 524288,
+      "license": "Apache-2.0",
+      "family": "Nanbeige4.3",
+      "supports_thinking": true,
+      "release_date": "2026-12-08"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 24576,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "flash_attn": "on",
+      "fit": "off",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": 16384,
+      "temperature": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Nanbeige4.3-3B-Q4_K_M.gguf",
+        "quantizer": "Nanbeige"
+      }
+    ]
+  }
+]
