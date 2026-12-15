@@ -70,12 +70,78 @@ def detect_colab_cuda_profile() -> dict[str, Any]:
     }
 
 
+def _try_download_prebuilt_cuda(llama_dir: Path) -> Path | None:
+    """Attempt fast 15-second download of official llama.cpp CUDA 12.8 Ubuntu binaries."""
+    import tarfile
+    import urllib.request
+
+    bin_dir = llama_dir / "prebuilt"
+    required = ["llama-bench", "llama-perplexity", "llama-server"]
+    if all((bin_dir / b).exists() for b in required):
+        return bin_dir
+
+    try:
+        with urllib.request.urlopen("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", timeout=15) as r:
+            releases = json.loads(r.read().decode("utf-8"))
+        tar_urls: list[str] = []
+        for rel in releases:
+            assets = rel.get("assets", [])
+            llama_asset = next(
+                (a["browser_download_url"] for a in assets if a["name"].startswith("llama-") and "ubuntu-cuda-12.8-x64.tar.gz" in a["name"]),
+                None,
+            )
+            cudart_asset = next(
+                (a["browser_download_url"] for a in assets if a["name"].startswith("cudart-llama-") and "ubuntu-cuda-12.8-x64.tar.gz" in a["name"]),
+                None,
+            )
+            if llama_asset:
+                if cudart_asset:
+                    tar_urls.append(cudart_asset)
+                tar_urls.append(llama_asset)
+                break
+        if not tar_urls:
+            return None
+
+        bin_dir.mkdir(parents=True, exist_ok=True)
+        for url in tar_urls:
+            tgz = bin_dir / url.rsplit("/", 1)[-1]
+            print(f"[AI-Portal Colab] Downloading prebuilt binary: {tgz.name} ...")
+            urllib.request.urlretrieve(url, tgz)
+            with tarfile.open(tgz, "r:gz") as tf:
+                for member in tf.getmembers():
+                    if member.isreg() or member.issym():
+                        base_name = Path(member.name).name
+                        if base_name:
+                            member.name = base_name
+                            tf.extract(member, bin_dir, filter="tar")
+            tgz.unlink(missing_ok=True)
+
+        if all((bin_dir / b).exists() for b in required):
+            env = {**os.environ, "LD_LIBRARY_PATH": f"{bin_dir}:{os.environ.get('LD_LIBRARY_PATH', '')}"}
+            probe = subprocess.run([str(bin_dir / "llama-bench"), "--list-devices"], capture_output=True, text=True, env=env, timeout=15)
+            out_txt = (probe.stdout or "") + (probe.stderr or "")
+            if probe.returncode == 0 and "CUDA" in out_txt.upper():
+                os.environ["LD_LIBRARY_PATH"] = env["LD_LIBRARY_PATH"]
+                os.environ["LLAMA_CPP_BUILD"] = "prebuilt-cuda-12.8"
+                print("[AI-Portal Colab] Prebuilt CUDA binaries verified and ready!")
+                return bin_dir
+    except Exception as exc:
+        print(f"[AI-Portal Colab] Prebuilt CUDA probe skipped ({exc}); falling back to source build...")
+
+    shutil.rmtree(bin_dir, ignore_errors=True)
+    return None
+
+
 def ensure_llama_cpp_cuda(llama_dir: Path, cuda_arch: str) -> Path:
-    """Clone and compile llama-bench, llama-perplexity, llama-server for detected GPU."""
+    """Provide CUDA llama-bench/perplexity/server (fast prebuilt download with cmake fallback)."""
     bin_dir = llama_dir / "build" / "bin"
     required = ["llama-bench", "llama-perplexity", "llama-server"]
     if all((bin_dir / b).exists() for b in required):
         return bin_dir
+
+    prebuilt_dir = _try_download_prebuilt_cuda(llama_dir)
+    if prebuilt_dir is not None:
+        return prebuilt_dir
 
     if not llama_dir.exists():
         subprocess.run(
@@ -93,6 +159,7 @@ def ensure_llama_cpp_cuda(llama_dir: Path, cuda_arch: str) -> Path:
             str(build_dir),
             "-DGGML_CUDA=ON",
             "-DLLAMA_CURL=OFF",
+            "-DLLAMA_BUILD_TESTS=OFF",
             f"-DCMAKE_CUDA_ARCHITECTURES={cuda_arch}",
             "-DCMAKE_BUILD_TYPE=Release",
         ],
@@ -170,7 +237,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run AI-Portal Vals & Quant Benchmarks on Colab (T4/L4/A100/H100) and push to Homelab HTTP server"
     )
-    parser.add_argument("--config", help="Optional JSON benchmark job spec")
+    parser.add_argument("--config", help="Optional JSON benchmark job spec (1 model)")
+    parser.add_argument("--queue", help="Optional JSON array or {models: [...]} queue file to run multiple models sequentially")
     parser.add_argument("--hf-repo", help="Hugging Face GGUF repository (e.g. unsloth/Qwen3.5-9B-GGUF)")
     parser.add_argument("--hf-base-repo", help="Optional upstream HF base model repo")
     parser.add_argument("--quants", nargs="+", help="GGUF filenames to benchmark (first acts as reference if is_reference unset)")
@@ -195,7 +263,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--llama-dir", type=Path, default=Path("/content/llama.cpp"), help="llama.cpp source/build root")
     parser.add_argument("--llama-bin-dir", type=Path, default=None, help="Existing llama.cpp binary folder")
     parser.add_argument("--setup-llama", action="store_true", help="Clone/build CUDA llama.cpp targeting detected GPU arch")
-    parser.add_argument("--ppl-chunks", type=int, default=16, help="WikiText-2 chunks")
+    parser.add_argument("--ppl-chunks", type=int, default=8, help="WikiText-2 chunks for PPL & KL-Div (0 = skip PPL/KL)")
     parser.add_argument("--out", type=Path, default=Path("output_benchmark.json"), help="Output JSON path")
     parser.add_argument("--presets-dir", type=Path, default=Path("output_presets"), help="Output .conf directory")
     parser.add_argument(
@@ -210,6 +278,96 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--no-push", action="store_true", help="Skip HTTP POST even when --server-url is set")
     return parser.parse_args()
+
+
+def _run_single_job(
+    job: dict[str, Any],
+    *,
+    args: argparse.Namespace,
+    bin_dir: Path,
+    eval_tasks: list[dict[str, Any]],
+    wikitext_path: Path,
+    cache_dir: Path,
+) -> Path:
+    arch = ModelArchitecture.from_dict(job["architecture"])
+    if not arch.release_date:
+        arch.release_date = args.release_date or fetch_hf_release_date(job.get("hf_base_repo", ""))
+
+    slug = slugify(job["slug"])
+    logits_file = cache_dir / f"{slug}_ref.logits"
+    quants_results: list[QuantBenchmark] = []
+    ref_ppl: float | None = None
+    quant_specs = sorted(job["quants"], key=lambda q: not bool(q.get("is_reference", False)))
+
+    try:
+        for q in quant_specs:
+            rt = RuntimeConfig.from_dict(q.get("runtime_config", job.get("default_runtime_config", {})))
+            print(f"\n==> [{job['name']}] Benchmarking {q['gguf_file']} ...")
+            res = measure_quant_cuda(
+                arch=arch,
+                hf_repo=q.get("hf_repo", job["hf_gguf_repo"]),
+                gguf_file=q["gguf_file"],
+                shard_files=q.get("shard_files", []),
+                is_reference=bool(q.get("is_reference", False)),
+                llama_bin_dir=bin_dir,
+                wikitext_path=wikitext_path,
+                eval_tasks=eval_tasks,
+                logits_file=logits_file,
+                runtime_cfg=rt,
+                ppl_chunks=args.ppl_chunks,
+                quantizer=args.quantizer or str(q.get("quantizer", "")),
+                stream_tokens=not args.no_stream,
+            )
+            if res.is_reference and res.ppl_wikitext2 is not None:
+                ref_ppl = res.ppl_wikitext2
+            elif ref_ppl is not None and res.ppl_wikitext2 is not None:
+                res.ppl_delta_vs_ref = round(res.ppl_wikitext2 - ref_ppl, 4)
+            res.intelligence_index = compute_intelligence_index(res)
+            res.overall_score = compute_overall_score(res)
+            quants_results.append(res)
+            print(
+                f"    [OK] {res.quant_name} ({res.quantizer}): tg128={res.tg128_tps:.1f} tok/s | TTFT={res.ttft_ms:.0f}ms | "
+                f"KL={res.kl_divergence} | Intel={res.intelligence_index} | General={res.overall_score} | "
+                f"Tokens In/Out={res.total_input_tokens}/{res.total_output_tokens} (${res.simulated_cost_usd_1_5:.5f})"
+            )
+    finally:
+        # Clean logits immediately after finishing all quants of this model so Colab disk never overflows
+        if logits_file.exists():
+            logits_file.unlink(missing_ok=True)
+
+    record = ModelBenchmarkRecord(
+        slug=slug,
+        name=job["name"],
+        creator=job.get("creator", "Community"),
+        hf_base_repo=job["hf_base_repo"],
+        hf_gguf_repo=job["hf_gguf_repo"],
+        measurement_source="colab_cuda_verified",
+        description=job.get("description", ""),
+        architecture=arch,
+        quants=quants_results,
+        tags=job.get("tags", []),
+        updated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+    )
+
+    out_path = (args.out.parent / f"{slug}.json") if args.queue else args.out
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(record.to_dict(), indent=2), encoding="utf-8")
+
+    if args.presets_dir:
+        args.presets_dir.mkdir(parents=True, exist_ok=True)
+        for q_res in record.quants:
+            adapted = build_adapted_runtime_config(record, q_res)
+            conf_text = render_aicli_conf(record, q_res, adapted)
+            (args.presets_dir / f"{q_res.file_stem}.conf").write_text(conf_text, encoding="utf-8")
+
+    print(f"\nSaved record -> {out_path}")
+
+    if not args.no_push and args.server_url:
+        print(f"Pushing {slug} to {args.server_url.rstrip('/')}/api/benchmarks/submit ...")
+        resp = submit_benchmark_record(record.to_dict(), args.server_url, args.api_key)
+        print(f"Server response: {json.dumps(resp, ensure_ascii=False)}")
+
+    return out_path
 
 
 def main() -> int:
@@ -229,88 +387,35 @@ def main() -> int:
         else:
             bin_dir = args.llama_dir / "build" / "bin"
 
-    job = build_job_spec_from_args(args, gpu_profile)
-    arch = ModelArchitecture.from_dict(job["architecture"])
-    if not arch.release_date:
-        arch.release_date = args.release_date or fetch_hf_release_date(job.get("hf_base_repo", ""))
     hw = detect_colab_hardware_profile()
     print(
         f"[AI-Portal Colab] Instance: {hw.environment} | Bandwidth: {hw.memory_bandwidth_gbps} GB/s | "
-        f"RAM: {hw.system_ram_gb} GB | Release: {arch.release_date or 'N/A'}"
+        f"RAM: {hw.system_ram_gb} GB"
     )
     tasks_path = Path(__file__).resolve().parent / "eval_tasks.json"
     eval_tasks = json.loads(tasks_path.read_text(encoding="utf-8"))
 
     cache_dir = Path("/tmp/ai_portal_cache")
-    wikitext_path = ensure_wikitext_corpus(cache_dir)
-    logits_file = cache_dir / f"{slugify(job['slug'])}_ref.logits"
+    wikitext_path = ensure_wikitext_corpus(cache_dir) if args.ppl_chunks > 0 else (cache_dir / "wikitext-unused.txt")
 
-    quants_results: list[QuantBenchmark] = []
-    ref_ppl: float | None = None
-    quant_specs = sorted(job["quants"], key=lambda q: not bool(q.get("is_reference", False)))
+    if args.queue:
+        raw_q = json.loads(Path(args.queue).read_text(encoding="utf-8"))
+        jobs = raw_q if isinstance(raw_q, list) else raw_q.get("models", [])
+        if not jobs:
+            raise SystemExit(f"Queue file {args.queue} contains no jobs")
+        print(f"[AI-Portal Colab] Multi-model queue loaded: {len(jobs)} models")
+        failures = 0
+        for idx, job in enumerate(jobs, 1):
+            print(f"\n==================== QUEUE [{idx}/{len(jobs)}]: {job.get('name', job.get('slug'))} ====================")
+            try:
+                _run_single_job(job, args=args, bin_dir=bin_dir, eval_tasks=eval_tasks, wikitext_path=wikitext_path, cache_dir=cache_dir)
+            except Exception as exc:
+                failures += 1
+                print(f"[ERROR] Queue job {job.get('name')} failed: {exc}")
+        return 1 if failures == len(jobs) else 0
 
-    for q in quant_specs:
-        rt = RuntimeConfig.from_dict(q.get("runtime_config", job.get("default_runtime_config", {})))
-        print(f"\n==> Benchmarking {q['gguf_file']} ...")
-        res = measure_quant_cuda(
-            arch=arch,
-            hf_repo=q.get("hf_repo", job["hf_gguf_repo"]),
-            gguf_file=q["gguf_file"],
-            shard_files=q.get("shard_files", []),
-            is_reference=bool(q.get("is_reference", False)),
-            llama_bin_dir=bin_dir,
-            wikitext_path=wikitext_path,
-            eval_tasks=eval_tasks,
-            logits_file=logits_file,
-            runtime_cfg=rt,
-            ppl_chunks=args.ppl_chunks,
-            quantizer=args.quantizer or str(q.get("quantizer", "")),
-            stream_tokens=not args.no_stream,
-        )
-        if res.is_reference and res.ppl_wikitext2 is not None:
-            ref_ppl = res.ppl_wikitext2
-        elif ref_ppl is not None and res.ppl_wikitext2 is not None:
-            res.ppl_delta_vs_ref = round(res.ppl_wikitext2 - ref_ppl, 4)
-        res.intelligence_index = compute_intelligence_index(res)
-        res.overall_score = compute_overall_score(res)
-        quants_results.append(res)
-        print(
-            f"    [OK] {res.quant_name} ({res.quantizer}): tg128={res.tg128_tps:.1f} tok/s | TTFT={res.ttft_ms:.0f}ms | "
-            f"KL={res.kl_divergence} | Intel={res.intelligence_index} | General={res.overall_score} | "
-            f"Tokens In/Out={res.total_input_tokens}/{res.total_output_tokens} (${res.simulated_cost_usd_1_5:.5f})"
-        )
-
-    record = ModelBenchmarkRecord(
-        slug=slugify(job["slug"]),
-        name=job["name"],
-        creator=job.get("creator", "Community"),
-        hf_base_repo=job["hf_base_repo"],
-        hf_gguf_repo=job["hf_gguf_repo"],
-        measurement_source="colab_cuda_verified",
-        description=job.get("description", ""),
-        architecture=arch,
-        quants=quants_results,
-        tags=job.get("tags", []),
-        updated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
-    )
-
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(record.to_dict(), indent=2), encoding="utf-8")
-
-    if args.presets_dir:
-        args.presets_dir.mkdir(parents=True, exist_ok=True)
-        for q_res in record.quants:
-            adapted = build_adapted_runtime_config(record, q_res)
-            conf_text = render_aicli_conf(record, q_res, adapted)
-            (args.presets_dir / f"{q_res.file_stem}.conf").write_text(conf_text, encoding="utf-8")
-
-    print(f"\nSaved record -> {args.out}")
-
-    if not args.no_push and args.server_url:
-        print(f"Pushing results to {args.server_url.rstrip('/')}/api/benchmarks/submit ...")
-        resp = submit_benchmark_record(record.to_dict(), args.server_url, args.api_key)
-        print(f"Server response: {json.dumps(resp, ensure_ascii=False)}")
-
+    job = build_job_spec_from_args(args, gpu_profile)
+    _run_single_job(job, args=args, bin_dir=bin_dir, eval_tasks=eval_tasks, wikitext_path=wikitext_path, cache_dir=cache_dir)
     return 0
 
 

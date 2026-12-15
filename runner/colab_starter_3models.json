@@ -1,0 +1,120 @@
+[
+  {
+    "slug": "nanbeige4.3-3b",
+    "name": "Nanbeige 4.3 3B",
+    "creator": "Nanbeige",
+    "hf_base_repo": "Nanbeige/Nanbeige4.3-3B",
+    "hf_gguf_repo": "Nanbeige/Nanbeige4.3-3B-GGUF",
+    "description": "Modelo compacto 3B agéntico de alto razonamiento medido en CUDA.",
+    "tags": ["3b", "agentic", "thinking", "colab-starter"],
+    "architecture": {
+      "params_b": 3.1,
+      "active_params_b": 3.1,
+      "is_moe": false,
+      "num_layers": 36,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "Apache-2.0",
+      "family": "Nanbeige4.3",
+      "supports_thinking": true
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 8192,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "flash_attn": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": 4096,
+      "temperature": 0.6
+    },
+    "quants": [
+      {"gguf_file": "Nanbeige4.3-3B-Q8_0.gguf", "quantizer": "Nanbeige", "is_reference": true},
+      {"gguf_file": "Nanbeige4.3-3B-Q4_K_M.gguf", "quantizer": "Nanbeige"}
+    ]
+  },
+  {
+    "slug": "qwen3.5-4b",
+    "name": "Qwen 3.5 4B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen3.5-4B",
+    "hf_gguf_repo": "unsloth/Qwen3.5-4B-GGUF",
+    "description": "Modelo 4B de nueva generación optimizado por Unsloth Dynamic 2.0 (UD-Q4_K_XL vs Q4_K_M).",
+    "tags": ["4b", "coding", "unsloth", "colab-starter"],
+    "architecture": {
+      "params_b": 4.0,
+      "active_params_b": 4.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "Apache-2.0",
+      "family": "Qwen",
+      "supports_thinking": true,
+      "release_date": "2026-02-27"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 8192,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "flash_attn": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": 4096,
+      "temperature": 0.6
+    },
+    "quants": [
+      {"gguf_file": "Qwen3.5-4B-Q8_0.gguf", "quantizer": "unsloth", "is_reference": true},
+      {"gguf_file": "Qwen3.5-4B-UD-Q4_K_XL.gguf", "quantizer": "unsloth"},
+      {"gguf_file": "Qwen3.5-4B-Q4_K_M.gguf", "quantizer": "unsloth"}
+    ]
+  },
+  {
+    "slug": "qwen3.5-9b",
+    "name": "Qwen 3.5 9B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen3.5-9B",
+    "hf_gguf_repo": "unsloth/Qwen3.5-9B-GGUF",
+    "description": "Sweet-spot 9B para GPUs de 8GB–16GB VRAM y local <=32GB RAM+VRAM.",
+    "tags": ["9b", "reasoning", "coding", "unsloth", "colab-starter"],
+    "architecture": {
+      "params_b": 9.0,
+      "active_params_b": 9.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "Apache-2.0",
+      "family": "Qwen",
+      "supports_thinking": true,
+      "release_date": "2026-02-27"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 8192,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "flash_attn": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": 4096,
+      "temperature": 0.6
+    },
+    "quants": [
+      {"gguf_file": "Qwen3.5-9B-Q8_0.gguf", "quantizer": "unsloth", "is_reference": true},
+      {"gguf_file": "Qwen3.5-9B-UD-Q4_K_XL.gguf", "quantizer": "unsloth"},
+      {"gguf_file": "Qwen3.5-9B-Q4_K_M.gguf", "quantizer": "unsloth"}
+    ]
+  }
+]

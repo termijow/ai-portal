@@ -25,6 +25,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import zipfile
 from typing import Any
 
 from .presets_export import build_adapted_runtime_config, render_aicli_conf
@@ -46,8 +47,11 @@ from .schema import (
 from .vending_sim import run_vending_simulation, stream_chat_completion
 
 
-WIKITEXT_URL = (
-    "https://huggingface.co/datasets/ggml-org/ci/resolve/main/wikitext-2-raw-v1-test.txt"
+WIKITEXT_ZIP_URL = (
+    "https://huggingface.co/datasets/ggml-org/ci/resolve/main/wikitext-2-raw-v1.zip"
+)
+WIKITEXT_RAW_FALLBACK_URL = (
+    "https://raw.githubusercontent.com/pytorch/examples/main/word_language_model/data/wikitext-2/test.txt"
 )
 
 KNOWN_BPW: dict[str, float] = {
@@ -125,12 +129,28 @@ def query_nvidia_vram_used_mib() -> float:
 
 
 def ensure_wikitext_corpus(cache_dir: Path) -> Path:
-    """Download WikiText-2 test split once if missing."""
+    """Download WikiText-2 test split once (from zip or raw mirror) if missing."""
     cache_dir.mkdir(parents=True, exist_ok=True)
     target = cache_dir / "wikitext-2-raw-test.txt"
     if target.exists() and target.stat().st_size > 100_000:
         return target
-    urllib.request.urlretrieve(WIKITEXT_URL, target)
+
+    zip_path = cache_dir / "wikitext-2-raw-v1.zip"
+    try:
+        urllib.request.urlretrieve(WIKITEXT_ZIP_URL, zip_path)
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            candidates = [n for n in zf.namelist() if n.endswith("wiki.test.raw") or "test" in n.lower()]
+            if candidates:
+                data = zf.read(candidates[0])
+                target.write_bytes(data)
+                if zip_path.exists():
+                    zip_path.unlink()
+                return target
+    except Exception:
+        if zip_path.exists():
+            zip_path.unlink(missing_ok=True)
+
+    urllib.request.urlretrieve(WIKITEXT_RAW_FALLBACK_URL, target)
     return target
 
 
@@ -709,26 +729,28 @@ def measure_quant_cuda(
         speed = parse_llama_bench_json(bench_out)
 
         # 2. Perplexity & KL-Divergence (reference generates logits file; quants compare against it)
-        ppl_cmd = [
-            ppl_bin,
-            "-m",
-            str(model_path),
-            "-f",
-            str(wikitext_path),
-            "-ngl",
-            str(runtime_cfg.ngl),
-            "-c",
-            "512",
-            "--chunks",
-            str(ppl_chunks),
-        ]
-        if is_reference:
-            ppl_cmd.extend(["--kl-divergence-base", str(logits_file), "--save-all-logits", str(logits_file)])
-        elif logits_file.exists():
-            ppl_cmd.extend(["--kl-divergence", "--kl-divergence-base", str(logits_file)])
+        ppl_metrics: dict[str, float | None] = {"ppl": None, "kl_divergence": None}
+        if ppl_chunks > 0:
+            ppl_cmd = [
+                ppl_bin,
+                "-m",
+                str(model_path),
+                "-f",
+                str(wikitext_path),
+                "-ngl",
+                str(runtime_cfg.ngl),
+                "-c",
+                "512",
+                "--chunks",
+                str(ppl_chunks),
+            ]
+            if is_reference:
+                ppl_cmd.extend(["--kl-divergence-base", str(logits_file)])
+            elif logits_file.exists():
+                ppl_cmd.extend(["--kl-divergence", "--kl-divergence-base", str(logits_file)])
 
-        ppl_proc = subprocess.run(ppl_cmd, capture_output=True, text=True, timeout=1800)
-        ppl_metrics = parse_perplexity_output(ppl_proc.stdout + "\n" + ppl_proc.stderr)
+            ppl_proc = subprocess.run(ppl_cmd, capture_output=True, text=True, timeout=1800)
+            ppl_metrics = parse_perplexity_output(ppl_proc.stdout + "\n" + ppl_proc.stderr)
 
         # 3. Real VRAM measurement & deterministic multi-domain Vals eval suite via llama-server
         eval_metrics: dict[str, Any] = {
@@ -767,12 +789,17 @@ def measure_quant_cuda(
                 "--jinja",
             ],
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
         )
         try:
-            deadline = time.time() + 120
+            deadline = time.time() + 180
             ready = False
             while time.time() < deadline:
+                if server_proc.poll() is not None:
+                    err_tail = (server_proc.stderr.read() if server_proc.stderr else "")[-400:]
+                    print(f"[WARN] llama-server exited early ({server_proc.returncode}): {err_tail}")
+                    break
                 try:
                     with urllib.request.urlopen("http://127.0.0.1:8989/health", timeout=2) as resp:
                         if resp.status == 200:
@@ -920,7 +947,7 @@ def main() -> int:
     eval_tasks = json.loads(tasks_path.read_text(encoding="utf-8"))
 
     cache_dir = Path(tempfile.gettempdir()) / "ai_portal_cache"
-    wikitext_path = ensure_wikitext_corpus(cache_dir)
+    wikitext_path = ensure_wikitext_corpus(cache_dir) if args.ppl_chunks > 0 else (cache_dir / "wikitext-unused.txt")
     logits_file = cache_dir / f"{slugify(job['slug'])}_ref.logits"
 
     quants_results: list[QuantBenchmark] = []
