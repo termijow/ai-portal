@@ -72,13 +72,19 @@ def detect_colab_cuda_profile() -> dict[str, Any]:
 
 def _try_download_prebuilt_cuda(llama_dir: Path) -> Path | None:
     """Attempt fast 15-second download of official llama.cpp CUDA 12.8 Ubuntu binaries."""
-    import tarfile
     import urllib.request
 
-    bin_dir = llama_dir / "prebuilt"
+    prebuilt_root = llama_dir.parent / f"{llama_dir.name}_prebuilt"
     required = ["llama-bench", "llama-perplexity", "llama-server"]
-    if all((bin_dir / b).exists() for b in required):
-        return bin_dir
+
+    existing_bench = next(prebuilt_root.rglob("llama-bench"), None) if prebuilt_root.exists() else None
+    if existing_bench is not None:
+        cand_dir = existing_bench.parent
+        if all((cand_dir / b).exists() for b in required):
+            lib_dirs = {str(p.parent) for p in prebuilt_root.rglob("*.so*")} | {str(cand_dir)}
+            ld_val = ":".join([*sorted(lib_dirs), os.environ.get("LD_LIBRARY_PATH", "")])
+            os.environ["LD_LIBRARY_PATH"] = ld_val
+            return cand_dir
 
     try:
         with urllib.request.urlopen("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", timeout=15) as r:
@@ -102,33 +108,32 @@ def _try_download_prebuilt_cuda(llama_dir: Path) -> Path | None:
         if not tar_urls:
             return None
 
-        bin_dir.mkdir(parents=True, exist_ok=True)
+        prebuilt_root.mkdir(parents=True, exist_ok=True)
         for url in tar_urls:
-            tgz = bin_dir / url.rsplit("/", 1)[-1]
+            tgz = prebuilt_root / url.rsplit("/", 1)[-1]
             print(f"[AI-Portal Colab] Downloading prebuilt binary: {tgz.name} ...")
             urllib.request.urlretrieve(url, tgz)
-            with tarfile.open(tgz, "r:gz") as tf:
-                for member in tf.getmembers():
-                    if member.isreg() or member.issym():
-                        base_name = Path(member.name).name
-                        if base_name:
-                            member.name = base_name
-                            tf.extract(member, bin_dir, filter="tar")
+            subprocess.run(["tar", "-xzf", str(tgz), "-C", str(prebuilt_root)], check=True)
             tgz.unlink(missing_ok=True)
 
-        if all((bin_dir / b).exists() for b in required):
-            env = {**os.environ, "LD_LIBRARY_PATH": f"{bin_dir}:{os.environ.get('LD_LIBRARY_PATH', '')}"}
-            probe = subprocess.run([str(bin_dir / "llama-bench"), "--list-devices"], capture_output=True, text=True, env=env, timeout=15)
-            out_txt = (probe.stdout or "") + (probe.stderr or "")
-            if probe.returncode == 0 and "CUDA" in out_txt.upper():
-                os.environ["LD_LIBRARY_PATH"] = env["LD_LIBRARY_PATH"]
-                os.environ["LLAMA_CPP_BUILD"] = "prebuilt-cuda-12.8"
-                print("[AI-Portal Colab] Prebuilt CUDA binaries verified and ready!")
-                return bin_dir
+        bench_hit = next(prebuilt_root.rglob("llama-bench"), None)
+        if bench_hit is not None:
+            cand_dir = bench_hit.parent
+            if all((cand_dir / b).exists() for b in required):
+                lib_dirs = {str(p.parent) for p in prebuilt_root.rglob("*.so*")} | {str(cand_dir)}
+                env = {**os.environ, "LD_LIBRARY_PATH": ":".join([*sorted(lib_dirs), os.environ.get("LD_LIBRARY_PATH", "")])}
+                probe = subprocess.run([str(cand_dir / "llama-bench"), "--list-devices"], capture_output=True, text=True, env=env, timeout=15)
+                out_txt = (probe.stdout or "") + (probe.stderr or "")
+                if probe.returncode == 0 and "CUDA" in out_txt.upper():
+                    os.environ["LD_LIBRARY_PATH"] = env["LD_LIBRARY_PATH"]
+                    os.environ["LLAMA_CPP_BUILD"] = "prebuilt-cuda-12.8"
+                    print("[AI-Portal Colab] Prebuilt CUDA binaries verified and ready!")
+                    return cand_dir
+                print(f"[AI-Portal Colab] Prebuilt binary probe failed (rc={probe.returncode}): {out_txt[-260:]}")
     except Exception as exc:
         print(f"[AI-Portal Colab] Prebuilt CUDA probe skipped ({exc}); falling back to source build...")
 
-    shutil.rmtree(bin_dir, ignore_errors=True)
+    shutil.rmtree(prebuilt_root, ignore_errors=True)
     return None
 
 
@@ -143,7 +148,9 @@ def ensure_llama_cpp_cuda(llama_dir: Path, cuda_arch: str) -> Path:
     if prebuilt_dir is not None:
         return prebuilt_dir
 
-    if not llama_dir.exists():
+    if not (llama_dir / "CMakeLists.txt").exists():
+        if llama_dir.exists():
+            shutil.rmtree(llama_dir, ignore_errors=True)
         subprocess.run(
             ["git", "clone", "--depth", "1", "https://github.com/ggml-org/llama.cpp", str(llama_dir)],
             check=True,
@@ -377,6 +384,14 @@ def main() -> int:
         f"[AI-Portal Colab] GPU detected: {gpu_profile['name']} "
         f"({gpu_profile['vram_total_mib']:.0f} MiB VRAM, CUDA arch sm_{gpu_profile['cuda_arch']})"
     )
+    if float(gpu_profile.get("vram_total_mib", 0.0)) <= 0.0:
+        print(
+            "\n❌ No se detectó GPU NVIDIA en esta sesión de Colab (Unknown GPU / 0 MiB VRAM).\n"
+            "   Actívala primero en Colab:\n"
+            "   Entorno de ejecución -> Cambiar tipo de entorno de ejecución -> GPU (T4 / L4 / A100 / H100)\n"
+            "   Guarda, vuelve a ejecutar `!nvidia-smi` para confirmar la GPU y lanza la celda otra vez."
+        )
+        return 1
 
     bin_dir = args.llama_bin_dir
     if bin_dir is None:
