@@ -187,7 +187,7 @@ export function ParetoChart({ quants, selectedQuant, onSelectQuant }: ParetoChar
           <div className="rounded-lg bg-white/[0.03] px-3 py-2">
             <span className="text-[10px] uppercase text-zinc-400">KL-Divergence</span>
             <p className="mt-0.5 font-bold text-white">
-              {activeQuant.kl_divergence !== null ? activeQuant.kl_divergence.toFixed(3) : '0.000'}
+              {activeQuant.kl_divergence !== null ? activeQuant.kl_divergence.toFixed(3) : 'N/A'}
             </p>
           </div>
           <div className="rounded-lg bg-white/[0.03] px-3 py-2">

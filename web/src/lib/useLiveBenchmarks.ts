@@ -4,9 +4,13 @@ import type { GeneratedDataset, ModelRecord } from './types';
 export function useLiveModels(initialModels: ModelRecord[]): {
   models: ModelRecord[];
   isLive: boolean;
+  generatedAt: string | null;
+  summary: GeneratedDataset['summary'] | null;
 } {
   const [models, setModels] = useState<ModelRecord[]>(initialModels);
   const [isLive, setIsLive] = useState(false);
+  const [generatedAt, setGeneratedAt] = useState<string | null>(null);
+  const [summary, setSummary] = useState<GeneratedDataset['summary'] | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -15,6 +19,8 @@ export function useLiveModels(initialModels: ModelRecord[]): {
       .then((data: GeneratedDataset | null) => {
         if (!active || !data || !Array.isArray(data.models)) return;
         setModels(data.models);
+        setGeneratedAt(data.generated_at || null);
+        setSummary(data.summary || null);
         setIsLive(true);
       })
       .catch(() => {
@@ -25,5 +31,5 @@ export function useLiveModels(initialModels: ModelRecord[]): {
     };
   }, []);
 
-  return { models, isLive };
+  return { models, isLive, generatedAt, summary };
 }

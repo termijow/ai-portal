@@ -121,7 +121,9 @@ export function HeroTelemetryConsole({ models: initialModels }: HeroTelemetryCon
           <div className="mt-1 truncate font-mono-tech text-lg font-extrabold text-white xl:text-xl">
             {sweetQuant.quant_name}
           </div>
-          <div className="mt-0.5 text-[11px] text-red-300">{sweetQuant.bpw.toFixed(2)} bpw · {sweetQuant.file_size_gb} GB</div>
+          <div className="mt-0.5 text-[11px] text-red-300">
+            {sweetQuant.bpw.toFixed(2)} bpw · {sweetQuant.file_size_gb} GB{sweetQuant.quantizer ? ` · ${sweetQuant.quantizer}` : ''}
+          </div>
         </div>
 
         <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-4">
@@ -132,7 +134,7 @@ export function HeroTelemetryConsole({ models: initialModels }: HeroTelemetryCon
             {sweetQuant.quality_score}%
           </div>
           <div className="mt-0.5 text-[11px] text-zinc-400">
-            KL-Div {sweetQuant.kl_divergence !== null ? sweetQuant.kl_divergence.toFixed(3) : '0.000'}
+            KL-Div {sweetQuant.kl_divergence !== null ? sweetQuant.kl_divergence.toFixed(3) : 'N/A'}
           </div>
         </div>
 

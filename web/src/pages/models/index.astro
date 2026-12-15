@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { AdSlot } from '../../components/AdSlot';
+import { DynamicModelPage } from '../../components/DynamicModelPage';
+import rawDataset from '../../data/generated.json';
+import type { GeneratedDataset } from '../../lib/types';
+
+const dataset = rawDataset as unknown as GeneratedDataset;
+---
+
+<BaseLayout
+  title="Análisis Cuantización GGUF — Telemetría y Presets Plug & Play"
+  description="Curva Pareto calidad/VRAM, KL-Divergence, velocidad CUDA tok/s y configuración plug-and-play para ai-cli y llama.cpp."
+  canonicalPath="/models/"
+>
+  <DynamicModelPage client:load initialModels={dataset.models} />
+  <div class="border-b border-white/10 bg-[#0B0B0E]">
+    <div class="mx-auto max-w-[1380px] px-4 pb-10 sm:px-8">
+      <AdSlot slotKey="modelMidBanner" format="banner" />
+    </div>
+  </div>
+</BaseLayout>

@@ -86,33 +86,13 @@ const vramTiers = dataset.summary.vram_tiers_gb;
   {/* Band 2: Alternate Console Band — Leaderboard */}
   <section class="border-b border-white/10 bg-[#0B0B0E]">
     <div class="mx-auto max-w-[1380px] px-4 py-12 sm:px-8">
-      {dataset.summary.total_models === 0 ? (
-        <div class="mb-6 rounded-xl border border-red-500/40 bg-red-950/20 px-4 py-3 font-mono-tech text-xs text-red-200">
-          <strong>[CATÁLOGO LIMPIO — LISTO PARA PRIMER BENCHMARK]</strong> Todos los placeholders fueron eliminados. Ejecuta <code class="text-white">runner/quant_benchmark.ipynb</code> en Google Colab o <code class="text-emerald-300">ai arena --suite vals --push-portal</code> para publicar tu primera medición real.
-        </div>
-      ) : dataset.summary.verified_models === 0 && (
-        <div class="mb-6 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-3 font-mono-tech text-xs text-amber-300">
-          <strong>[TELEMETRÍA DEMO CALIBRADA]</strong> El catálogo actual usa registros <code class="text-white">seed_demo_calibrated</code>. Ejecuta <code class="text-white">runner/quant_benchmark.ipynb</code> en Google Colab Pro para añadir mediciones CUDA reales (<code class="text-emerald-300">colab_cuda_verified</code>).
-        </div>
-      )}
-
       <AdSlot slotKey="topLeaderboard" format="banner" />
 
-      <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
-            BENCHMARK INDEX // {dataset.summary.total_models} MODELOS · {dataset.summary.total_quants} QUANTS
-          </span>
-          <h2 class="mt-2 font-syne text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-            Leaderboard GGUF
-          </h2>
-        </div>
-        <span class="font-mono-tech text-xs text-zinc-500">
-          BUILD_TS: {dataset.generated_at}
-        </span>
-      </div>
-
-      <LeaderboardExplorer client:load models={dataset.models} />
+      <LeaderboardExplorer
+        client:load
+        models={dataset.models}
+        initialGeneratedAt={dataset.generated_at}
+      />
     </div>
   </section>
 

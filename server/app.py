@@ -315,6 +315,17 @@ def make_handler(state: PortalState) -> type[BaseHTTPRequestHandler]:
                     self._send_file(resolved, cache_control=cache)
                     return
 
+            if path.startswith("/models/"):
+                rel_model = path[len("/models/"):].strip("/")
+                slug = rel_model.split("/")[0] if rel_model else ""
+                if slug and "." not in slug:
+                    ds = state.dataset
+                    known_slug = any(m.get("slug") == slug for m in ds.get("models", []))
+                    models_shell = (dist_root / "models" / "index.html").resolve()
+                    if known_slug and models_shell.is_relative_to(dist_root) and models_shell.is_file():
+                        self._send_file(models_shell, cache_control="no-cache")
+                        return
+
             not_found = dist_root / "404.html"
             if not_found.is_file():
                 data = not_found.read_bytes()

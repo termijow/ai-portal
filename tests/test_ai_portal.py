@@ -340,6 +340,10 @@ class KVStore:
             dist_dir = tmp_dir / "dist"
             dist_dir.mkdir(parents=True, exist_ok=True)
             (dist_dir / "index.html").write_text("<html><body>OK</body></html>", encoding="utf-8")
+            (dist_dir / "models").mkdir(parents=True, exist_ok=True)
+            (dist_dir / "models" / "index.html").write_text(
+                "<html><body>DYNAMIC_MODEL_SHELL</body></html>", encoding="utf-8"
+            )
 
             httpd, _state = create_server(
                 host="127.0.0.1",
@@ -414,6 +418,18 @@ class KVStore:
                 self.assertIsNotNone(fetched)
                 self.assertEqual(fetched["slug"], "colab-test-model-7b")
                 self.assertIsNone(check_existing_benchmark_on_portal(base_url, "missing-model-xyz"))
+
+                # Dynamically submitted model route /models/<slug>/ serves the live shell (200 OK)
+                with urllib.request.urlopen(f"{base_url}/models/colab-test-model-7b/?quant=Q8_0", timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(resp.headers.get("Cache-Control"), "no-cache")
+                    self.assertIn("DYNAMIC_MODEL_SHELL", resp.read().decode("utf-8"))
+
+                # Unknown model slug still returns 404
+                with self.assertRaises(urllib.error.HTTPError) as ctx_404:
+                    urllib.request.urlopen(f"{base_url}/models/missing-model-xyz/", timeout=5)
+                self.assertEqual(ctx_404.exception.code, 404)
+                ctx_404.exception.close()
             finally:
                 httpd.shutdown()
                 httpd.server_close()

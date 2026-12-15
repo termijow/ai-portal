@@ -7,12 +7,22 @@ import { PlugAndPlayConfigurator } from './PlugAndPlayConfigurator';
 
 interface ModelDeepDiveProps {
   model: ModelRecord;
+  initialQuant?: string;
 }
 
-export function ModelDeepDive({ model }: ModelDeepDiveProps) {
-  const [selectedQuant, setSelectedQuant] = useState<string>(
-    model.sweet_spot_quant || model.quants[0].quant_name
-  );
+export function ModelDeepDive({ model, initialQuant }: ModelDeepDiveProps) {
+  const [selectedQuant, setSelectedQuant] = useState<string>(() => {
+    if (initialQuant && model.quants.some((q) => q.quant_name === initialQuant)) {
+      return initialQuant;
+    }
+    if (typeof window !== 'undefined') {
+      const qParam = new URLSearchParams(window.location.search).get('quant');
+      if (qParam && model.quants.some((q) => q.quant_name === qParam)) {
+        return qParam;
+      }
+    }
+    return model.sweet_spot_quant || model.quants[0]?.quant_name || '';
+  });
 
   const hasHighVramOnly = model.quants.every((q) => q.vram_total_8k_mib / 1024 > 8.5);
   const topSpotlightQuants = model.quants.slice(0, 4);
@@ -39,7 +49,7 @@ export function ModelDeepDive({ model }: ModelDeepDiveProps) {
             const isSelected = q.quant_name === selectedQuant;
             return (
               <button
-                key={q.quant_name}
+                key={`${q.quant_name}-${q.quantizer || 'std'}`}
                 type="button"
                 onClick={() => setSelectedQuant(q.quant_name)}
                 style={{ clipPath: CHAMFER_CARD }}
@@ -52,11 +62,18 @@ export function ModelDeepDive({ model }: ModelDeepDiveProps) {
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-syne text-lg font-extrabold text-white">{q.quant_name}</span>
-                    {q.is_pareto && (
-                      <span className="border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono-tech text-[10px] font-bold text-emerald-300">
-                        PARETO
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {q.quantizer && (
+                        <span className="border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono-tech text-[10px] text-zinc-300">
+                          {q.quantizer}
+                        </span>
+                      )}
+                      {q.is_pareto && (
+                        <span className="border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono-tech text-[10px] font-bold text-emerald-300">
+                          PARETO
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="mt-2 flex items-baseline justify-between gap-2">
                     <div className="font-mono-tech text-2xl font-extrabold text-white">
@@ -71,7 +88,7 @@ export function ModelDeepDive({ model }: ModelDeepDiveProps) {
                   <div className="mt-3 space-y-1 font-mono-tech text-xs text-zinc-400">
                     <div>✓ {(q.vram_total_8k_mib / 1024).toFixed(2)} GB VRAM 8K</div>
                     <div>✓ {q.tg128_tps} tok/s gen</div>
-                    <div>✓ KL-Div {q.kl_divergence !== null ? q.kl_divergence.toFixed(3) : '0.000'}</div>
+                    <div>✓ KL-Div {q.kl_divergence !== null ? q.kl_divergence.toFixed(3) : 'N/A'}</div>
                     {typeof q.intelligence_index === 'number' && (
                       <div>✓ Vals Index {q.intelligence_index.toFixed(1)}/100</div>
                     )}
@@ -130,15 +147,20 @@ export function ModelDeepDive({ model }: ModelDeepDiveProps) {
                 const isSelected = q.quant_name === selectedQuant;
                 return (
                   <tr
-                    key={q.quant_name}
+                    key={`${q.quant_name}-${q.quantizer || 'std'}`}
                     onClick={() => setSelectedQuant(q.quant_name)}
                     className={`cursor-pointer transition ${
                       isSelected ? 'bg-red-950/35' : 'hover:bg-white/[0.03]'
                     }`}
                   >
                     <td className="py-3.5 pr-3 font-mono-tech font-bold text-white">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className={isSelected ? 'text-red-300' : 'text-white'}>{q.quant_name}</span>
+                        {q.quantizer && (
+                          <span className="border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] font-normal text-zinc-300">
+                            {q.quantizer}
+                          </span>
+                        )}
                         {q.is_reference && (
                           <span className="border border-white/20 bg-white/10 px-1.5 py-0.5 text-[10px] text-white">
                             REF
@@ -158,12 +180,12 @@ export function ModelDeepDive({ model }: ModelDeepDiveProps) {
                       {q.quality_score}%
                     </td>
                     <td className="px-2.5 py-3.5 font-mono-tech text-zinc-200">
-                      {q.kl_divergence !== null ? q.kl_divergence.toFixed(3) : '0.000'}
+                      {q.kl_divergence !== null ? q.kl_divergence.toFixed(3) : 'N/A'}
                     </td>
                     <td className="px-2.5 py-3.5 font-mono-tech text-zinc-300">
                       {q.ppl_wikitext2 !== null ? q.ppl_wikitext2.toFixed(2) : '—'}{' '}
                       <span className="text-[11px] text-zinc-500">
-                        ({q.ppl_delta_vs_ref !== null ? `+${q.ppl_delta_vs_ref.toFixed(2)}` : '0.00'})
+                        ({q.ppl_delta_vs_ref !== null ? `${q.ppl_delta_vs_ref >= 0 ? '+' : ''}${q.ppl_delta_vs_ref.toFixed(2)}` : 'N/A'})
                       </span>
                     </td>
                     <td className="px-2.5 py-3.5 font-mono-tech text-white">
