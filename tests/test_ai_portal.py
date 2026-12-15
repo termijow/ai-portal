@@ -133,6 +133,14 @@ class TestAiPortal(unittest.TestCase):
         self.assertAlmostEqual(ppl_res["ppl"], 6.5123)
         self.assertAlmostEqual(ppl_res["kl_divergence"], 0.0294)
 
+        modern_kld = parse_perplexity_output(
+            "1       4.1138      0.02821 ± 0.01121       0.02080 ± 0.00302\n"
+            "Mean PPL(Q) : 6.8176 ± 0.012\n"
+            "Mean KL Divergence: 0.0198 ± 0.0008\n"
+        )
+        self.assertAlmostEqual(modern_kld["ppl"], 6.8176)
+        self.assertAlmostEqual(modern_kld["kl_divergence"], 0.0198)
+
         self.assertEqual(infer_quant_name("Qwen3.5-9B-UD-Q4_K_XL-00001-of-00002.gguf"), "UD-Q4_K_XL")
         self.assertEqual(infer_bpw("Q4_K_M", 0, 9.0), 4.85)
 

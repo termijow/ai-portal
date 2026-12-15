@@ -177,13 +177,31 @@ def parse_perplexity_output(text: str) -> dict[str, float | None]:
     ppl = None
     kl = None
     m_ppl = re.search(r"Final estimate:\s*PPL\s*=\s*([0-9]+(?:\.[0-9]+)?)", text)
+    if not m_ppl:
+        m_ppl = re.search(r"Mean\s+PPL\(Q\)\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)", text, flags=re.IGNORECASE)
     if m_ppl:
         ppl = float(m_ppl.group(1))
+
     m_kl = re.search(r"mean\s+KL\(P\s*\|\|\s*Q\)\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)", text, flags=re.IGNORECASE)
+    if not m_kl:
+        m_kl = re.search(r"Mean\s+KL(?:D|\s+Divergence)?\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)", text, flags=re.IGNORECASE)
     if not m_kl:
         m_kl = re.search(r"KL\s+divergence\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)", text, flags=re.IGNORECASE)
     if m_kl:
         kl = float(m_kl.group(1))
+
+    # Fallback: parse final chunk row in `llama-perplexity --kl-divergence` table
+    if ppl is None or kl is None:
+        rows = re.findall(
+            r"^\s*\d+\s+([0-9]+\.[0-9]+)\s+-?[0-9]+\.[0-9]+(?:\s*(?:±|\+/-)\s*[0-9.]+)?\s+([0-9]+\.[0-9]+)",
+            text,
+            flags=re.MULTILINE,
+        )
+        if rows:
+            if ppl is None:
+                ppl = float(rows[-1][0])
+            if kl is None:
+                kl = float(rows[-1][1])
     return {"ppl": ppl, "kl_divergence": kl}
 
 
@@ -840,26 +858,61 @@ def measure_quant_cuda(
         # 2. Perplexity & KL-Divergence (reference generates logits file; quants compare against it)
         ppl_metrics: dict[str, float | None] = {"ppl": None, "kl_divergence": None}
         if ppl_chunks > 0:
-            ppl_cmd = [
-                ppl_bin,
-                "-m",
-                str(model_path),
-                "-f",
-                str(wikitext_path),
-                "-ngl",
-                str(runtime_cfg.ngl),
-                "-c",
-                "512",
-                "--chunks",
-                str(ppl_chunks),
-            ]
-            if is_reference:
-                ppl_cmd.extend(["--kl-divergence-base", str(logits_file)])
-            elif logits_file.exists():
-                ppl_cmd.extend(["--kl-divergence", "--kl-divergence-base", str(logits_file)])
+            if (not is_reference) and logits_file.exists():
+                ppl_cmd = [
+                    ppl_bin,
+                    "-m",
+                    str(model_path),
+                    "-ngl",
+                    str(runtime_cfg.ngl),
+                    "-c",
+                    "512",
+                    "--kl-divergence",
+                    "--kl-divergence-base",
+                    str(logits_file),
+                ]
+            else:
+                ppl_cmd = [
+                    ppl_bin,
+                    "-m",
+                    str(model_path),
+                    "-f",
+                    str(wikitext_path),
+                    "-ngl",
+                    str(runtime_cfg.ngl),
+                    "-c",
+                    "512",
+                    "--chunks",
+                    str(ppl_chunks),
+                ]
+                if is_reference:
+                    ppl_cmd.extend(["--kl-divergence-base", str(logits_file)])
 
             ppl_proc = subprocess.run(ppl_cmd, capture_output=True, text=True, timeout=1800)
-            ppl_metrics = parse_perplexity_output(ppl_proc.stdout + "\n" + ppl_proc.stderr)
+            ppl_out = ppl_proc.stdout + "\n" + ppl_proc.stderr
+            ppl_metrics = parse_perplexity_output(ppl_out)
+            if (not is_reference) and ppl_metrics["ppl"] is None:
+                print(f"[WARN] llama-perplexity KL-Div pass returned no PPL (rc={ppl_proc.returncode}); retrying standard PPL...")
+                std_proc = subprocess.run(
+                    [
+                        ppl_bin,
+                        "-m",
+                        str(model_path),
+                        "-f",
+                        str(wikitext_path),
+                        "-ngl",
+                        str(runtime_cfg.ngl),
+                        "-c",
+                        "512",
+                        "--chunks",
+                        str(ppl_chunks),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=1800,
+                )
+                fallback_m = parse_perplexity_output(std_proc.stdout + "\n" + std_proc.stderr)
+                ppl_metrics["ppl"] = fallback_m["ppl"]
 
         # 3. Real VRAM measurement & deterministic multi-domain Vals eval suite via llama-server
         eval_metrics: dict[str, Any] = {
