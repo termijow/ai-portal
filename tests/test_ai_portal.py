@@ -41,6 +41,7 @@ from runner.schema import (
 )
 from runner.vending_sim import (
     VendingSimEnv,
+    _detect_repeat_loop,
     run_vending_simulation,
     score_vending_episode,
     stream_chat_completion,
@@ -640,6 +641,100 @@ class KVStore:
             self.assertEqual(call_count, 2)
             self.assertEqual(vres["score"], 0.0)
             self.assertTrue(str(vres["error"]).startswith("UNCLOSED_THINK"))
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_multi_period_repeat_loop_detection_and_abort(self) -> None:
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        import threading
+
+        # 1. Catch real Colab 47-char, 380-char, 650-char, and <20-char repetition loops
+        loop_47 = "Let's check the math: $2^3 \\times 2^2 = 2^5 = 32$.\n"  # 47 chars
+        self.assertTrue(_detect_repeat_loop("Intro text\n" + loop_47 * 6))
+        self.assertFalse(_detect_repeat_loop(loop_47 * 3))
+
+        loop_380 = (
+            "Actually, I think the approach should be:\n"
+            "1. Sort jobs by end time carefully and index endpoints.\n"
+            "2. Use binary search to find the maximum feasible profit.\n"
+            "3. For each job, check all overlapping intervals before transition.\n"
+            "4. Check if the total profit satisfies constraints accurately.\n"
+            "Let me think about the binary search approach even more carefully.\n"
+        )
+        self.assertGreaterEqual(len(loop_380), 350)
+        self.assertTrue(_detect_repeat_loop("Analyzing problem...\n" + loop_380 * 4))
+
+        loop_650 = (
+            "I am uncertain about the exact schema column for query aggregation.\n"
+            "Let me double check if the runs table uses id, run_id, or count.\n"
+            "Wait: if passed is integer 1/0 then SUM(passed) gives passed count.\n"
+            "Let me verify all group by clauses and outer join null handling carefully.\n"
+            "Also remember ORDER BY round(pass_rate, 4) DESC, name ASC per prompt.\n"
+            "Wait let me check again whether status column exists or boolean passed.\n"
+            "Wait let me verify sqlite schema constraints and null edge cases once more.\n"
+            "Actually I think I should re-verify every join column name from scratch.\n"
+        )
+        self.assertGreaterEqual(len(loop_650), 550)
+        self.assertTrue(_detect_repeat_loop("SQL analysis:\n" + loop_650 * 4))
+
+        # Tiny 15-char period caught via multiple 2*15=30 (>=20)
+        self.assertTrue(_detect_repeat_loop(("step=retry_now\n") * 25))
+
+        # Legitimate structured reasoning with varying steps must NEVER trigger
+        valid_reasoning = "\n".join(
+            f"Step {i}: compute dp[{i}] = max(dp[{i-1}], val[{i}] + dp[{max(0, i-2)}]) with constraint check {i*7}."
+            for i in range(1, 30)
+        )
+        self.assertFalse(_detect_repeat_loop(valid_reasoning))
+
+        # 2. SSE stream emitting the 47-char loop aborts early (< 30 chunks of 100) and stops VendingSim
+        call_count = 0
+        max_chunks_sent = 0
+
+        class _RepeatLoopHandler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                nonlocal call_count, max_chunks_sent
+                length = int(self.headers.get("Content-Length", "0") or 0)
+                if length:
+                    self.rfile.read(length)
+                call_count += 1
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                sent = 0
+                try:
+                    for i in range(100):
+                        ev = {"choices": [{"delta": {"reasoning_content": loop_47}}]}
+                        self.wfile.write(f"data: {json.dumps(ev)}\n\n".encode("utf-8"))
+                        self.wfile.flush()
+                        sent += 1
+                    self.wfile.write(b"data: [DONE]\n\n")
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                max_chunks_sent = max(max_chunks_sent, sent)
+
+            def log_message(self, _fmt: str, *_args: object) -> None:
+                return
+
+        srv = HTTPServer(("127.0.0.1", 0), _RepeatLoopHandler)
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            url = f"http://127.0.0.1:{port}"
+            sr = stream_chat_completion(url, [{"role": "user", "content": "hi"}], max_tokens=-1)
+            self.assertTrue(sr.error.startswith("REPEAT_LOOP"))
+            self.assertFalse(sr.unclosed_thinking)
+            self.assertLess(sr.output_tokens, 120)
+            self.assertLessEqual(max_chunks_sent, 8)
+
+            call_count = 0
+            vres = run_vending_simulation(url, max_turns=12, max_tokens=-1)
+            self.assertEqual(call_count, 2)
+            self.assertEqual(vres["score"], 0.0)
+            self.assertTrue(str(vres["error"]).startswith("REPEAT_LOOP"))
         finally:
             srv.shutdown()
             srv.server_close()

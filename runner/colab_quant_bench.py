@@ -655,8 +655,20 @@ def run_eval_suite(
                 "passed_checks": [],
                 "failed_checks": [f"Model exhausted {res.output_tokens} tokens inside <think> without emitting a final answer."],
             }
+        elif res.error.startswith("REPEAT_LOOP"):
+            eval_res = {
+                "passed": False,
+                "score": 0.0,
+                "passed_checks": [],
+                "failed_checks": [f"Aborted degenerate verbatim repetition loop ({res.output_tokens} tok)."],
+            }
         elif res.error:
-            eval_res = {"passed": False, "score": 0.0}
+            eval_res = {
+                "passed": False,
+                "score": 0.0,
+                "passed_checks": [],
+                "failed_checks": [f"Stream error: {res.error}"],
+            }
         else:
             eval_res = evaluate_task_detailed(task, res.raw_combined)
 

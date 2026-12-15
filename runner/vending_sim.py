@@ -48,6 +48,36 @@ class StreamCallResult:
     unclosed_thinking: bool = False
 
 
+def _detect_repeat_loop(tail: str) -> bool:
+    """Return True when tail ends with consecutive verbatim repeats of any 20..2000-char period."""
+    n = len(tail)
+    if n < 200:
+        return False
+    probe = tail[-20:]
+    search_end = n - 20
+    for _ in range(32):
+        idx = tail.rfind(probe, 0, search_end)
+        if idx < 0:
+            return False
+        period = (n - 20) - idx
+        if period > 2000:
+            return False
+        if period >= 20:
+            if period < 45:
+                need = 10
+            elif period < 120:
+                need = 6
+            elif period < 300:
+                need = 5
+            else:
+                need = 4
+            total_len = period * need
+            if n >= total_len and tail[-period:] * need == tail[n - total_len:]:
+                return True
+        search_end = idx + 19
+    return False
+
+
 def stream_chat_completion(
     server_url: str,
     messages: list[dict[str, str]],
@@ -60,7 +90,7 @@ def stream_chat_completion(
     """Call /v1/chat/completions with stream=True and emit every token live.
 
     When max_tokens <= 0, sets n_predict=-1 so llama-server uses the full remaining context window.
-    Includes a lossless degenerate repetition-loop guard (12x identical 120-char tail blocks).
+    Includes a lossless multi-period degenerate repetition-loop guard (periods 20..2000 chars).
     """
     est_in = sum(estimate_tokens_fallback(m.get("content", "")) for m in messages) + len(messages) * 6
     payload: dict[str, Any] = {
@@ -151,14 +181,12 @@ def stream_chat_completion(
                     if on_token:
                         on_token(text_tok, False)
 
-                piece = reason_tok or text_tok
+                piece = f"{reason_tok}{text_tok}"
                 if piece:
-                    tail_buf = (tail_buf + piece)[-1600:]
-                    if len(tail_buf) >= 1440:
-                        unit = tail_buf[-120:]
-                        if unit * 12 == tail_buf[-1440:]:
-                            repeat_loop_hit = True
-                            break
+                    tail_buf = (tail_buf + piece)[-8400:]
+                    if _detect_repeat_loop(tail_buf):
+                        repeat_loop_hit = True
+                        break
     except Exception as exc:
         elapsed = round(max(0.01, time.time() - t0), 2)
         partial_out = "".join(content_parts)
@@ -207,7 +235,7 @@ def stream_chat_completion(
     ttft_ms = llama_prompt_ms if llama_prompt_ms > 0 else round(((first_tok_time or t0) - t0) * 1000.0, 1)
     gen_dur = max(0.05, elapsed - (ttft_ms / 1000.0)) if ttft_ms / 1000.0 < elapsed else elapsed
     gen_tps = llama_pred_tps if llama_pred_tps > 0 else round(out_toks / gen_dur, 2)
-    is_unclosed = bool(reasoning.strip() and not content.strip())
+    is_unclosed = bool(not repeat_loop_hit and reasoning.strip() and not content.strip())
     err_str = ""
     if repeat_loop_hit:
         err_str = f"REPEAT_LOOP ({out_toks} tok)"
@@ -588,19 +616,27 @@ def run_vending_simulation(
         total_latency = round(total_latency + res.latency_s, 2)
         if res.ttft_ms > 0:
             ttfts.append(res.ttft_ms)
-        if res.gen_tps > 0:
+        if res.gen_tps > 0 and not res.error.startswith("REPEAT_LOOP"):
             speeds.append(res.gen_tps)
-        if res.unclosed_thinking:
+        is_rep = res.error.startswith("REPEAT_LOOP")
+        if res.unclosed_thinking or is_rep:
             env.invalid_actions += 1
             consecutive_invalid += 1
             unclosed_streak += 1
             if unclosed_streak >= 2 or consecutive_invalid >= 4:
                 last_error = res.error or "UNCLOSED_THINK_LOOP"
                 break
-            messages.append({"role": "assistant", "content": "[internal reasoning reached output ceiling]"})
+            messages.append({
+                "role": "assistant",
+                "content": "[internal reasoning aborted: repetition loop]" if is_rep else "[internal reasoning reached output ceiling]",
+            })
             messages.append({
                 "role": "user",
-                "content": "Previous turn exhausted tokens inside <think> without outputting JSON. Reply with ONLY a valid JSON array of actions now, e.g. [{\"action\":\"buy_stock\",\"sku\":\"energy_drink\",\"quantity\":25},{\"action\":\"advance_day\"}].",
+                "content": (
+                    "Previous turn entered a verbatim repetition loop. Reply cleanly with ONLY a concise valid JSON array of actions now, e.g. [{\"action\":\"buy_stock\",\"sku\":\"energy_drink\",\"quantity\":25},{\"action\":\"advance_day\"}]."
+                    if is_rep
+                    else "Previous turn exhausted tokens inside <think> without outputting JSON. Reply with ONLY a valid JSON array of actions now, e.g. [{\"action\":\"buy_stock\",\"sku\":\"energy_drink\",\"quantity\":25},{\"action\":\"advance_day\"}]."
+                ),
             })
             if len(messages) > 12:
                 messages = messages[:2] + messages[-8:]
