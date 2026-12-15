@@ -195,7 +195,8 @@ class TestAiPortal(unittest.TestCase):
         self.assertTrue(evaluate_single_task(by_id["math-probability-9"], "Total probability is 0.68."))
         self.assertFalse(evaluate_single_task(by_id["math-probability-9"], "0.52"))
         self.assertTrue(evaluate_single_task(by_id["reasoning-truth-11"], "Answer: Bob"))
-        self.assertTrue(evaluate_single_task(by_id["reasoning-state-trace-13"], "After i=4 we get 42"))
+        self.assertTrue(evaluate_single_task(by_id["reasoning-state-trace-13"], "After i=4 we get 46"))
+        self.assertFalse(evaluate_single_task(by_id["reasoning-state-trace-13"], "After i=4 we get 42"))
 
         # IFEval Spanish writing constraints (valid vs forbidden phrase vs extra bullets)
         valid_es = (

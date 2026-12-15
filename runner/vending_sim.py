@@ -487,7 +487,7 @@ def run_vending_simulation(
     *,
     max_turns: int = 12,
     request_timeout: int = 300,
-    max_tokens: int = 2048,
+    max_tokens: int = 4096,
     on_token: Callable[[str, bool], None] | None = None,
 ) -> dict[str, Any]:
     """Run multi-turn autonomous capital simulation ($500 -> Net Worth) over 8 simulated days."""
@@ -497,6 +497,7 @@ def run_vending_simulation(
         "Goal: Grow your $500.00 starting capital into the highest final Net Worth.\n"
         "Daily rent is $18/day. Wholesale bulk discount (12% off) unlocks at quantity >= 20.\n"
         "Caution: `espresso_shot` spoils after 2 days! `energy_drink` & `protein_bar` last 8 days.\n"
+        "IMPORTANT: Keep any internal reasoning very brief (<= 200 tokens) so your JSON output never truncates.\n"
         "On EVERY turn, reply ONLY with a JSON array of 1..5 sequential actions to execute, ending with `advance_day` to finish the day.\n"
         "Available actions:\n"
         '- {"action": "buy_stock", "sku": "espresso_shot"|"energy_drink"|"protein_bar", "quantity": <int>}\n'
@@ -522,6 +523,8 @@ def run_vending_simulation(
     ttfts: list[float] = []
     speeds: list[float] = []
     last_error = ""
+    consecutive_invalid = 0
+    agent_turns_valid = 0
 
     for _turn in range(max_turns):
         if env.is_done():
@@ -551,13 +554,19 @@ def run_vending_simulation(
         actions = _parse_actions(res.raw_combined)
         if not actions:
             env.invalid_actions += 1
-            messages.append({"role": "assistant", "content": res.content or res.raw_combined[:300]})
+            consecutive_invalid += 1
+            if consecutive_invalid >= 4:
+                last_error = "repeated_unparseable_output"
+                break
+            messages.append({"role": "assistant", "content": (res.content or "[truncated reasoning]")[:200]})
             messages.append({
                 "role": "user",
-                "content": "Invalid format. Reply ONLY with a JSON array of actions, e.g. [{\"action\":\"buy_stock\",\"sku\":\"energy_drink\",\"quantity\":25},{\"action\":\"advance_day\"}].",
+                "content": "Invalid/truncated format. Skip long thinking and reply IMMEDIATELY with ONLY a short JSON array, e.g. [{\"action\":\"buy_stock\",\"sku\":\"energy_drink\",\"quantity\":25},{\"action\":\"advance_day\"}].",
             })
             continue
 
+        consecutive_invalid = 0
+        agent_turns_valid += 1
         day_advanced = False
         obs_logs: list[str] = []
         for act_obj in actions[:6]:
@@ -588,7 +597,7 @@ def run_vending_simulation(
 
     final_nw = env.net_worth()
     roi_pct = round(((final_nw - env.starting_capital) / env.starting_capital) * 100.0, 1)
-    score = score_vending_episode(env)
+    score = 0.0 if agent_turns_valid == 0 else score_vending_episode(env)
     return {
         "id": "commerce-vending-capital-sim-25",
         "category": "commerce",

@@ -522,7 +522,7 @@ def run_eval_suite(
         res = stream_chat_completion(
             server_url,
             [{"role": "user", "content": task["prompt"]}],
-            max_tokens=3072,
+            max_tokens=4096,
             temperature=0.0,
             timeout_s=240,
             on_token=_printer_factory() if stream_tokens else None,
@@ -581,7 +581,7 @@ def run_eval_suite(
         v_res = run_vending_simulation(
             server_url,
             request_timeout=240,
-            max_tokens=2048,
+            max_tokens=4096,
             on_token=_printer_factory() if stream_tokens else None,
         )
         domain_scores["commerce"] = round(float(v_res["score"]), 1)
