@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SITE_CONFIG } from '../config/site.config';
 import { CHAMFER_CARD, CHAMFER_PILL } from '../lib/obsidianTheme';
 import type { ModelRecord } from '../lib/types';
+import { useLiveModels } from '../lib/useLiveBenchmarks';
 import { ParetoChart } from './ParetoChart';
 import { PlugAndPlayConfigurator } from './PlugAndPlayConfigurator';
 
@@ -10,19 +11,24 @@ interface ModelDeepDiveProps {
   initialQuant?: string;
 }
 
-export function ModelDeepDive({ model, initialQuant }: ModelDeepDiveProps) {
+export function ModelDeepDive({ model: initialModel, initialQuant }: ModelDeepDiveProps) {
+  const { models } = useLiveModels([initialModel]);
+  const model = models.find((m) => m.slug === initialModel.slug) || initialModel;
+
   const [selectedQuant, setSelectedQuant] = useState<string>(() => {
-    if (initialQuant && model.quants.some((q) => q.quant_name === initialQuant)) {
+    if (initialQuant && initialModel.quants.some((q) => q.quant_name === initialQuant)) {
       return initialQuant;
     }
-    if (typeof window !== 'undefined') {
-      const qParam = new URLSearchParams(window.location.search).get('quant');
-      if (qParam && model.quants.some((q) => q.quant_name === qParam)) {
-        return qParam;
-      }
-    }
-    return model.sweet_spot_quant || model.quants[0]?.quant_name || '';
+    return initialModel.sweet_spot_quant || initialModel.quants[0]?.quant_name || '';
   });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const qParam = new URLSearchParams(window.location.search).get('quant');
+    if (qParam && model.quants.some((q) => q.quant_name === qParam)) {
+      setSelectedQuant(qParam);
+    }
+  }, [model]);
 
   const hasHighVramOnly = model.quants.every((q) => q.vram_total_8k_mib / 1024 > 8.5);
   const topSpotlightQuants = model.quants.slice(0, 4);
