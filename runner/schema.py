@@ -19,14 +19,16 @@ KV_BYTES_PER_ELEM: dict[str, float] = {
     "q5_0": 0.6875,
     "q4_0": 0.5625,
 }
-VRAM_TIERS_GB = [4, 6, 8, 12, 16, 24, 48]
+MAX_LOCAL_MEMORY_GB = 32.0
+VRAM_TIERS_GB = [4, 6, 8, 12, 16, 24, 32, 48]
 DOMAIN_WEIGHTS: dict[str, float] = {
-    "code": 0.25,
-    "math": 0.20,
-    "reasoning": 0.20,
-    "writing": 0.15,
+    "code": 0.22,
+    "math": 0.16,
+    "reasoning": 0.16,
+    "writing": 0.12,
     "knowledge": 0.10,
     "agentic": 0.10,
+    "commerce": 0.14,
 }
 DOMAIN_LABELS_ES: dict[str, str] = {
     "code": "Código",
@@ -35,7 +37,63 @@ DOMAIN_LABELS_ES: dict[str, str] = {
     "writing": "Redacción",
     "knowledge": "Conocimiento",
     "agentic": "Agéntico JSON",
+    "commerce": "Sim. Capital ($)",
 }
+
+# ($1.00 / 1M input tokens, $5.00 / 1M output tokens)
+API_INPUT_USD_PER_M = 1.0
+API_OUTPUT_USD_PER_M = 5.0
+
+GPU_BANDWIDTH_CATALOG: list[dict[str, Any]] = [
+    {"id": "colab_t4", "label": "Colab T4 16GB (Free/Pro)", "match": ["T4"], "vram_gb": 16.0, "bandwidth_gbps": 320.0, "colab_cu_per_hour": 1.9, "backend": "CUDA"},
+    {"id": "colab_l4", "label": "Colab L4 24GB (Pro)", "match": ["L4"], "vram_gb": 24.0, "bandwidth_gbps": 300.0, "colab_cu_per_hour": 4.8, "backend": "CUDA"},
+    {"id": "colab_a100_80", "label": "Colab A100 80GB", "match": ["A100-SXM4-80", "A100 80"], "vram_gb": 80.0, "bandwidth_gbps": 1935.0, "colab_cu_per_hour": 13.0, "backend": "CUDA"},
+    {"id": "colab_a100_40", "label": "Colab A100 40GB", "match": ["A100"], "vram_gb": 40.0, "bandwidth_gbps": 1555.0, "colab_cu_per_hour": 11.2, "backend": "CUDA"},
+    {"id": "colab_h100", "label": "Colab H100 80GB HBM3", "match": ["H100"], "vram_gb": 80.0, "bandwidth_gbps": 3350.0, "colab_cu_per_hour": 18.5, "backend": "CUDA"},
+    {"id": "rx_6600", "label": "AMD RX 6600 8GB", "match": ["RX 6600"], "vram_gb": 8.0, "bandwidth_gbps": 224.0, "colab_cu_per_hour": 0.0, "backend": "Vulkan/ROCm"},
+    {"id": "rtx_3060_12", "label": "RTX 3060 12GB", "match": ["3060"], "vram_gb": 12.0, "bandwidth_gbps": 360.0, "colab_cu_per_hour": 0.0, "backend": "CUDA"},
+    {"id": "rtx_4060_ti_16", "label": "RTX 4060 Ti 16GB", "match": ["4060 TI"], "vram_gb": 16.0, "bandwidth_gbps": 288.0, "colab_cu_per_hour": 0.0, "backend": "CUDA"},
+    {"id": "rtx_3090", "label": "RTX 3090 24GB", "match": ["3090"], "vram_gb": 24.0, "bandwidth_gbps": 936.0, "colab_cu_per_hour": 0.0, "backend": "CUDA"},
+    {"id": "rtx_4090", "label": "RTX 4090 24GB", "match": ["4090"], "vram_gb": 24.0, "bandwidth_gbps": 1008.0, "colab_cu_per_hour": 0.0, "backend": "CUDA"},
+    {"id": "rtx_5090", "label": "RTX 5090 32GB", "match": ["5090"], "vram_gb": 32.0, "bandwidth_gbps": 1792.0, "colab_cu_per_hour": 0.0, "backend": "CUDA"},
+    {"id": "intel_igpu_ddr5", "label": "Intel Core Ultra iGPU (DDR5 Shared)", "match": ["INTEL CORE ULTRA", "IGPU", "ARC GRAPHICS"], "vram_gb": 16.0, "bandwidth_gbps": 89.6, "colab_cu_per_hour": 0.0, "backend": "Vulkan/OpenCL"},
+]
+
+
+def infer_quantizer(hf_repo: str, gguf_file: str = "") -> str:
+    """Extract the quantizer organization or author (e.g., unsloth, bartowski, Qwen)."""
+    repo = (hf_repo or "").strip()
+    if "/" in repo:
+        org = repo.split("/", 1)[0].strip()
+        if org and org.lower() not in ("local", "unknown", "community"):
+            return org
+    fname = (gguf_file or "").lower()
+    for known in ("unsloth", "bartowski", "mradermacher", "ggml-org", "qwen", "nanbeige", "google"):
+        if known in fname:
+            return known if known not in ("qwen", "nanbeige", "google") else known.capitalize()
+    return "upstream"
+
+
+def match_gpu_catalog(gpu_name: str) -> dict[str, Any]:
+    """Match a reported GPU string against known bandwidth / VRAM / Colab profiles."""
+    upper = (gpu_name or "").upper()
+    for entry in GPU_BANDWIDTH_CATALOG:
+        if any(token in upper for token in entry["match"]):
+            return dict(entry)
+    return {
+        "id": "custom_gpu",
+        "label": gpu_name or "Custom GPU",
+        "vram_gb": 16.0,
+        "bandwidth_gbps": 250.0,
+        "colab_cu_per_hour": 0.0,
+        "backend": "Vulkan" if "VULKAN" in upper or "AMD" in upper or "INTEL" in upper else "CUDA",
+    }
+
+
+def compute_simulated_api_cost_usd(input_tokens: int, output_tokens: int) -> float:
+    """Compute simulated API cost assuming $1.00 / 1M input and $5.00 / 1M output tokens."""
+    cost = (max(0, input_tokens) * API_INPUT_USD_PER_M + max(0, output_tokens) * API_OUTPUT_USD_PER_M) / 1_000_000.0
+    return round(cost, 6)
 
 
 def slugify(text: str) -> str:
@@ -61,6 +119,7 @@ class ModelArchitecture:
     supports_thinking: bool = False
     supports_mtp: bool = False
     mmproj_file: str = ""
+    release_date: str = ""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "ModelArchitecture":
@@ -78,6 +137,39 @@ class ModelArchitecture:
             supports_thinking=bool(data.get("supports_thinking", False)),
             supports_mtp=bool(data.get("supports_mtp", False)),
             mmproj_file=str(data.get("mmproj_file", "")),
+            release_date=str(data.get("release_date", "")),
+        )
+
+
+@dataclass
+class HardwareProfile:
+    """Host & accelerator telemetry (Colab T4/L4/A100/H100 or local RAM/VRAM)."""
+
+    environment: str = "colab_l4"
+    gpu_name: str = "NVIDIA L4 24GB"
+    gpu_vram_gb: float = 24.0
+    system_ram_gb: float = 53.0
+    memory_bandwidth_gbps: float = 300.0
+    backend: str = "CUDA"
+    cpu_model: str = ""
+    colab_cu_per_hour: float = 4.8
+    run_duration_s: float = 0.0
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any] | None, fallback_gpu: str = "NVIDIA L4 24GB") -> "HardwareProfile":
+        d = data or {}
+        gpu_name = str(d.get("gpu_name") or fallback_gpu)
+        matched = match_gpu_catalog(gpu_name)
+        return cls(
+            environment=str(d.get("environment") or matched["id"]),
+            gpu_name=gpu_name,
+            gpu_vram_gb=float(d.get("gpu_vram_gb", matched["vram_gb"])),
+            system_ram_gb=float(d.get("system_ram_gb", 32.0)),
+            memory_bandwidth_gbps=float(d.get("memory_bandwidth_gbps", matched["bandwidth_gbps"])),
+            backend=str(d.get("backend") or matched["backend"]),
+            cpu_model=str(d.get("cpu_model", "")),
+            colab_cu_per_hour=float(d.get("colab_cu_per_hour", matched["colab_cu_per_hour"])),
+            run_duration_s=float(d.get("run_duration_s", 0.0)),
         )
 
 
@@ -164,6 +256,21 @@ class QuantBenchmark:
     intelligence_index: float | None = None
     overall_score: float | None = None
     eval_tasks_detail: list[dict[str, Any]] = field(default_factory=list)
+    quantizer: str = ""
+    hardware_profile: HardwareProfile = field(default_factory=HardwareProfile)
+    total_input_tokens: int = 0
+    total_output_tokens: int = 0
+    total_reasoning_tokens: int = 0
+    simulated_cost_usd_1_5: float = 0.0
+    total_eval_duration_s: float = 0.0
+    vending_net_worth_usd: float | None = None
+    vending_roi_pct: float | None = None
+
+    @property
+    def variant_id(self) -> str:
+        """Unique key distinguishing same quant size across quantizers (unsloth vs bartowski)."""
+        qzr = self.quantizer or infer_quantizer(self.hf_repo, self.gguf_file)
+        return f"{self.quant_name}::{qzr}"
 
     @property
     def hf_resolve_url(self) -> str:
@@ -221,6 +328,24 @@ class QuantBenchmark:
                 for item in (data.get("eval_tasks_detail") or [])
                 if isinstance(item, dict)
             ],
+            quantizer=str(data.get("quantizer") or infer_quantizer(str(data["hf_repo"]), str(data["gguf_file"]))),
+            hardware_profile=HardwareProfile.from_dict(
+                data.get("hardware_profile"),
+                fallback_gpu=str(data.get("gpu_measured", "NVIDIA L4 24GB")),
+            ),
+            total_input_tokens=int(data.get("total_input_tokens", 0) or 0),
+            total_output_tokens=int(data.get("total_output_tokens", 0) or 0),
+            total_reasoning_tokens=int(data.get("total_reasoning_tokens", 0) or 0),
+            simulated_cost_usd_1_5=float(
+                data.get("simulated_cost_usd_1_5")
+                or compute_simulated_api_cost_usd(
+                    int(data.get("total_input_tokens", 0) or 0),
+                    int(data.get("total_output_tokens", 0) or 0),
+                )
+            ),
+            total_eval_duration_s=float(data.get("total_eval_duration_s", 0.0) or 0.0),
+            vending_net_worth_usd=_opt_float(data.get("vending_net_worth_usd")),
+            vending_roi_pct=_opt_float(data.get("vending_roi_pct")),
         )
 
 
@@ -375,21 +500,39 @@ def compute_overall_score(quant: QuantBenchmark) -> float:
 
 
 def compute_pareto_frontier(quants: list[QuantBenchmark]) -> set[str]:
-    """Identify quant_names on the Pareto frontier maximizing Quality Retention and minimizing File Size/VRAM."""
+    """Identify variant keys ('quant_name::quantizer' and 'quant_name') on the Pareto frontier."""
     scored = [
-        (q.quant_name, compute_quality_retention_score(q), q.vram_total_8k_mib)
+        (q.variant_id, q.quant_name, compute_quality_retention_score(q), q.vram_total_8k_mib)
         for q in quants
     ]
     frontier: set[str] = set()
-    for name, q_score, vram in scored:
+    for v_id, name, q_score, vram in scored:
         dominated = any(
             (other_q >= q_score and other_vram <= vram) and (other_q > q_score or other_vram < vram)
-            for other_name, other_q, other_vram in scored
-            if other_name != name
+            for other_vid, _, other_q, other_vram in scored
+            if other_vid != v_id
         )
         if not dominated:
+            frontier.add(v_id)
             frontier.add(name)
     return frontier
+
+
+def compute_32gb_envelope_info(quant: QuantBenchmark) -> dict[str, Any]:
+    """Classify quant within the <=32GB RAM+VRAM local ceiling."""
+    vram_gb_8k = round(quant.vram_total_8k_mib / 1024.0, 2)
+    fits_32 = vram_gb_8k <= MAX_LOCAL_MEMORY_GB
+    if vram_gb_8k <= 8.0:
+        strategy = "100% VRAM (8GB+ GPU)"
+    elif vram_gb_8k <= 16.0:
+        strategy = "100% VRAM (16GB GPU / T4)"
+    elif vram_gb_8k <= 24.0:
+        strategy = "100% VRAM (24GB GPU / L4)"
+    elif fits_32:
+        strategy = "Híbrido o 32GB (GPU+RAM <=32GB)"
+    else:
+        strategy = "Excede 32GB RAM+VRAM"
+    return {"fits_32gb_envelope": fits_32, "offload_strategy": strategy, "vram_gb_8k": vram_gb_8k}
 
 
 def load_benchmark_file(path: Path) -> ModelBenchmarkRecord:

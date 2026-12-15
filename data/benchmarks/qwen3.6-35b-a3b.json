@@ -25,7 +25,8 @@
     "family": "Qwen-MoE",
     "architecture_type": "moe",
     "supports_thinking": true,
-    "supports_mtp": false
+    "supports_mtp": false,
+    "release_date": "2026-04-02"
   },
   "quants": [
     {
@@ -76,7 +77,27 @@
         "reasoning": 90.0,
         "writing": 84.5,
         "knowledge": 86.0,
-        "agentic": 92.5
+        "agentic": 92.5,
+        "commerce": 88.5
+      },
+      "vending_net_worth_usd": 772.0,
+      "vending_roi_pct": 54.4,
+      "quantizer": "unsloth",
+      "total_input_tokens": 7400,
+      "total_output_tokens": 11200,
+      "total_reasoning_tokens": 6160,
+      "simulated_cost_usd_1_5": 0.0634,
+      "total_eval_duration_s": 94.6,
+      "hardware_profile": {
+        "environment": "colab_a100_40",
+        "gpu_name": "NVIDIA A100 40GB (Seed Baseline)",
+        "gpu_vram_gb": 40.0,
+        "system_ram_gb": 53.0,
+        "memory_bandwidth_gbps": 1555.0,
+        "backend": "CUDA",
+        "cpu_model": "Intel Xeon @ 2.20GHz",
+        "colab_cu_per_hour": 11.2,
+        "run_duration_s": 94.6
       }
     },
     {
@@ -127,7 +148,27 @@
         "reasoning": 85.4,
         "writing": 80.2,
         "knowledge": 81.6,
-        "agentic": 87.8
+        "agentic": 87.8,
+        "commerce": 84.0
+      },
+      "vending_net_worth_usd": 750.82,
+      "vending_roi_pct": 50.2,
+      "quantizer": "unsloth",
+      "total_input_tokens": 7400,
+      "total_output_tokens": 11200,
+      "total_reasoning_tokens": 6160,
+      "simulated_cost_usd_1_5": 0.0634,
+      "total_eval_duration_s": 90.3,
+      "hardware_profile": {
+        "environment": "colab_l4",
+        "gpu_name": "NVIDIA L4 24GB (Seed Baseline)",
+        "gpu_vram_gb": 24.0,
+        "system_ram_gb": 53.0,
+        "memory_bandwidth_gbps": 300.0,
+        "backend": "CUDA",
+        "cpu_model": "Intel Xeon @ 2.20GHz",
+        "colab_cu_per_hour": 4.8,
+        "run_duration_s": 90.3
       }
     },
     {
@@ -179,7 +220,27 @@
         "reasoning": 62.8,
         "writing": 59.0,
         "knowledge": 60.0,
-        "agentic": 64.5
+        "agentic": 64.5,
+        "commerce": 61.8
+      },
+      "vending_net_worth_usd": 646.28,
+      "vending_roi_pct": 29.3,
+      "quantizer": "unsloth",
+      "total_input_tokens": 7400,
+      "total_output_tokens": 11200,
+      "total_reasoning_tokens": 6160,
+      "simulated_cost_usd_1_5": 0.0634,
+      "total_eval_duration_s": 99.8,
+      "hardware_profile": {
+        "environment": "colab_l4",
+        "gpu_name": "NVIDIA L4 24GB (Seed Baseline)",
+        "gpu_vram_gb": 24.0,
+        "system_ram_gb": 53.0,
+        "memory_bandwidth_gbps": 300.0,
+        "backend": "CUDA",
+        "cpu_model": "Intel Xeon @ 2.20GHz",
+        "colab_cu_per_hour": 4.8,
+        "run_duration_s": 99.8
       }
     }
   ]

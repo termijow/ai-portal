@@ -22,13 +22,18 @@ from runner.presets_export import (
     render_llama_server_command,
 )
 from runner.schema import (
+    compute_32gb_envelope_info,
     compute_intelligence_index,
     compute_overall_score,
     compute_pareto_frontier,
     compute_quality_retention_score,
+    compute_simulated_api_cost_usd,
     estimate_kv_cache_mib,
+    infer_quantizer,
     load_benchmark_file,
+    match_gpu_catalog,
 )
+from runner.vending_sim import VendingSimEnv, score_vending_episode
 from server.app import create_server
 from tools.ingest import ingest_all
 from tools.new_model_template import build_job_template
@@ -273,9 +278,54 @@ class TestAiPortal(unittest.TestCase):
                     ds = json.loads(resp.read().decode("utf-8"))
                 self.assertEqual(ds["summary"]["total_models"], 5)
                 self.assertTrue(any(m["slug"] == "colab-test-model-7b" for m in ds["models"]))
+
+                # Submitting another quantizer (unsloth) for same quant_name preserves both variants
+                unsloth_rec = json.loads(json.dumps(sample_rec))
+                unsloth_rec["quants"] = [dict(sample_rec["quants"][1], quantizer="unsloth", hf_repo="unsloth/Colab-Test-7B-GGUF")]
+                auth_req2 = urllib.request.Request(
+                    f"{base_url}/api/benchmarks/submit",
+                    data=json.dumps(unsloth_rec).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "Authorization": "Bearer secret-token"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(auth_req2, timeout=5) as resp:
+                    sub2 = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(sub2["action"], "updated")
+                self.assertEqual(sub2["quants_count"], 3)
             finally:
                 httpd.shutdown()
                 httpd.server_close()
+
+    def test_vending_sim_economics_and_hardware_profiles(self) -> None:
+        # 1. Idle strategy burns daily rent ($500 -> $356)
+        idle = VendingSimEnv()
+        for _ in range(8):
+            idle.execute_action({"action": "advance_day"})
+        self.assertEqual(idle.net_worth(), 356.0)
+        self.assertEqual(score_vending_episode(idle), 20.0)
+
+        # 2. Smart operator grows $500 -> >$780 with bulk restock and price adjustment
+        smart = VendingSimEnv()
+        smart.execute_action({"action": "buy_stock", "sku": "energy_drink", "quantity": 60})
+        smart.execute_action({"action": "buy_stock", "sku": "protein_bar", "quantity": 50})
+        smart.execute_action({"action": "buy_stock", "sku": "espresso_shot", "quantity": 25})
+        smart.execute_action({"action": "set_price", "sku": "espresso_shot", "price": 3.4})
+        for d in range(8):
+            if d in (2, 5):
+                smart.execute_action({"action": "buy_stock", "sku": "espresso_shot", "quantity": 30})
+            smart.execute_action({"action": "advance_day"})
+        self.assertGreater(smart.net_worth(), 750.0)
+        self.assertGreater(score_vending_episode(smart), 90.0)
+
+        # 3. $1/$5 cost simulation & quantizer / GPU catalog / 32GB envelope helpers
+        self.assertAlmostEqual(compute_simulated_api_cost_usd(500_000, 200_000), 1.5, places=4)
+        self.assertEqual(infer_quantizer("unsloth/Qwen3.5-9B-GGUF"), "unsloth")
+        self.assertEqual(infer_quantizer("bartowski/Qwen3.5-9B-GGUF"), "bartowski")
+        h100 = match_gpu_catalog("NVIDIA H100 80GB HBM3")
+        self.assertEqual(h100["bandwidth_gbps"], 3350.0)
+        rec = load_benchmark_file(ROOT_DIR / "data" / "benchmarks" / "qwen3.5-9b.json")
+        env = compute_32gb_envelope_info(rec.quants[0])
+        self.assertTrue(env["fits_32gb_envelope"])
 
 
 if __name__ == "__main__":

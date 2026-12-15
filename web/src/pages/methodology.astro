@@ -1,62 +1,127 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { CHAMFER_CARD } from '../lib/obsidianTheme';
+import { CHAMFER_CARD, CHAMFER_PILL } from '../lib/obsidianTheme';
 ---
 
 <BaseLayout
-  title="Metodología de Benchmark y KL-Divergence"
-  description="Cómo medimos velocidad CUDA real, Perplexity, KL-Divergence, uso de VRAM y tareas JSON/código en Google Colab con llama.cpp."
+  title="Metodología Técnica, Simulador de Capital & Comparativa Artificial Analysis"
+  description="Explicación detallada de los 7 benchmarks locales (<=32GB RAM/VRAM), simulación de economía $1/$5 y $500 Capital Sim, estimador por Bandwidth y comparativa con Artificial Analysis."
   canonicalPath="/methodology/"
 >
   <section class="obsidian-hero-glow border-b border-white/10 bg-[#09090B]">
-    <div class="mx-auto max-w-[1380px] px-4 py-12 sm:px-8">
-      <article
-        style={`clip-path: ${CHAMFER_CARD};`}
-        class="border border-white/15 bg-zinc-950 p-6 sm:p-10"
-      >
-        <span class="inline-block border border-red-500/35 bg-red-500/10 px-3 py-1 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
-          PROTOCOLO CIENTÍFICO // QUANT STUDIO
-        </span>
-        <h1 class="mt-4 font-syne text-3xl font-extrabold text-white sm:text-5xl">Metodología Técnica de AI-Portal</h1>
-        <p class="mt-4 max-w-3xl text-sm leading-relaxed text-zinc-300 sm:text-base">
-          Muchas comparativas miden únicamente perplejidad (PPL), lo cual oculta degradaciones severas en generación de código y formato JSON cuando se comprimen pesos por debajo de 4 bits por peso (bpw). En AI-Portal evaluamos cada cuantización GGUF de Hugging Face bajo cuatro ejes reproducibles:
+    <div class="mx-auto max-w-[1380px] space-y-8 px-4 py-12 sm:px-8">
+      <article style={`clip-path: ${CHAMFER_CARD};`} class="border border-white/15 bg-zinc-950 p-6 sm:p-10">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <span class="inline-block border border-red-500/35 bg-red-500/10 px-3 py-1 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
+            ESPECIFICACIÓN TÉCNICA // VALS LOCAL INDEX &amp; QUANT STUDIO
+          </span>
+          <a
+            href="/intelligence/"
+            style={`clip-path: ${CHAMFER_PILL};`}
+            class="bg-[#DC2626] px-4 py-2 font-mono-tech text-xs font-bold uppercase text-white transition hover:bg-[#b91c1c]"
+          >
+            Ir al Vals Local Index →
+          </a>
+        </div>
+
+        <h1 class="mt-4 font-syne text-3xl font-extrabold text-white sm:text-5xl">
+          Metodología &amp; Comparativa con Artificial Analysis
+        </h1>
+        <p class="mt-4 max-w-4xl text-sm leading-relaxed text-zinc-300 sm:text-base">
+          Evaluamos exclusivamente modelos y cuantizaciones GGUF ejecutables en hardware doméstico o Colab dentro del techo realista de <strong class="text-white">≤ 32 GB de RAM + VRAM</strong>, midiendo no solo velocidad y fidelidad frente al modelo base (<code class="text-emerald-300">KL-Divergence</code> + <code class="text-white">WikiText-2 PPL</code>), sino capacidad real en 7 dominios funcionales, diferenciación por <strong class="text-red-300">cuantizador</strong> (<code class="text-white">unsloth</code> vs <code class="text-white">bartowski</code> vs origen) y economía simulada <code class="text-emerald-300">$1 / $5 por 1M tokens</code>.
         </p>
 
-        <div class="mt-8 grid gap-4 sm:grid-cols-2">
-          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-            <h2 class="font-syne text-base font-bold text-red-300">1. KL-Divergence vs Referencia</h2>
+        {/* 7 Benchmarks Grid */}
+        <h2 class="mt-10 font-syne text-2xl font-bold text-white">Los 7 Dominios del Vals Local Index (25 Pruebas Reproducibles)</h2>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="rounded-xl border border-red-500/30 bg-red-950/15 p-5">
+            <div class="font-mono-tech text-[10px] uppercase text-red-300">1. COMMERCE · PESO 14%</div>
+            <h3 class="mt-1 font-syne text-base font-bold text-white">Simulador Económico Vending ($500 → $)</h3>
             <p class="mt-2 text-xs leading-relaxed text-zinc-300">
-              Calculamos los logits base del modelo en <code class="text-white">Q8_0 / BF16</code> sobre WikiText-2 y medimos la divergencia <code class="text-emerald-300">KL(P || Q)</code> media por token mediante <code class="text-white">llama-perplexity --kl-divergence-base</code>. Un KL &lt; 0.05 indica retención casi idéntica de la distribución original.
+              Inspirado en <strong>Vending-Bench</strong>: el modelo opera un quiosco durante 8 días simulados con <code class="text-amber-300">$500.00 USD</code> iniciales, renta de $18/día, perecederos a 2 días, descuentos por volumen (&ge;20 uds), elasticidad de precios y promociones, maximizando <strong>Patrimonio Neto y ROI %</strong>.
             </p>
           </div>
 
           <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-            <h2 class="font-syne text-base font-bold text-red-300">2. Rendimiento CUDA (pp512 / tg128)</h2>
+            <div class="font-mono-tech text-[10px] uppercase text-orange-300">2. CODE · PESO 22%</div>
+            <h3 class="mt-1 font-syne text-base font-bold text-white">Código Ejecutable Python &amp; SQLite</h3>
             <p class="mt-2 text-xs leading-relaxed text-zinc-300">
-              Ejecutamos <code class="text-white">llama-bench</code> compilado con CUDA sobre GPUs NVIDIA (L4 / A100 / T4) en 3 repeticiones promediadas para obtener tokens/s de prefill (prompt) y decode (generación continua), además de TTFT en ms.
+              3 algoritmos Python ejecutados en subproceso aislado (<code class="text-white">python -I</code>) con baterías de <code class="text-emerald-300">assert</code> reales + 1 consulta SQL ejecutada en una base <code class="text-white">sqlite3</code> en memoria (bloqueando sentencias destructivas).
             </p>
           </div>
 
           <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-            <h2 class="font-syne text-base font-bold text-red-300">3. Contabilidad Real de VRAM</h2>
+            <div class="font-mono-tech text-[10px] uppercase text-zinc-400">3. MATH · PESO 16%</div>
+            <h3 class="mt-1 font-syne text-base font-bold text-white">Matemáticas Aplicadas</h3>
             <p class="mt-2 text-xs leading-relaxed text-zinc-300">
-              Combinamos telemetría de <code class="text-white">nvidia-smi</code> con la geometría exacta de capas, <code class="text-white">num_kv_heads</code> y <code class="text-white">head_dim</code> para calcular el impacto real de KV Cache en <code class="text-emerald-300">f16</code>, <code class="text-emerald-300">q8_0</code> y <code class="text-emerald-300">q4_0</code> a 8K, 16K y 32K de contexto.
+              Cálculo de presupuesto VRAM/KV, ecuaciones de latencia en batching, probabilidad condicional y combinatoria validados con parser tolerante a fracciones y notación numérica.
             </p>
           </div>
 
           <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-            <h2 class="font-syne text-base font-bold text-red-300">4. Evals Deterministas JSON &amp; Código</h2>
+            <div class="font-mono-tech text-[10px] uppercase text-zinc-400">4. REASONING · PESO 16%</div>
+            <h3 class="mt-1 font-syne text-base font-bold text-white">Razonamiento y Traza de Estado</h3>
             <p class="mt-2 text-xs leading-relaxed text-zinc-300">
-              Cada quant levantada en <code class="text-white">llama-server</code> ejecuta <code class="text-white">runner/eval_tasks.json</code> a temperatura 0.0 validando esquemas JSON estrictos, tool calls, funciones Python ejecutadas en sandbox y SQL.
+              Deducción lógica multi-premisa, ordenamiento estricto por restricciones y seguimiento exacto de variables tras iteraciones secuenciales.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+            <div class="font-mono-tech text-[10px] uppercase text-zinc-400">5. WRITING · PESO 12%</div>
+            <h3 class="mt-1 font-syne text-base font-bold text-white">Redacción Fiel IFEval (ES / EN)</h3>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-300">
+              Verificación programática de número exacto de viñetas/párrafos, rango de palabras, palabras clave obligatorias y detección de frases prohibidas/relleno sin necesidad de LLM juez.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+            <div class="font-mono-tech text-[10px] uppercase text-zinc-400">6 &amp; 7. KNOWLEDGE (10%) + AGENTIC (10%)</div>
+            <h3 class="mt-1 font-syne text-base font-bold text-white">Sistemas + Extracción JSON Estricta</h3>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-300">
+              Sistemas operativos, GQA, Docker/Traefik y validación estricta de esquemas JSON, tool calls exactos y planes multi-paso verificando tipos primitivos (<code class="text-white">int</code> vs <code class="text-white">bool</code>).
             </p>
           </div>
         </div>
 
-        <div class="mt-6 rounded-xl border border-white/10 bg-black/50 p-5">
-          <h2 class="font-syne text-base font-bold text-white">Fórmula de Retención de Calidad (0–100%)</h2>
-          <p class="mt-2 text-xs leading-relaxed text-zinc-300">
-            Combinamos decaimiento exponencial de KL-Divergence (72% base) y delta de Perplejidad (28% base), ponderado con la tasa de aprobación determinista (<code class="text-red-300">0.70 * base + 0.30 * eval_pass_rate</code>). Cada dataset mantiene etiqueta transparente de origen (<code class="text-emerald-300">colab_cuda_verified</code> vs <code class="text-amber-300">seed_demo_calibrated</code>).
-          </p>
+        {/* Comparison Table vs Artificial Analysis */}
+        <h2 class="mt-10 font-syne text-2xl font-bold text-white">Comparativa vs Artificial Analysis (AA v4) &amp; Vending-Bench</h2>
+        <div class="mt-4 overflow-x-auto rounded-xl border border-white/10 bg-black/50">
+          <table class="w-full min-w-[760px] border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-white/10 font-mono-tech text-[10px] uppercase tracking-wider text-zinc-400">
+                <th class="p-3.5">Criterio</th>
+                <th class="p-3.5 text-zinc-300">Artificial Analysis + Vending-Bench</th>
+                <th class="p-3.5 text-red-400">AI-Portal &amp; AI-CLI Vals Local Index</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/10 text-zinc-300">
+              <tr>
+                <td class="p-3.5 font-semibold text-white">Alcance de Modelos</td>
+                <td class="p-3.5">Modelos frontier propietarios/cloud en BF16/FP8 sin restricción de memoria.</td>
+                <td class="p-3.5">Modelos open-weights GGUF optimizados para correr en <strong>≤ 32 GB RAM+VRAM</strong> (local y Colab).</td>
+              </tr>
+              <tr>
+                <td class="p-3.5 font-semibold text-white">Simulación Financiera</td>
+                <td class="p-3.5">Vending-Bench largo (horizonte mensual vía APIs comerciales).</td>
+                <td class="p-3.5"><strong>Obsidian Kiosk ($500 USD / 8 días):</strong> inventario perecedero, bulk discounts, renta y ROI evaluado localmente.</td>
+              </tr>
+              <tr>
+                <td class="p-3.5 font-semibold text-white">Economía de Tokens</td>
+                <td class="p-3.5">Precio real por proveedor API ($/1M in/out).</td>
+                <td class="p-3.5">Registra tokens exactos Entrada / Salida / Thinking y simula costo API <strong>$1 / $5 por 1M tokens</strong> por tarea y total.</td>
+              </tr>
+              <tr>
+                <td class="p-3.5 font-semibold text-white">Cuantizador y Fidelidad</td>
+                <td class="p-3.5">No mide degradación entre cuantizaciones ni autores.</td>
+                <td class="p-3.5">Compara <strong>unsloth vs bartowski vs origen</strong> con <code class="text-emerald-300">KL-Divergence</code>, <code class="text-white">ΔPPL</code> y caída por dominio.</td>
+              </tr>
+              <tr>
+                <td class="p-3.5 font-semibold text-white">Telemetría de Hardware</td>
+                <td class="p-3.5">Infraestructura cloud opaca del proveedor.</td>
+                <td class="p-3.5">Instancia exacta (Colab <strong>T4 / L4 / A100 / H100</strong> o iGPU/RX/RTX), <strong>Ancho de Banda GB/s</strong> y calculadora roofline de <code class="text-red-300">tok/s</code>.</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </article>
     </div>

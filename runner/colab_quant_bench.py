@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import sqlite3
@@ -29,15 +30,20 @@ from typing import Any
 from .presets_export import build_adapted_runtime_config, render_aicli_conf
 from .schema import (
     DOMAIN_WEIGHTS,
+    HardwareProfile,
     ModelArchitecture,
     ModelBenchmarkRecord,
     QuantBenchmark,
     RuntimeConfig,
     compute_intelligence_index,
     compute_overall_score,
+    compute_simulated_api_cost_usd,
     estimate_vram_breakdown,
+    infer_quantizer,
+    match_gpu_catalog,
     slugify,
 )
+from .vending_sim import run_vending_simulation, stream_chat_completion
 
 
 WIKITEXT_URL = (
@@ -383,9 +389,69 @@ def evaluate_single_task(task: dict[str, Any], response_text: str) -> bool:
     return False
 
 
-def run_eval_suite(server_url: str, tasks: list[dict[str, Any]]) -> dict[str, Any]:
-    """Execute multi-domain Vals eval_tasks.json against a live llama-server endpoint."""
-    total = len(tasks)
+def detect_colab_hardware_profile(gpu_info: dict[str, Any] | None = None, run_duration_s: float = 0.0) -> HardwareProfile:
+    """Build rich HardwareProfile including RAM, CPU, Bandwidth GB/s, and Colab tier."""
+    gpu = gpu_info or detect_nvidia_gpu()
+    gpu_name = str(gpu.get("name") or "Unknown GPU")
+    matched = match_gpu_catalog(gpu_name)
+    vram_gb = round(float(gpu.get("vram_total_mib", 0.0) or 0.0) / 1024.0, 1) or float(matched["vram_gb"])
+
+    ram_gb = 16.0
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                ram_gb = round(int(line.split()[1]) / (1024 * 1024), 1)
+                break
+    except Exception:
+        pass
+
+    cpu_model = platform.processor() or "x86_64"
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.lower().startswith("model name"):
+                cpu_model = line.split(":", 1)[1].strip()
+                break
+    except Exception:
+        pass
+
+    return HardwareProfile(
+        environment=str(matched["id"]),
+        gpu_name=gpu_name,
+        gpu_vram_gb=vram_gb,
+        system_ram_gb=ram_gb,
+        memory_bandwidth_gbps=float(matched["bandwidth_gbps"]),
+        backend=str(matched["backend"]),
+        cpu_model=cpu_model,
+        colab_cu_per_hour=float(matched["colab_cu_per_hour"]),
+        run_duration_s=round(run_duration_s, 2),
+    )
+
+
+def fetch_hf_release_date(hf_base_repo: str) -> str:
+    """Query Hugging Face Hub API for base model creation/release date (best-effort)."""
+    if not hf_base_repo or "/" not in hf_base_repo:
+        return ""
+    try:
+        from huggingface_hub import HfApi
+
+        info = HfApi().model_info(hf_base_repo)
+        created = getattr(info, "created_at", None)
+        if created is not None:
+            return created.strftime("%Y-%m-%d")
+    except Exception:
+        pass
+    return ""
+
+
+def run_eval_suite(
+    server_url: str,
+    tasks: list[dict[str, Any]],
+    *,
+    stream_tokens: bool = True,
+    include_vending_sim: bool = True,
+) -> dict[str, Any]:
+    """Execute multi-domain Vals eval_tasks + Vending Capital Sim with live token streaming."""
+    total_tasks_len = len(tasks) + (1 if include_vending_sim else 0)
     passed = 0
     json_total = 0
     json_passed = 0
@@ -393,8 +459,35 @@ def run_eval_suite(server_url: str, tasks: list[dict[str, Any]]) -> dict[str, An
     code_passed = 0
     per_domain_counts: dict[str, list[int]] = {}
     tasks_detail: list[dict[str, Any]] = []
+    total_in = 0
+    total_out = 0
+    total_reason = 0
+    total_cost = 0.0
+    ttfts: list[float] = []
+    speeds: list[float] = []
+    suite_t0 = time.time()
 
-    for task in tasks:
+    def _printer_factory() -> Any:
+        state = {"reason": None}
+
+        def _on_tok(tok: str, is_r: bool) -> None:
+            if not stream_tokens or not tok:
+                return
+            if is_r and state["reason"] is not True:
+                state["reason"] = True
+                sys.stdout.write("[💭 <think>] ")
+            elif (not is_r) and state["reason"] is not False:
+                if state["reason"] is True:
+                    sys.stdout.write("\n")
+                state["reason"] = False
+                sys.stdout.write("[💡] ")
+            sys.stdout.write(tok)
+            sys.stdout.flush()
+
+        return _on_tok
+
+    for idx, task in enumerate(tasks, 1):
+        tid = str(task.get("id", f"task-{idx}"))
         category = str(task.get("category", "other"))
         per_domain_counts.setdefault(category, [0, 0])
         per_domain_counts[category][0] += 1
@@ -403,43 +496,50 @@ def run_eval_suite(server_url: str, tasks: list[dict[str, Any]]) -> dict[str, An
         elif category == "code":
             code_total += 1
 
-        payload = json.dumps(
-            {
-                "model": "localmodel",
-                "messages": [{"role": "user", "content": task["prompt"]}],
-                "temperature": 0.0,
-                "max_tokens": 3072,
-            }
-        ).encode("utf-8")
-        req = urllib.request.Request(
-            f"{server_url.rstrip('/')}/v1/chat/completions",
-            data=payload,
-            headers={"Content-Type": "application/json"},
-            method="POST",
+        if stream_tokens:
+            print(f"\n[{idx:02d}/{total_tasks_len:02d}] {category.upper()} | {tid}")
+
+        res = stream_chat_completion(
+            server_url,
+            [{"role": "user", "content": task["prompt"]}],
+            max_tokens=3072,
+            temperature=0.0,
+            timeout_s=240,
+            on_token=_printer_factory() if stream_tokens else None,
         )
-        ok = False
-        err_msg = ""
-        try:
-            with urllib.request.urlopen(req, timeout=240) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            msg = data["choices"][0]["message"]
-            content = msg.get("content") or ""
-            if not content.strip() and msg.get("reasoning_content"):
-                content = str(msg["reasoning_content"])
-            ok = evaluate_single_task(task, content)
-        except Exception as exc:
-            ok = False
-            err_msg = type(exc).__name__
+        ok = False if res.error else evaluate_single_task(task, res.raw_combined)
+        total_in += res.input_tokens
+        total_out += res.output_tokens
+        total_reason += res.reasoning_tokens
+        total_cost += res.cost_usd_1_5
+        if res.ttft_ms > 0:
+            ttfts.append(res.ttft_ms)
+        if res.gen_tps > 0 and not res.error:
+            speeds.append(res.gen_tps)
 
         detail_item: dict[str, Any] = {
-            "id": str(task.get("id", "")),
+            "id": tid,
             "category": category,
             "check_type": str(task.get("check_type", "")),
             "passed": ok,
+            "score": 100.0 if ok else 0.0,
+            "input_tokens": res.input_tokens,
+            "output_tokens": res.output_tokens,
+            "reasoning_tokens": res.reasoning_tokens,
+            "cost_usd_1_5": res.cost_usd_1_5,
+            "latency_s": res.latency_s,
+            "ttft_ms": res.ttft_ms,
+            "gen_tps": res.gen_tps,
         }
-        if err_msg:
-            detail_item["error"] = err_msg
+        if res.error:
+            detail_item["error"] = res.error
         tasks_detail.append(detail_item)
+        if stream_tokens:
+            status_lbl = "PASS" if ok else (res.error or "FAIL")
+            print(
+                f"\n  -> {status_lbl} | In:{res.input_tokens} Out:{res.output_tokens} "
+                f"| ${res.cost_usd_1_5:.5f} ($1/$5) | {res.latency_s:.2f}s | TTFT:{res.ttft_ms:.0f}ms | {res.gen_tps:.1f} tok/s"
+            )
         if ok:
             passed += 1
             per_domain_counts[category][1] += 1
@@ -452,21 +552,62 @@ def run_eval_suite(server_url: str, tasks: list[dict[str, Any]]) -> dict[str, An
         cat: round((ok_cnt / tot_cnt) * 100.0, 1) if tot_cnt else 0.0
         for cat, (tot_cnt, ok_cnt) in per_domain_counts.items()
     }
+
+    vending_nw: float | None = None
+    vending_roi: float | None = None
+    if include_vending_sim:
+        if stream_tokens:
+            print(f"\n[{total_tasks_len:02d}/{total_tasks_len:02d}] COMMERCE | Vending Capital Sim ($500 -> Net Worth)")
+        v_res = run_vending_simulation(
+            server_url,
+            request_timeout=240,
+            max_tokens=2048,
+            on_token=_printer_factory() if stream_tokens else None,
+        )
+        domain_scores["commerce"] = round(float(v_res["score"]), 1)
+        vending_nw = float(v_res["final_net_worth_usd"])
+        vending_roi = float(v_res["roi_pct"])
+        total_in += int(v_res["input_tokens"])
+        total_out += int(v_res["output_tokens"])
+        total_reason += int(v_res["reasoning_tokens"])
+        total_cost += float(v_res["cost_usd_1_5"])
+        if v_res.get("ttft_ms", 0) > 0:
+            ttfts.append(float(v_res["ttft_ms"]))
+        if v_res.get("gen_tps", 0) > 0:
+            speeds.append(float(v_res["gen_tps"]))
+        tasks_detail.append(v_res)
+        if stream_tokens:
+            print(
+                f"\n  -> Capital Final: ${vending_nw:.2f} (ROI {vending_roi:+.1f}%, Score {domain_scores['commerce']}) "
+                f"| In:{v_res['input_tokens']} Out:{v_res['output_tokens']} | ${v_res['cost_usd_1_5']:.5f}"
+            )
+        if v_res["passed"]:
+            passed += 1
+
     weighted_sum = 0.0
     weight_tot = 0.0
     for dom, weight in DOMAIN_WEIGHTS.items():
         if dom in domain_scores:
             weighted_sum += domain_scores[dom] * weight
             weight_tot += weight
-    intel_idx = round(weighted_sum / weight_tot, 1) if weight_tot > 0 else round((passed / total) * 100.0, 1) if total else 0.0
+    intel_idx = round(weighted_sum / weight_tot, 1) if weight_tot > 0 else round((passed / total_tasks_len) * 100.0, 1) if total_tasks_len else 0.0
 
     return {
-        "eval_pass_rate": round(passed / total, 4) if total else 0.0,
+        "eval_pass_rate": round(passed / total_tasks_len, 4) if total_tasks_len else 0.0,
         "eval_json_valid_rate": round(json_passed / json_total, 4) if json_total else 0.0,
         "eval_code_pass_rate": round(code_passed / code_total, 4) if code_total else 0.0,
         "domain_scores": domain_scores,
         "intelligence_index": intel_idx,
         "eval_tasks_detail": tasks_detail,
+        "total_input_tokens": total_in,
+        "total_output_tokens": total_out,
+        "total_reasoning_tokens": total_reason,
+        "simulated_cost_usd_1_5": round(total_cost, 6) if total_cost > 0 else compute_simulated_api_cost_usd(total_in, total_out),
+        "total_eval_duration_s": round(time.time() - suite_t0, 2),
+        "avg_eval_ttft_ms": round(sum(ttfts) / len(ttfts), 1) if ttfts else 0.0,
+        "avg_eval_tps": round(sum(speeds) / len(speeds), 2) if speeds else 0.0,
+        "vending_net_worth_usd": vending_nw,
+        "vending_roi_pct": vending_roi,
     }
 
 
@@ -518,10 +659,14 @@ def measure_quant_cuda(
     runtime_cfg: RuntimeConfig,
     ppl_chunks: int = 16,
     work_dir: Path | None = None,
+    quantizer: str = "",
+    stream_tokens: bool = True,
 ) -> QuantBenchmark:
     """Run complete CUDA benchmark suite on a single HF GGUF quantization."""
+    quant_t0 = time.time()
     gpu_info = detect_nvidia_gpu()
     quant_name = infer_quant_name(gguf_file)
+    resolved_quantizer = quantizer or infer_quantizer(hf_repo, gguf_file)
     bench_bin = _find_binary(llama_bin_dir, "llama-bench")
     ppl_bin = _find_binary(llama_bin_dir, "llama-perplexity")
     server_bin = _find_binary(llama_bin_dir, "llama-server")
@@ -636,7 +781,7 @@ def measure_quant_cuda(
                 except Exception:
                     time.sleep(1.0)
             if ready:
-                eval_metrics = run_eval_suite("http://127.0.0.1:8989", eval_tasks)
+                eval_metrics = run_eval_suite("http://127.0.0.1:8989", eval_tasks, stream_tokens=stream_tokens)
                 vram_total_8k = max(0.0, round(query_nvidia_vram_used_mib() - baseline_vram, 1))
         finally:
             server_proc.terminate()
@@ -680,9 +825,11 @@ def measure_quant_cuda(
 
         measured_8k = vram_total_8k if vram_total_8k > est_8k["weights_mib"] else est_8k["total_mib"]
         measured_32k = round(measured_8k + (est_32k["kv_mib"] - est_8k["kv_mib"]), 1)
+        hw_profile = detect_colab_hardware_profile(gpu_info, run_duration_s=time.time() - quant_t0)
 
         quant_obj = QuantBenchmark(
             quant_name=quant_name,
+            quantizer=resolved_quantizer,
             gguf_file=gguf_file,
             hf_repo=hf_repo,
             bpw=bpw,
@@ -710,6 +857,15 @@ def measure_quant_cuda(
             domain_scores=dict(eval_metrics.get("domain_scores", {})),
             intelligence_index=float(eval_metrics.get("intelligence_index", 0.0)),
             eval_tasks_detail=list(eval_metrics.get("eval_tasks_detail", [])),
+            hardware_profile=hw_profile,
+            total_input_tokens=int(eval_metrics.get("total_input_tokens", 0)),
+            total_output_tokens=int(eval_metrics.get("total_output_tokens", 0)),
+            total_reasoning_tokens=int(eval_metrics.get("total_reasoning_tokens", 0)),
+            simulated_cost_usd_1_5=float(eval_metrics.get("simulated_cost_usd_1_5", 0.0)),
+            total_eval_duration_s=float(eval_metrics.get("total_eval_duration_s", 0.0)),
+            vending_net_worth_usd=eval_metrics.get("vending_net_worth_usd"),
+            vending_roi_pct=eval_metrics.get("vending_roi_pct"),
+            notes=f"Quantizer: {resolved_quantizer} | {hw_profile.environment} ({hw_profile.memory_bandwidth_gbps} GB/s)",
         )
         quant_obj.overall_score = compute_overall_score(quant_obj)
         return quant_obj
@@ -750,6 +906,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--ppl-chunks", type=int, default=16, help="WikiText-2 chunks for PPL & KL-Div")
     parser.add_argument("--server-url", default="", help="Optional AI-Portal HTTP server URL to push results")
     parser.add_argument("--api-key", default="", help="Optional Bearer/X-API-Key for --server-url")
+    parser.add_argument("--no-stream", action="store_true", help="Disable live token streaming during evals")
     return parser.parse_args()
 
 
@@ -757,6 +914,8 @@ def main() -> int:
     args = parse_args()
     job = json.loads(Path(args.config).read_text(encoding="utf-8"))
     arch = ModelArchitecture.from_dict(job["architecture"])
+    if not arch.release_date:
+        arch.release_date = fetch_hf_release_date(job.get("hf_base_repo", ""))
     tasks_path = Path(__file__).resolve().parent / "eval_tasks.json"
     eval_tasks = json.loads(tasks_path.read_text(encoding="utf-8"))
 
@@ -783,6 +942,8 @@ def main() -> int:
             logits_file=logits_file,
             runtime_cfg=rt,
             ppl_chunks=args.ppl_chunks,
+            quantizer=str(q.get("quantizer", "")),
+            stream_tokens=not args.no_stream,
         )
         if res.is_reference and res.ppl_wikitext2 is not None:
             ref_ppl = res.ppl_wikitext2

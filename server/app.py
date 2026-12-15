@@ -113,9 +113,9 @@ class PortalState:
             if target_path.exists() and not replace:
                 action = "updated"
                 existing = load_benchmark_file(target_path)
-                by_key: dict[str, QuantBenchmark] = {q.quant_name: q for q in existing.quants}
+                by_key: dict[str, QuantBenchmark] = {q.variant_id: q for q in existing.quants}
                 for q in incoming.quants:
-                    by_key[q.quant_name] = q
+                    by_key[q.variant_id] = q
 
                 source = (
                     incoming.measurement_source

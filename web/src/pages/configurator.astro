@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { AdSlot } from '../components/AdSlot';
 import { PlugAndPlayConfigurator } from '../components/PlugAndPlayConfigurator';
+import { GpuBandwidthEstimator } from '../components/GpuBandwidthEstimator';
 import rawDataset from '../data/generated.json';
 import type { GeneratedDataset } from '../lib/types';
 
@@ -28,8 +29,9 @@ const dataset = rawDataset as unknown as GeneratedDataset;
   </section>
 
   <section class="border-b border-white/10 bg-[#0B0B0E]">
-    <div class="mx-auto max-w-[1380px] px-4 py-10 sm:px-8">
+    <div class="mx-auto max-w-[1380px] space-y-10 px-4 py-10 sm:px-8">
       <PlugAndPlayConfigurator client:load models={dataset.models} allowModelSwitch={true} />
+      <GpuBandwidthEstimator client:visible models={dataset.models} gpuCatalog={dataset.gpu_catalog} />
       <AdSlot slotKey="modelMidBanner" format="banner" />
     </div>
   </section>

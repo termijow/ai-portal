@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -22,27 +23,29 @@ from runner.presets_export import (
 )
 from runner.schema import (
     DOMAIN_WEIGHTS,
+    GPU_BANDWIDTH_CATALOG,
     VRAM_TIERS_GB,
     ModelBenchmarkRecord,
     QuantBenchmark,
+    compute_32gb_envelope_info,
     compute_intelligence_index,
     compute_overall_score,
     compute_pareto_frontier,
     compute_quality_retention_score,
     estimate_vram_breakdown,
+    infer_quantizer,
     load_benchmark_file,
 )
 
 
 def _resolve_domain_scores(q: QuantBenchmark, quality_score: float) -> dict[str, float]:
-    """Return all 6 Vals domain scores (0-100), synthesizing fallback values when omitted."""
+    """Return all 7 Vals domain scores (0-100), synthesizing fallback values when omitted."""
+    eval_base = (q.eval_pass_rate * 100.0) if q.eval_pass_rate is not None else (0.78 * quality_score)
     if q.domain_scores:
-        base = round((q.eval_pass_rate or (quality_score / 100.0)) * 100.0, 1)
         return {
-            domain: round(float(q.domain_scores.get(domain, base)), 1)
+            domain: round(float(q.domain_scores.get(domain, max(15.0, min(95.0, eval_base * 0.92 if domain == "commerce" else eval_base)))), 1)
             for domain in DOMAIN_WEIGHTS
         }
-    eval_base = (q.eval_pass_rate * 100.0) if q.eval_pass_rate is not None else (0.78 * quality_score)
     code_s = (q.eval_code_pass_rate * 100.0) if q.eval_code_pass_rate is not None else eval_base
     agentic_s = (q.eval_json_valid_rate * 100.0) if q.eval_json_valid_rate is not None else eval_base
     return {
@@ -52,6 +55,7 @@ def _resolve_domain_scores(q: QuantBenchmark, quality_score: float) -> dict[str,
         "writing": round(max(0.0, min(100.0, eval_base * 1.02)), 1),
         "knowledge": round(max(0.0, min(100.0, eval_base * 0.95)), 1),
         "agentic": round(agentic_s, 1),
+        "commerce": round(max(15.0, min(95.0, eval_base * 0.90)), 1),
     }
 
 
@@ -78,6 +82,8 @@ def enrich_model_record(
         dom_scores = _resolve_domain_scores(q, q_score)
         intel_idx = compute_intelligence_index(q)
         overall_sc = compute_overall_score(q)
+        env32 = compute_32gb_envelope_info(q)
+        resolved_qzr = q.quantizer or infer_quantizer(q.hf_repo, q.gguf_file)
         adapted_default = build_adapted_runtime_config(record, q)
         vram_8k = estimate_vram_breakdown(
             record.architecture, q, 8192, q.runtime_config.cache_type_k, q.runtime_config.cache_type_v
@@ -98,6 +104,8 @@ def enrich_model_record(
 
         q_dict = {
             "quant_name": q.quant_name,
+            "quantizer": resolved_qzr,
+            "variant_id": q.variant_id,
             "quant_slug": q.quant_slug,
             "file_stem": q.file_stem,
             "gguf_file": q.gguf_file,
@@ -107,7 +115,9 @@ def enrich_model_record(
             "bpw": q.bpw,
             "file_size_gb": q.file_size_gb,
             "is_reference": q.is_reference,
-            "is_pareto": q.quant_name in pareto_names,
+            "is_pareto": (q.variant_id in pareto_names or q.quant_name in pareto_names),
+            "fits_32gb_envelope": env32["fits_32gb_envelope"],
+            "offload_strategy": env32["offload_strategy"],
             "quality_score": q_score,
             "pp512_tps": q.pp512_tps,
             "tg128_tps": q.tg128_tps,
@@ -129,6 +139,15 @@ def enrich_model_record(
             "domain_scores": dom_scores,
             "intelligence_index": intel_idx,
             "overall_score": overall_sc,
+            "total_input_tokens": q.total_input_tokens,
+            "total_output_tokens": q.total_output_tokens,
+            "total_reasoning_tokens": q.total_reasoning_tokens,
+            "simulated_cost_usd_1_5": q.simulated_cost_usd_1_5,
+            "total_eval_duration_s": q.total_eval_duration_s,
+            "vending_net_worth_usd": q.vending_net_worth_usd,
+            "vending_roi_pct": q.vending_roi_pct,
+            "hardware_profile": asdict(q.hardware_profile),
+            "eval_tasks_detail": q.eval_tasks_detail,
             "gpu_measured": q.gpu_measured,
             "llama_cpp_build": q.llama_cpp_build,
             "measured_at": q.measured_at,
@@ -237,6 +256,8 @@ def ingest_all(
         },
         "models": models,
         "gpu_tiers": gpu_tiers,
+        "gpu_catalog": GPU_BANDWIDTH_CATALOG,
+        "domain_weights": DOMAIN_WEIGHTS,
     }
 
     out_json.parent.mkdir(parents=True, exist_ok=True)

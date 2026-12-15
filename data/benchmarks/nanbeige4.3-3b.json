@@ -25,7 +25,8 @@
     "family": "Llama-like",
     "architecture_type": "dense",
     "supports_thinking": true,
-    "supports_mtp": false
+    "supports_mtp": false,
+    "release_date": "2026-04-10"
   },
   "quants": [
     {
@@ -75,7 +76,27 @@
         "reasoning": 74.5,
         "writing": 71.0,
         "knowledge": 66.5,
-        "agentic": 82.0
+        "agentic": 82.0,
+        "commerce": 73.0
+      },
+      "vending_net_worth_usd": 674.0,
+      "vending_roi_pct": 34.8,
+      "quantizer": "bartowski",
+      "total_input_tokens": 6900,
+      "total_output_tokens": 9200,
+      "total_reasoning_tokens": 5060,
+      "simulated_cost_usd_1_5": 0.0529,
+      "total_eval_duration_s": 68.7,
+      "hardware_profile": {
+        "environment": "colab_l4",
+        "gpu_name": "NVIDIA L4 24GB (Seed Baseline)",
+        "gpu_vram_gb": 24.0,
+        "system_ram_gb": 53.0,
+        "memory_bandwidth_gbps": 300.0,
+        "backend": "CUDA",
+        "cpu_model": "Intel Xeon @ 2.20GHz",
+        "colab_cu_per_hour": 4.8,
+        "run_duration_s": 68.7
       }
     },
     {
@@ -126,7 +147,27 @@
         "reasoning": 72.6,
         "writing": 69.2,
         "knowledge": 64.8,
-        "agentic": 79.9
+        "agentic": 79.9,
+        "commerce": 71.1
+      },
+      "vending_net_worth_usd": 665.71,
+      "vending_roi_pct": 33.1,
+      "quantizer": "bartowski",
+      "total_input_tokens": 6900,
+      "total_output_tokens": 9200,
+      "total_reasoning_tokens": 5060,
+      "simulated_cost_usd_1_5": 0.0529,
+      "total_eval_duration_s": 58.8,
+      "hardware_profile": {
+        "environment": "colab_l4",
+        "gpu_name": "NVIDIA L4 24GB (Seed Baseline)",
+        "gpu_vram_gb": 24.0,
+        "system_ram_gb": 53.0,
+        "memory_bandwidth_gbps": 300.0,
+        "backend": "CUDA",
+        "cpu_model": "Intel Xeon @ 2.20GHz",
+        "colab_cu_per_hour": 4.8,
+        "run_duration_s": 58.8
       }
     }
   ]

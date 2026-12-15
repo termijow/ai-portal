@@ -21,8 +21,10 @@ import sys
 from typing import Any
 
 from .colab_quant_bench import (
+    detect_colab_hardware_profile,
     detect_nvidia_gpu,
     ensure_wikitext_corpus,
+    fetch_hf_release_date,
     measure_quant_cuda,
     run_eval_suite,
     submit_benchmark_record,
@@ -185,7 +187,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--num-kv-heads", type=int, default=8)
     parser.add_argument("--head-dim", type=int, default=128)
     parser.add_argument("--context-limit", type=int, default=32768)
+    parser.add_argument("--release-date", default="", help="Base model release date YYYY-MM-DD (auto-fetched from HF if omitted)")
+    parser.add_argument("--quantizer", default="", help="Override quantizer org (e.g. unsloth, bartowski, upstream)")
     parser.add_argument("--supports-thinking", action="store_true")
+    parser.add_argument("--no-stream", action="store_true", help="Disable live token-by-token streaming output")
 
     parser.add_argument("--llama-dir", type=Path, default=Path("/content/llama.cpp"), help="llama.cpp source/build root")
     parser.add_argument("--llama-bin-dir", type=Path, default=None, help="Existing llama.cpp binary folder")
@@ -226,6 +231,13 @@ def main() -> int:
 
     job = build_job_spec_from_args(args, gpu_profile)
     arch = ModelArchitecture.from_dict(job["architecture"])
+    if not arch.release_date:
+        arch.release_date = args.release_date or fetch_hf_release_date(job.get("hf_base_repo", ""))
+    hw = detect_colab_hardware_profile()
+    print(
+        f"[AI-Portal Colab] Instance: {hw.environment} | Bandwidth: {hw.memory_bandwidth_gbps} GB/s | "
+        f"RAM: {hw.system_ram_gb} GB | Release: {arch.release_date or 'N/A'}"
+    )
     tasks_path = Path(__file__).resolve().parent / "eval_tasks.json"
     eval_tasks = json.loads(tasks_path.read_text(encoding="utf-8"))
 
@@ -252,6 +264,8 @@ def main() -> int:
             logits_file=logits_file,
             runtime_cfg=rt,
             ppl_chunks=args.ppl_chunks,
+            quantizer=args.quantizer or str(q.get("quantizer", "")),
+            stream_tokens=not args.no_stream,
         )
         if res.is_reference and res.ppl_wikitext2 is not None:
             ref_ppl = res.ppl_wikitext2
@@ -261,8 +275,9 @@ def main() -> int:
         res.overall_score = compute_overall_score(res)
         quants_results.append(res)
         print(
-            f"    [OK] {res.quant_name}: tg128={res.tg128_tps:.1f} tok/s | "
-            f"KL={res.kl_divergence} | Intel={res.intelligence_index} | General={res.overall_score}"
+            f"    [OK] {res.quant_name} ({res.quantizer}): tg128={res.tg128_tps:.1f} tok/s | TTFT={res.ttft_ms:.0f}ms | "
+            f"KL={res.kl_divergence} | Intel={res.intelligence_index} | General={res.overall_score} | "
+            f"Tokens In/Out={res.total_input_tokens}/{res.total_output_tokens} (${res.simulated_cost_usd_1_5:.5f})"
         )
 
     record = ModelBenchmarkRecord(

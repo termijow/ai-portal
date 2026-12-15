@@ -14,6 +14,46 @@ export interface ModelArchitecture {
   supports_thinking: boolean;
   supports_mtp: boolean;
   mmproj_file?: string;
+  release_date?: string;
+}
+
+export interface HardwareProfile {
+  environment: string;
+  gpu_name: string;
+  gpu_vram_gb: number;
+  system_ram_gb: number;
+  memory_bandwidth_gbps: number;
+  backend: string;
+  cpu_model: string;
+  colab_cu_per_hour: number;
+  run_duration_s: number;
+}
+
+export interface EvalTaskDetailItem {
+  id: string;
+  category: string;
+  check_type: string;
+  passed: boolean;
+  score?: number;
+  input_tokens?: number;
+  output_tokens?: number;
+  reasoning_tokens?: number;
+  cost_usd_1_5?: number;
+  latency_s?: number;
+  ttft_ms?: number;
+  gen_tps?: number;
+  final_net_worth_usd?: number;
+  roi_pct?: number;
+  error?: string;
+}
+
+export interface GpuCatalogEntry {
+  id: string;
+  label: string;
+  vram_gb: number;
+  bandwidth_gbps: number;
+  colab_cu_per_hour: number;
+  backend: string;
 }
 
 export interface RuntimeConfig {
@@ -46,6 +86,8 @@ export interface RuntimeConfig {
 
 export interface QuantEntry {
   quant_name: string;
+  quantizer?: string;
+  variant_id?: string;
   quant_slug: string;
   file_stem: string;
   gguf_file: string;
@@ -56,6 +98,8 @@ export interface QuantEntry {
   file_size_gb: number;
   is_reference: boolean;
   is_pareto: boolean;
+  fits_32gb_envelope?: boolean;
+  offload_strategy?: string;
   quality_score: number;
   pp512_tps: number;
   tg128_tps: number;
@@ -77,6 +121,15 @@ export interface QuantEntry {
   domain_scores?: Record<string, number>;
   intelligence_index?: number;
   overall_score?: number;
+  total_input_tokens?: number;
+  total_output_tokens?: number;
+  total_reasoning_tokens?: number;
+  simulated_cost_usd_1_5?: number;
+  total_eval_duration_s?: number;
+  vending_net_worth_usd?: number | null;
+  vending_roi_pct?: number | null;
+  hardware_profile?: HardwareProfile;
+  eval_tasks_detail?: EvalTaskDetailItem[];
   gpu_measured: string;
   llama_cpp_build: string;
   measured_at: string;
@@ -150,5 +203,6 @@ export interface GeneratedDataset {
   };
   models: ModelRecord[];
   gpu_tiers: Record<string, GpuTierEntry[]>;
+  gpu_catalog?: GpuCatalogEntry[];
   domain_weights?: Record<string, number>;
 }
