@@ -5,11 +5,11 @@
     "creator": "Alibaba / Qwen",
     "hf_base_repo": "Qwen/Qwen3.5-9B",
     "hf_gguf_repo": "unsloth/Qwen3.5-9B-GGUF",
-    "description": "Sweet-spot denso 9B para GPUs de 8GB–16GB VRAM en programación y matemáticas.",
+    "description": "Sweet-spot denso 9B acelerado con draft especulativo Qwen3.5-0.8B.",
     "tags": [
       "9b",
       "qwen3.5",
-      "coding",
+      "draft",
       "q4_k_m"
     ],
     "architecture": {
@@ -23,21 +23,27 @@
       "license": "Apache-2.0",
       "family": "Qwen",
       "supports_thinking": true,
+      "supports_mtp": true,
       "release_date": "2026-02-27"
     },
     "default_runtime_config": {
       "ngl": 99,
-      "ctx_size": 24576,
+      "ctx_size": 49152,
       "batch_size": 2048,
       "ubatch_size": 512,
-      "cache_type_k": "q8_0",
-      "cache_type_v": "q8_0",
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
       "flash_attn": "on",
       "fit": "off",
       "reasoning": "on",
       "thinking_level": "high",
-      "max_tokens": 16384,
-      "temperature": 0.0
+      "max_tokens": -1,
+      "temperature": 0.0,
+      "mtp": "on",
+      "spec_type": "draft-simple",
+      "draft_repo": "unsloth/Qwen3.5-0.8B-GGUF",
+      "draft_file": "Qwen3.5-0.8B-Q4_K_M.gguf",
+      "draft_n_max": 5
     },
     "quants": [
       {
@@ -52,10 +58,11 @@
     "creator": "Ornith AI",
     "hf_base_repo": "ornith-ai/Ornith-1.5-9B",
     "hf_gguf_repo": "ornith-ai/Ornith-1.5-9B-GGUF",
-    "description": "Modelo 9.2B basado en arquitectura Qwen3.5 optimizado para seguimiento de instrucciones.",
+    "description": "Modelo 9.2B Qwen3.5 acelerado con draft Qwen3.5-0.8B.",
     "tags": [
       "9b",
       "ornith",
+      "draft",
       "q4_k_m"
     ],
     "architecture": {
@@ -69,21 +76,27 @@
       "license": "MIT",
       "family": "Qwen3.5",
       "supports_thinking": true,
+      "supports_mtp": true,
       "release_date": "2026-08-18"
     },
     "default_runtime_config": {
       "ngl": 99,
-      "ctx_size": 24576,
+      "ctx_size": 49152,
       "batch_size": 2048,
       "ubatch_size": 512,
-      "cache_type_k": "q8_0",
-      "cache_type_v": "q8_0",
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
       "flash_attn": "on",
       "fit": "off",
       "reasoning": "on",
       "thinking_level": "high",
-      "max_tokens": 16384,
-      "temperature": 0.0
+      "max_tokens": -1,
+      "temperature": 0.0,
+      "mtp": "on",
+      "spec_type": "draft-simple",
+      "draft_repo": "unsloth/Qwen3.5-0.8B-GGUF",
+      "draft_file": "Qwen3.5-0.8B-Q4_K_M.gguf",
+      "draft_n_max": 5
     },
     "quants": [
       {
@@ -98,7 +111,7 @@
     "creator": "PrismML",
     "hf_base_repo": "Qwen/Qwen3.8-27B",
     "hf_gguf_repo": "prism-ml/Ternary-Bonsai-2-27B-gguf",
-    "description": "Modelo 27B cuantizado nativo en pesos ternarios PTQ1_0 (1.75 bpw, 5.54 GB en disco).",
+    "description": "Modelo 27B ternario nativo PTQ1_0 (1.75 bpw, 5.54 GB en disco).",
     "tags": [
       "27b",
       "ternary",
@@ -116,21 +129,27 @@
       "license": "Apache-2.0",
       "family": "Qwen3.5",
       "supports_thinking": true,
+      "supports_mtp": false,
       "release_date": "2026-09-16"
     },
     "default_runtime_config": {
       "ngl": 99,
-      "ctx_size": 16384,
+      "ctx_size": 49152,
       "batch_size": 2048,
       "ubatch_size": 512,
-      "cache_type_k": "q8_0",
-      "cache_type_v": "q8_0",
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
       "flash_attn": "on",
       "fit": "off",
       "reasoning": "on",
       "thinking_level": "high",
-      "max_tokens": 16384,
-      "temperature": 0.0
+      "max_tokens": -1,
+      "temperature": 0.0,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4
     },
     "quants": [
       {

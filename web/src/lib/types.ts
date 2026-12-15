@@ -130,6 +130,8 @@ export interface QuantEntry {
   total_eval_duration_s?: number;
   vending_net_worth_usd?: number | null;
   vending_roi_pct?: number | null;
+  avg_eval_tps?: number | null;
+  eval_speculative_mode?: string;
   hardware_profile?: HardwareProfile;
   eval_tasks_detail?: EvalTaskDetailItem[];
   gpu_measured: string;

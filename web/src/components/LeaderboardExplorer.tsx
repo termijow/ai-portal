@@ -303,7 +303,14 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
                       {quant.kl_divergence !== null ? quant.kl_divergence.toFixed(3) : 'N/A'}
                     </td>
                     <td className="px-3 py-4 font-mono-tech text-sm font-bold text-white">
-                      {quant.tg128_tps} <span className="text-xs font-normal text-zinc-400">tok/s</span>
+                      <div>
+                        {quant.tg128_tps} <span className="text-xs font-normal text-zinc-400">tok/s</span>
+                      </div>
+                      {quant.avg_eval_tps && quant.avg_eval_tps > 0 && quant.eval_speculative_mode && quant.eval_speculative_mode !== 'none' && (
+                        <div className="mt-0.5 text-[10px] font-normal text-emerald-300">
+                          c/MTP ({quant.eval_speculative_mode}): {quant.avg_eval_tps.toFixed(1)} t/s
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-4 font-mono-tech text-xs font-semibold text-amber-300">
                       {(quant.vram_total_8k_mib / 1024).toFixed(2)} GB

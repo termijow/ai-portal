@@ -166,6 +166,37 @@ class PortalState:
             "intelligence_url": f"{self.site_url}/intelligence/",
         }
 
+    def reset_all(self) -> dict[str, Any]:
+        """Remove all stored benchmark JSON files and presets, compiling a clean empty dataset."""
+        import shutil
+
+        deleted = 0
+        with self.lock:
+            self.benchmarks_dir.mkdir(parents=True, exist_ok=True)
+            for path in self.benchmarks_dir.glob("*.json"):
+                path.unlink(missing_ok=True)
+                deleted += 1
+            if self.presets_dir.exists():
+                for child in self.presets_dir.iterdir():
+                    if child.is_dir():
+                        shutil.rmtree(child, ignore_errors=True)
+                    elif child.suffix in (".conf", ".json"):
+                        child.unlink(missing_ok=True)
+            compiled = ingest_all(
+                self.benchmarks_dir,
+                self.generated_json,
+                self.presets_dir,
+                self.site_url,
+            )
+            compiled["domain_weights"] = DOMAIN_WEIGHTS
+            self.dataset = compiled
+        return {
+            "ok": True,
+            "action": "reset",
+            "deleted_models": deleted,
+            "total_models": 0,
+        }
+
 
 def make_handler(state: PortalState) -> type[BaseHTTPRequestHandler]:
     """Bind PortalState to a thread-safe BaseHTTPRequestHandler subclass."""
@@ -342,6 +373,28 @@ def make_handler(state: PortalState) -> type[BaseHTTPRequestHandler]:
             parsed = urlparse(self.path)
             path = unquote(parsed.path).rstrip("/")
             query = parse_qs(parsed.query)
+
+            if path == "/api/benchmarks/reset":
+                if not self._check_auth():
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Invalid or missing API key"})
+                    return
+                confirmed = (query.get("confirm") or ["0"])[0] in ("1", "true", "yes")
+                try:
+                    c_len = int(self.headers.get("Content-Length", "0") or 0)
+                except ValueError:
+                    c_len = 0
+                if not confirmed and 0 < c_len <= 4096:
+                    try:
+                        body = json.loads(self.rfile.read(c_len).decode("utf-8"))
+                        confirmed = bool(isinstance(body, dict) and body.get("confirm") is True)
+                    except Exception:
+                        confirmed = False
+                if not confirmed:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Pass confirm=1 or {\"confirm\": true} to reset portal data"})
+                    return
+                res = state.reset_all()
+                self._send_json(HTTPStatus.OK, res)
+                return
 
             if path != "/api/benchmarks/submit":
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown POST endpoint: {path}"})

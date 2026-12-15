@@ -146,6 +146,8 @@ def enrich_model_record(
             "total_eval_duration_s": q.total_eval_duration_s,
             "vending_net_worth_usd": q.vending_net_worth_usd,
             "vending_roi_pct": q.vending_roi_pct,
+            "avg_eval_tps": q.avg_eval_tps,
+            "eval_speculative_mode": q.eval_speculative_mode,
             "hardware_profile": asdict(q.hardware_profile),
             "eval_tasks_detail": q.eval_tasks_detail,
             "gpu_measured": q.gpu_measured,

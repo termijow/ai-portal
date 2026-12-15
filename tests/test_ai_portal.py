@@ -463,6 +463,30 @@ class KVStore:
                     urllib.request.urlopen(f"{base_url}/models/missing-model-xyz/", timeout=5)
                 self.assertEqual(ctx_404.exception.code, 404)
                 ctx_404.exception.close()
+
+                # POST /api/benchmarks/reset requires auth & confirm=true, then clears catalog to 0 models
+                reset_unauth = urllib.request.Request(
+                    f"{base_url}/api/benchmarks/reset?confirm=1",
+                    data=b"{}",
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx_ru:
+                    urllib.request.urlopen(reset_unauth, timeout=5)
+                self.assertEqual(ctx_ru.exception.code, 401)
+                ctx_ru.exception.close()
+
+                reset_auth = urllib.request.Request(
+                    f"{base_url}/api/benchmarks/reset?confirm=1",
+                    data=b'{"confirm": true}',
+                    headers={"Content-Type": "application/json", "Authorization": "Bearer secret-token"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(reset_auth, timeout=5) as resp:
+                    r_json = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(r_json["ok"])
+                self.assertEqual(r_json["deleted_models"], 5)
+                self.assertEqual(r_json["total_models"], 0)
             finally:
                 httpd.shutdown()
                 httpd.server_close()

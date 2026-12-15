@@ -52,21 +52,28 @@ def stream_chat_completion(
     server_url: str,
     messages: list[dict[str, str]],
     *,
-    max_tokens: int = 16384,
+    max_tokens: int = -1,
     temperature: float = 0.0,
-    timeout_s: int = 600,
+    timeout_s: int = 900,
     on_token: Callable[[str, bool], None] | None = None,
 ) -> StreamCallResult:
-    """Call /v1/chat/completions with stream=True and emit every token live."""
+    """Call /v1/chat/completions with stream=True and emit every token live.
+
+    When max_tokens <= 0, sets n_predict=-1 so llama-server uses the full remaining context window.
+    Includes a lossless degenerate repetition-loop guard (12x identical 120-char tail blocks).
+    """
     est_in = sum(estimate_tokens_fallback(m.get("content", "")) for m in messages) + len(messages) * 6
-    payload = {
+    payload: dict[str, Any] = {
         "model": "localmodel",
         "messages": messages,
         "temperature": temperature,
-        "max_tokens": max_tokens,
         "stream": True,
         "stream_options": {"include_usage": True},
     }
+    if max_tokens > 0:
+        payload["max_tokens"] = max_tokens
+    else:
+        payload["n_predict"] = -1
     req = urllib.request.Request(
         f"{server_url.rstrip('/')}/v1/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
@@ -85,6 +92,8 @@ def stream_chat_completion(
     llama_pred_tps = 0.0
     llama_prompt_tps = 0.0
     llama_prompt_ms = 0.0
+    repeat_loop_hit = False
+    tail_buf = ""
 
     try:
         with urllib.request.urlopen(req, timeout=timeout_s) as resp:
@@ -141,6 +150,15 @@ def stream_chat_completion(
                     approx_out_chunks += 1
                     if on_token:
                         on_token(text_tok, False)
+
+                piece = reason_tok or text_tok
+                if piece:
+                    tail_buf = (tail_buf + piece)[-1600:]
+                    if len(tail_buf) >= 1440:
+                        unit = tail_buf[-120:]
+                        if unit * 12 == tail_buf[-1440:]:
+                            repeat_loop_hit = True
+                            break
     except Exception as exc:
         elapsed = round(max(0.01, time.time() - t0), 2)
         partial_out = "".join(content_parts)
@@ -190,6 +208,11 @@ def stream_chat_completion(
     gen_dur = max(0.05, elapsed - (ttft_ms / 1000.0)) if ttft_ms / 1000.0 < elapsed else elapsed
     gen_tps = llama_pred_tps if llama_pred_tps > 0 else round(out_toks / gen_dur, 2)
     is_unclosed = bool(reasoning.strip() and not content.strip())
+    err_str = ""
+    if repeat_loop_hit:
+        err_str = f"REPEAT_LOOP ({out_toks} tok)"
+    elif is_unclosed:
+        err_str = f"UNCLOSED_THINK ({out_toks} tok)"
 
     return StreamCallResult(
         content=content,
@@ -203,7 +226,7 @@ def stream_chat_completion(
         ttft_ms=round(ttft_ms, 1),
         gen_tps=round(gen_tps, 2),
         prompt_tps=round(llama_prompt_tps, 2),
-        error=f"UNCLOSED_THINK ({out_toks} tok)" if is_unclosed else "",
+        error=err_str,
         unclosed_thinking=is_unclosed,
     )
 
@@ -506,8 +529,8 @@ def run_vending_simulation(
     server_url: str,
     *,
     max_turns: int = 12,
-    request_timeout: int = 600,
-    max_tokens: int = 16384,
+    request_timeout: int = 900,
+    max_tokens: int = -1,
     on_token: Callable[[str, bool], None] | None = None,
 ) -> dict[str, Any]:
     """Run multi-turn autonomous capital simulation ($500 -> Net Worth) over 8 simulated days."""

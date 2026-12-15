@@ -187,7 +187,7 @@ class RuntimeConfig:
     fit: str = "off"
     reasoning: str = "off"
     thinking_level: str = "off"
-    max_tokens: int = 8192
+    max_tokens: int = -1
     temperature: float = 0.6
     top_p: float = 0.95
     top_k: int = 20
@@ -195,10 +195,14 @@ class RuntimeConfig:
     presence_penalty: float = 0.0
     spec_type: str = "none"
     mtp: str = "off"
+    draft_repo: str = ""
+    draft_file: str = ""
+    draft_n_max: int = 4
     override_tensor: str = ""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "RuntimeConfig":
+        raw_max_tok = data.get("max_tokens", -1)
         return cls(
             ngl=int(data.get("ngl", 99)),
             ctx_size=int(data.get("ctx_size", 8192)),
@@ -210,7 +214,7 @@ class RuntimeConfig:
             fit=str(data.get("fit", "off")),
             reasoning=str(data.get("reasoning", "off")),
             thinking_level=str(data.get("thinking_level", "off")),
-            max_tokens=int(data.get("max_tokens", 8192)),
+            max_tokens=int(raw_max_tok if raw_max_tok is not None else -1),
             temperature=float(data.get("temperature", 0.6)),
             top_p=float(data.get("top_p", 0.95)),
             top_k=int(data.get("top_k", 20)),
@@ -218,6 +222,9 @@ class RuntimeConfig:
             presence_penalty=float(data.get("presence_penalty", 0.0)),
             spec_type=str(data.get("spec_type", "none")),
             mtp=str(data.get("mtp", "off")),
+            draft_repo=str(data.get("draft_repo", "")),
+            draft_file=str(data.get("draft_file", "")),
+            draft_n_max=int(data.get("draft_n_max", 4)),
             override_tensor=str(data.get("override_tensor", "")),
         )
 
@@ -265,6 +272,8 @@ class QuantBenchmark:
     total_eval_duration_s: float = 0.0
     vending_net_worth_usd: float | None = None
     vending_roi_pct: float | None = None
+    avg_eval_tps: float | None = None
+    eval_speculative_mode: str = "none"
 
     @property
     def variant_id(self) -> str:
@@ -346,6 +355,8 @@ class QuantBenchmark:
             total_eval_duration_s=float(data.get("total_eval_duration_s", 0.0) or 0.0),
             vending_net_worth_usd=_opt_float(data.get("vending_net_worth_usd")),
             vending_roi_pct=_opt_float(data.get("vending_roi_pct")),
+            avg_eval_tps=_opt_float(data.get("avg_eval_tps")),
+            eval_speculative_mode=str(data.get("eval_speculative_mode", "none") or "none"),
         )
 
 

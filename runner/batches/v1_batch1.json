@@ -23,21 +23,27 @@
       "license": "Apache-2.0",
       "family": "Qwen",
       "supports_thinking": true,
+      "supports_mtp": false,
       "release_date": "2026-02-28"
     },
     "default_runtime_config": {
       "ngl": 99,
-      "ctx_size": 24576,
+      "ctx_size": 49152,
       "batch_size": 2048,
       "ubatch_size": 512,
-      "cache_type_k": "q8_0",
-      "cache_type_v": "q8_0",
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
       "flash_attn": "on",
       "fit": "off",
       "reasoning": "on",
       "thinking_level": "high",
-      "max_tokens": 16384,
-      "temperature": 0.0
+      "max_tokens": -1,
+      "temperature": 0.0,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4
     },
     "quants": [
       {
@@ -70,21 +76,27 @@
       "license": "LFM-1.0",
       "family": "Liquid",
       "supports_thinking": true,
+      "supports_mtp": false,
       "release_date": "2026-10-23"
     },
     "default_runtime_config": {
       "ngl": 99,
-      "ctx_size": 24576,
+      "ctx_size": 49152,
       "batch_size": 2048,
       "ubatch_size": 512,
-      "cache_type_k": "q8_0",
-      "cache_type_v": "q8_0",
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
       "flash_attn": "on",
       "fit": "off",
       "reasoning": "on",
       "thinking_level": "high",
-      "max_tokens": 16384,
-      "temperature": 0.0
+      "max_tokens": -1,
+      "temperature": 0.0,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4
     },
     "quants": [
       {
@@ -99,11 +111,11 @@
     "creator": "OpenBMB",
     "hf_base_repo": "openbmb/MiniCPM5-2B",
     "hf_gguf_repo": "openbmb/MiniCPM5-2B-GGUF",
-    "description": "Modelo 2.5B ligero de OpenBMB para ejecución local en 4 GB VRAM.",
+    "description": "Modelo 2.5B ligero de OpenBMB acelerado con DSpark speculative decoding.",
     "tags": [
       "2b",
       "minicpm",
-      "edge",
+      "dspark",
       "q4_k_m"
     ],
     "architecture": {
@@ -117,21 +129,27 @@
       "license": "Apache-2.0",
       "family": "MiniCPM",
       "supports_thinking": true,
+      "supports_mtp": true,
       "release_date": "2026-09-06"
     },
     "default_runtime_config": {
       "ngl": 99,
-      "ctx_size": 24576,
+      "ctx_size": 49152,
       "batch_size": 2048,
       "ubatch_size": 512,
-      "cache_type_k": "q8_0",
-      "cache_type_v": "q8_0",
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
       "flash_attn": "on",
       "fit": "off",
       "reasoning": "on",
       "thinking_level": "high",
-      "max_tokens": 16384,
-      "temperature": 0.0
+      "max_tokens": -1,
+      "temperature": 0.0,
+      "mtp": "on",
+      "spec_type": "draft-dspark",
+      "draft_repo": "openbmb/MiniCPM5-2B-DSpark-GGUF",
+      "draft_file": "MiniCPM5-2.6B-DSpark.gguf",
+      "draft_n_max": 7
     },
     "quants": [
       {

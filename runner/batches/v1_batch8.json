@@ -5,12 +5,12 @@
     "creator": "Alibaba / Qwen",
     "hf_base_repo": "Qwen/Qwen4-35B-A3B",
     "hf_gguf_repo": "unsloth/Qwen4-35B-A3B-GGUF",
-    "description": "MoE Qwen4 con tabla Engram (56.4B totales, 3B activos) en UD-Q4_K_M (32.77 GB, 2 shards). Requiere A100 40GB en Colab o --fit.",
+    "description": "MoE Qwen4 con Engram + MTP nativo integrado (32.77 GB en UD-Q4_K_M). Requiere A100 40GB en Colab.",
     "tags": [
       "35b",
       "moe",
       "qwen4",
-      "engram",
+      "mtp",
       "ud-q4_k_m"
     ],
     "architecture": {
@@ -24,11 +24,12 @@
       "license": "Apache-2.0",
       "family": "Qwen4",
       "supports_thinking": true,
+      "supports_mtp": true,
       "release_date": "2026-12-03"
     },
     "default_runtime_config": {
       "ngl": 99,
-      "ctx_size": 16384,
+      "ctx_size": 32768,
       "batch_size": 2048,
       "ubatch_size": 512,
       "cache_type_k": "q4_0",
@@ -37,8 +38,13 @@
       "fit": "on",
       "reasoning": "on",
       "thinking_level": "high",
-      "max_tokens": 16384,
-      "temperature": 0.0
+      "max_tokens": -1,
+      "temperature": 0.0,
+      "mtp": "on",
+      "spec_type": "draft-mtp",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 3
     },
     "quants": [
       {
@@ -57,11 +63,11 @@
     "creator": "Nanbeige",
     "hf_base_repo": "Nanbeige/Nanbeige4.3-3B",
     "hf_gguf_repo": "Nanbeige/Nanbeige4.3-3B-GGUF",
-    "description": "Re-evaluación justa de Nanbeige 4.3 3B Q4_K_M frente a la suite difícil Vals v2.",
+    "description": "Nanbeige 4.3 3B Q4_K_M con DFlash2 (7 draft tokens) evaluado en Vals v2 Hard y contexto amplio.",
     "tags": [
       "3b",
       "agentic",
-      "thinking",
+      "dflash2",
       "q4_k_m",
       "vals-v2"
     ],
@@ -76,21 +82,27 @@
       "license": "Apache-2.0",
       "family": "Nanbeige4.3",
       "supports_thinking": true,
+      "supports_mtp": true,
       "release_date": "2026-12-08"
     },
     "default_runtime_config": {
       "ngl": 99,
-      "ctx_size": 24576,
+      "ctx_size": 49152,
       "batch_size": 2048,
       "ubatch_size": 512,
-      "cache_type_k": "q8_0",
-      "cache_type_v": "q8_0",
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
       "flash_attn": "on",
       "fit": "off",
       "reasoning": "on",
       "thinking_level": "high",
-      "max_tokens": 16384,
-      "temperature": 0.0
+      "max_tokens": -1,
+      "temperature": 0.0,
+      "mtp": "on",
+      "spec_type": "draft-dflash2",
+      "draft_repo": "Nanbeige/Nanbeige4.3-3B-Dflash2-GGUF",
+      "draft_file": "Nanbeige4.3-3B-Dflash2-Q4_K_M.gguf",
+      "draft_n_max": 7
     },
     "quants": [
       {

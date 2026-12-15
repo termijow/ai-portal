@@ -195,7 +195,14 @@ export function ModelDeepDive({ model: initialModel, initialQuant }: ModelDeepDi
                       </span>
                     </td>
                     <td className="px-2.5 py-3.5 font-mono-tech text-white">
-                      {q.pp512_tps.toFixed(0)} / <strong>{q.tg128_tps.toFixed(1)}</strong> t/s
+                      <div>
+                        {q.pp512_tps.toFixed(0)} / <strong>{q.tg128_tps.toFixed(1)}</strong> t/s
+                      </div>
+                      {q.avg_eval_tps && q.avg_eval_tps > 0 && q.eval_speculative_mode && q.eval_speculative_mode !== 'none' && (
+                        <div className="mt-0.5 text-[10px] text-emerald-300">
+                          c/MTP ({q.eval_speculative_mode}): {q.avg_eval_tps.toFixed(1)} t/s
+                        </div>
+                      )}
                     </td>
                     <td className="px-2.5 py-3.5 font-mono-tech text-amber-300">
                       {(q.vram_total_8k_mib / 1024).toFixed(1)} / {(q.vram_total_32k_mib / 1024).toFixed(1)} GB

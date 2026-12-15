@@ -587,8 +587,8 @@ def run_eval_suite(
     *,
     stream_tokens: bool = True,
     include_vending_sim: bool = True,
-    max_tokens: int = 16384,
-    request_timeout: int = 600,
+    max_tokens: int = -1,
+    request_timeout: int = 900,
     artifacts_dir: Path | None = None,
     artifact_prefix: str = "",
 ) -> dict[str, Any]:
@@ -794,6 +794,28 @@ def _find_binary(llama_bin_dir: Path | None, name: str) -> str:
     raise FileNotFoundError(f"Could not locate llama.cpp binary '{name}'. Set --llama-bin-dir.")
 
 
+def _start_llama_server(cmd: list[str], port: int = 8989, timeout_s: int = 180) -> tuple[subprocess.Popen[str] | None, str]:
+    """Start llama-server subprocess and wait for HTTP /health=200; return (proc, error_tail)."""
+    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            err_tail = (proc.stderr.read() if proc.stderr else "")[-450:]
+            return None, f"exit={proc.returncode}: {err_tail}"
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2) as resp:
+                if resp.status == 200:
+                    return proc, ""
+        except Exception:
+            time.sleep(1.0)
+    proc.terminate()
+    try:
+        proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+    return None, f"healthcheck timeout after {timeout_s}s"
+
+
 def download_gguf_for_quant(hf_repo: str, gguf_file: str, shard_files: list[str], dest_dir: Path) -> Path:
     """Download single or multi-shard GGUF file from Hugging Face Hub."""
     from huggingface_hub import hf_hub_download
@@ -938,7 +960,7 @@ def measure_quant_cuda(
                 fallback_m = parse_perplexity_output(std_proc.stdout + "\n" + std_proc.stderr)
                 ppl_metrics["ppl"] = fallback_m["ppl"]
 
-        # 3. Real VRAM measurement & deterministic multi-domain Vals eval suite via llama-server
+        # 3. Real VRAM measurement & deterministic multi-domain Vals eval suite via llama-server (with MTP/Draft when available)
         eval_metrics: dict[str, Any] = {
             "eval_pass_rate": 0.0,
             "eval_json_valid_rate": 0.0,
@@ -946,10 +968,24 @@ def measure_quant_cuda(
             "domain_scores": {},
             "intelligence_index": 0.0,
             "eval_tasks_detail": [],
+            "avg_eval_tps": 0.0,
         }
+        draft_path: Path | None = None
+        if runtime_cfg.draft_repo and runtime_cfg.draft_file:
+            try:
+                draft_path = download_gguf_for_quant(
+                    runtime_cfg.draft_repo,
+                    runtime_cfg.draft_file,
+                    [],
+                    tmp_root / "_draft",
+                )
+            except Exception as exc:
+                print(f"[WARN] Could not fetch draft {runtime_cfg.draft_repo}/{runtime_cfg.draft_file}: {exc}")
+                draft_path = None
+
         baseline_vram = query_nvidia_vram_used_mib()
         vram_total_8k = 0.0
-        server_cmd = [
+        base_server_cmd = [
             server_bin,
             "-m",
             str(model_path),
@@ -957,6 +993,8 @@ def measure_quant_cuda(
             "127.0.0.1",
             "--port",
             "8989",
+            "-n",
+            "-1",
             "-ngl",
             str(runtime_cfg.ngl),
             "-c",
@@ -974,46 +1012,70 @@ def measure_quant_cuda(
             "--jinja",
         ]
         if runtime_cfg.fit == "on":
-            server_cmd.extend(["--fit", "on"])
+            base_server_cmd.extend(["--fit", "on"])
         if runtime_cfg.override_tensor:
-            server_cmd.extend(["-ot", runtime_cfg.override_tensor])
-        server_proc = subprocess.Popen(
-            server_cmd,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
-            text=True,
-        )
+            base_server_cmd.extend(["-ot", runtime_cfg.override_tensor])
+
+        requested_spec = runtime_cfg.spec_type
+        if requested_spec in ("", "none") and runtime_cfg.mtp == "on":
+            requested_spec = "draft-mtp"
+        spec_flags: list[str] = []
+        if requested_spec not in ("", "none"):
+            if draft_path is not None:
+                spec_flags.extend(
+                    [
+                        "--spec-type",
+                        requested_spec,
+                        "--spec-draft-n-max",
+                        str(max(1, runtime_cfg.draft_n_max)),
+                        "--model-draft",
+                        str(draft_path),
+                        "-ngld",
+                        "99",
+                        "-ctkd",
+                        runtime_cfg.cache_type_k,
+                    ]
+                )
+            elif requested_spec == "ngram-cache":
+                spec_flags.extend(["--spec-type", "ngram-cache"])
+            elif requested_spec == "draft-mtp":
+                spec_flags.extend(
+                    [
+                        "--spec-type",
+                        "draft-mtp",
+                        "--spec-draft-n-max",
+                        str(max(1, runtime_cfg.draft_n_max)),
+                    ]
+                )
+
+        actual_spec_mode = requested_spec if spec_flags else "none"
+        server_proc, start_err = _start_llama_server([*base_server_cmd, *spec_flags])
+        if server_proc is None and spec_flags:
+            print(f"[WARN] Speculative/MTP ({actual_spec_mode}) unavailable ({start_err[:180]}); retrying standard llama-server...")
+            actual_spec_mode = "none"
+            server_proc, start_err = _start_llama_server(base_server_cmd)
+        if server_proc is None and start_err:
+            print(f"[WARN] llama-server failed to start: {start_err}")
+
         try:
-            deadline = time.time() + 180
-            ready = False
-            while time.time() < deadline:
-                if server_proc.poll() is not None:
-                    err_tail = (server_proc.stderr.read() if server_proc.stderr else "")[-400:]
-                    print(f"[WARN] llama-server exited early ({server_proc.returncode}): {err_tail}")
-                    break
-                try:
-                    with urllib.request.urlopen("http://127.0.0.1:8989/health", timeout=2) as resp:
-                        if resp.status == 200:
-                            ready = True
-                            break
-                except Exception:
-                    time.sleep(1.0)
-            if ready:
+            if server_proc is not None:
                 eval_metrics = run_eval_suite(
                     "http://127.0.0.1:8989",
                     eval_tasks,
                     stream_tokens=stream_tokens,
-                    max_tokens=max(16384, int(getattr(runtime_cfg, "max_tokens", 16384) or 16384)),
+                    max_tokens=int(getattr(runtime_cfg, "max_tokens", -1) or -1),
+                    request_timeout=900,
                     artifacts_dir=artifacts_dir,
                     artifact_prefix=f"{slugify(quant_name)}_{slugify(resolved_quantizer)}",
                 )
                 vram_total_8k = max(0.0, round(query_nvidia_vram_used_mib() - baseline_vram, 1))
         finally:
-            server_proc.terminate()
-            try:
-                server_proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                server_proc.kill()
+            if server_proc is not None:
+                server_proc.terminate()
+                try:
+                    server_proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    server_proc.kill()
 
         est_8k = estimate_vram_breakdown(arch, QuantBenchmark(
             quant_name=quant_name,
@@ -1090,7 +1152,12 @@ def measure_quant_cuda(
             total_eval_duration_s=float(eval_metrics.get("total_eval_duration_s", 0.0)),
             vending_net_worth_usd=eval_metrics.get("vending_net_worth_usd"),
             vending_roi_pct=eval_metrics.get("vending_roi_pct"),
-            notes=f"Quantizer: {resolved_quantizer} | {hw_profile.environment} ({hw_profile.memory_bandwidth_gbps} GB/s)",
+            avg_eval_tps=eval_metrics.get("avg_eval_tps") or None,
+            eval_speculative_mode=actual_spec_mode,
+            notes=(
+                f"Quantizer: {resolved_quantizer} | {hw_profile.environment} ({hw_profile.memory_bandwidth_gbps} GB/s)"
+                + (f" | Spec: {actual_spec_mode}" if actual_spec_mode != "none" else "")
+            ),
         )
         quant_obj.overall_score = compute_overall_score(quant_obj)
         return quant_obj

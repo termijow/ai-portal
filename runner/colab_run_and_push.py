@@ -296,6 +296,7 @@ def parse_args() -> argparse.Namespace:
         help="Optional Bearer/X-API-Key token for AI-Portal ingest",
     )
     parser.add_argument("--no-push", action="store_true", help="Skip HTTP POST even when --server-url is set")
+    parser.add_argument("--reset-portal", action="store_true", help="Reset all benchmarks on --server-url before starting (or alone)")
     parser.add_argument(
         "--on-exists",
         choices=["ask", "skip", "overwrite"],
@@ -483,7 +484,8 @@ def _run_single_job(
             res.overall_score = compute_overall_score(res)
             quants_results.append(res)
             print(
-                f"    [OK] {res.quant_name} ({res.quantizer}): tg128={res.tg128_tps:.1f} tok/s | TTFT={res.ttft_ms:.0f}ms | "
+                f"    [OK] {res.quant_name} ({res.quantizer}): sin_MTP={res.tg128_tps:.1f} tok/s | "
+                f"con_MTP({res.eval_speculative_mode})={res.avg_eval_tps or 0.0:.1f} tok/s | TTFT={res.ttft_ms:.0f}ms | "
                 f"KL={res.kl_divergence} | Intel={res.intelligence_index} | General={res.overall_score} | "
                 f"Tokens In/Out={res.total_input_tokens}/{res.total_output_tokens} (${res.simulated_cost_usd_1_5:.5f})"
             )
@@ -540,8 +542,32 @@ def ensure_node_available() -> None:
             print(f"[WARN] Could not auto-install nodejs: {exc}")
 
 
+def reset_portal_data(server_url: str, api_key: str = "") -> dict[str, Any]:
+    """Call POST /api/benchmarks/reset?confirm=1 to clear all benchmarks on the server."""
+    endpoint = f"{server_url.rstrip('/')}/api/benchmarks/reset?confirm=1"
+    headers = {"Content-Type": "application/json", "User-Agent": "ai-portal-colab-runner/1.0"}
+    if api_key.strip():
+        headers["Authorization"] = f"Bearer {api_key.strip()}"
+        headers["X-API-Key"] = api_key.strip()
+    req = urllib.request.Request(endpoint, data=b'{"confirm": true}', headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
 def main() -> int:
     args = parse_args()
+    if args.reset_portal:
+        if not args.server_url:
+            raise SystemExit("--reset-portal requires --server-url")
+        if not (args.force or args.on_exists == "overwrite"):
+            ans = input(f"⚠️  ¿Borrar TODOS los datos actuales en {args.server_url}? [escribir 'si' para confirmar]: ").strip().lower()
+            if ans not in ("s", "si", "sí", "y", "yes"):
+                print("🛑 Reset cancelado.")
+                return 0
+        resp = reset_portal_data(args.server_url, args.api_key)
+        print(f"[AI-Portal] Servidor limpiado: {json.dumps(resp)}")
+        if not args.queue and not args.config and not args.hf_repo:
+            return 0
     gpu_profile = detect_colab_cuda_profile()
     print(
         f"[AI-Portal Colab] GPU detected: {gpu_profile['name']} "
