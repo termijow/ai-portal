@@ -203,7 +203,108 @@ class TestAiPortal(unittest.TestCase):
     def test_multidomain_vals_graders_and_scoring(self) -> None:
         tasks = json.loads((ROOT_DIR / "runner" / "eval_tasks.json").read_text(encoding="utf-8"))
         by_id = {t["id"]: t for t in tasks}
-        self.assertEqual(len(tasks), 26)
+        self.assertEqual(len(tasks), 41)
+
+        # V2 Hard tasks deterministic graders
+        self.assertTrue(evaluate_single_task(
+            by_id["code-lcb-dijkstra-kth-27"],
+            "import heapq\n"
+            "def min_cost_with_coupons(n, edges, src, dst, k):\n"
+            "    adj = [[] for _ in range(n)]\n"
+            "    for u, v, w in edges:\n        adj[u].append((v, w))\n"
+            "    INF = 10**18\n"
+            "    dist = [[INF] * (k + 1) for _ in range(n)]\n"
+            "    dist[src][0] = 0\n"
+            "    pq = [(0, src, 0)]\n"
+            "    while pq:\n"
+            "        d, u, used = heapq.heappop(pq)\n"
+            "        if d > dist[u][used]: continue\n"
+            "        for v, w in adj[u]:\n"
+            "            if d + w < dist[v][used]:\n"
+            "                dist[v][used] = d + w\n"
+            "                heapq.heappush(pq, (d + w, v, used))\n"
+            "            if used < k and d + w // 2 < dist[v][used + 1]:\n"
+            "                dist[v][used + 1] = d + w // 2\n"
+            "                heapq.heappush(pq, (d + w // 2, v, used + 1))\n"
+            "    ans = min(dist[dst])\n"
+            "    return -1 if ans >= INF else ans\n",
+        ))
+        self.assertTrue(evaluate_single_task(
+            by_id["code-lcb-regex-dp-28"],
+            "def is_match(s, p):\n"
+            "    m, n = len(s), len(p)\n"
+            "    dp = [[False] * (n + 1) for _ in range(m + 1)]\n"
+            "    dp[0][0] = True\n"
+            "    for j in range(2, n + 1):\n"
+            "        if p[j - 1] == '*': dp[0][j] = dp[0][j - 2]\n"
+            "    for i in range(1, m + 1):\n"
+            "        for j in range(1, n + 1):\n"
+            "            if p[j - 1] == '*':\n"
+            "                dp[i][j] = dp[i][j - 2] or (p[j - 2] in (s[i - 1], '.') and dp[i - 1][j])\n"
+            "            elif p[j - 1] in (s[i - 1], '.'):\n"
+            "                dp[i][j] = dp[i - 1][j - 1]\n"
+            "    return dp[m][n]\n",
+        ))
+        self.assertFalse(evaluate_single_task(
+            by_id["code-lcb-regex-dp-28"],
+            "import re\ndef is_match(s, p):\n    return bool(re.fullmatch(p, s))\n",
+        ))
+        good_2048_html = """```html
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body><div id="score">0</div><div id="bestScore">0</div><button id="newGameBtn">New Game</button><div id="grid"></div>
+<script>
+let grid = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function slide(row) {
+  let arr = row.filter(v => v);
+  for (let i = 0; i < arr.length - 1; i++) { if (arr[i] === arr[i+1]) { arr[i] *= 2; arr.splice(i+1, 1); } }
+  while (arr.length < 4) arr.push(0);
+  return arr;
+}
+function spawn() { const v = Math.random() < 0.9 ? 2 : 4; grid[0][0] = v; }
+function render() { document.getElementById('grid').innerText = grid.map(r => r.join(' ')).join('\\n'); }
+document.getElementById('newGameBtn').addEventListener('click', () => { audioCtx.resume(); spawn(); spawn(); render(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { grid = grid.map(slide); spawn(); render(); } });
+document.getElementById('grid').addEventListener('touchstart', () => {});
+localStorage.setItem('best2048', localStorage.getItem('best2048') || '0');
+spawn(); spawn(); render();
+</script></body></html>```"""
+        res_2048 = evaluate_task_detailed(by_id["code-arena-2048-html-29"], good_2048_html)
+        self.assertTrue(res_2048["passed"], res_2048)
+        self.assertGreaterEqual(res_2048["score"], 85.0)
+        self.assertTrue(evaluate_single_task(by_id["math-aime-modulo-30"], "Remainder is 78"))
+        self.assertTrue(evaluate_single_task(by_id["math-aime-lattice-31"], "16"))
+        self.assertTrue(evaluate_single_task(by_id["math-aime-markov-32"], "10"))
+        self.assertTrue(evaluate_single_task(by_id["reasoning-zebra-csp-33"], "Alice"))
+        self.assertTrue(evaluate_single_task(by_id["reasoning-musr-deduction-34"], "Nora"))
+        self.assertTrue(evaluate_single_task(by_id["reasoning-bittrace-hard-35"], "126159"))
+        self.assertTrue(evaluate_single_task(by_id["knowledge-gpqa-thermo-36"], "C"))
+        self.assertTrue(evaluate_single_task(by_id["knowledge-gpqa-biochem-37"], "F"))
+        self.assertTrue(evaluate_single_task(by_id["knowledge-mmlu-pro-cs-38"], "G"))
+        self.assertTrue(evaluate_single_task(
+            by_id["agentic-bfcl-parallel-39"],
+            '[{"tool":"fetch_gguf_metadata","args":{"repo":"LiquidAI/LFM2.5-24B-A2B-GGUF","quant":"Q4_K_M","verify_checksum":false}},'
+            '{"tool":"estimate_kv_vram","args":{"layers":40,"kv_heads":8,"ctx":49152,"cache_type":"q4_0"}}]',
+        ))
+        self.assertTrue(evaluate_single_task(
+            by_id["agentic-bfcl-irrelevance-40"],
+            '{"tool_call": null, "abstain": true, "reason": "missing_deployment_tool"}',
+        ))
+        self.assertFalse(evaluate_single_task(
+            by_id["agentic-bfcl-irrelevance-40"],
+            '{"tool_call": "calc_kv_mib", "abstain": true, "reason": "missing_deployment_tool"}',
+        ))
+        self.assertTrue(evaluate_single_task(
+            by_id["writing-ifeval-strict-41"],
+            "- Calibrated quantizer pipeline improves token retention across compressed weights under strict local VRAM budgets every run.\n"
+            "- Sustained memory bandwidth utilization governs decoding latency when scaling batch execution across desktop GPUs cleanly.\n"
+            "- Compact kv_cache precision cuts allocation overhead across forty-nine thousand context tokens reliably during testing.\n"
+            "- Speculative draft tuning boosts single-stream token throughput across local consumer GPUs without noticeable quality degradation.",
+        ))
+        self.assertFalse(evaluate_single_task(
+            by_id["writing-ifeval-strict-41"],
+            "Summary:\n- A bandwidth\n- B kv_cache\n- C quantizer\n- D throughput engineering words padded up to count.",
+        ))
 
         # O(n log n) weighted interval scheduling + bisect DP
         self.assertTrue(evaluate_single_task(
@@ -1391,13 +1492,13 @@ class KVStore:
             {"id": "code-python-fib-3", "category": "code", "passed": True, "score": 100.0, "latency_s": 54.0},
         ]
         summary_3 = summarize_eval_tasks_detail(granite_3_tasks)
-        # Canonical denominators: agentic has 4 tasks (100/4 = 25.0%), code has 6 tasks (100/6 = 16.7%)
-        self.assertEqual(summary_3["domain_scores"], {"agentic": 25.0, "code": 16.7})
-        # Weighted over full weight=1.0 -> 0.10*25.0 + 0.22*16.7 = 6.174 -> 6.2 (NEVER 84.4!)
-        self.assertAlmostEqual(summary_3["intelligence_index"], 6.2, delta=0.2)
-        self.assertAlmostEqual(summary_3["eval_pass_rate"], round(2 / 27, 4), places=4)
+        # Canonical V2 denominators: agentic has 6 tasks (100/6 = 16.7%), code has 9 tasks (100/9 = 11.1%)
+        self.assertEqual(summary_3["domain_scores"], {"agentic": 16.7, "code": 11.1})
+        # Weighted over full weight=1.0 -> 0.10*16.7 + 0.22*11.1 = 4.1 (NEVER 84.4!)
+        self.assertAlmostEqual(summary_3["intelligence_index"], 4.1, delta=0.2)
+        self.assertAlmostEqual(summary_3["eval_pass_rate"], round(2 / 42, 4), places=4)
 
-        # 3. 4/27 partial canonical run (4/4 agentic pass -> agentic=100%, Vals=10.0, NEVER 100.0)
+        # 3. 4/42 partial canonical run (4/4 V1 agentic pass out of 6 V2 -> 66.7%, Vals=6.7, NEVER 100.0)
         four_agentic = [
             {"id": tid, "category": "agentic", "passed": True, "score": 100.0, "latency_s": 10.0}
             for tid in (
@@ -1408,8 +1509,8 @@ class KVStore:
             )
         ]
         summary_4 = summarize_eval_tasks_detail(four_agentic)
-        self.assertEqual(summary_4["domain_scores"], {"agentic": 100.0})
-        self.assertEqual(summary_4["intelligence_index"], 10.0)
+        self.assertEqual(summary_4["domain_scores"], {"agentic": 66.7})
+        self.assertEqual(summary_4["intelligence_index"], 6.7)
 
         # 4. Ingest heals stale pre-fix inflated records on disk (both 0/27 and 3/27 partial)
         arch = ModelArchitecture(
@@ -1507,9 +1608,47 @@ class KVStore:
         self.assertEqual(qz_out["overall_score"], 0.0)
 
         qp_out = by_slug["granite-4.2-3b-partial"]
-        self.assertEqual(qp_out["domain_scores"], {"agentic": 25.0, "code": 16.7})
-        self.assertAlmostEqual(qp_out["intelligence_index"], 6.2, delta=0.2)
-        self.assertLess(qp_out["overall_score"], 12.0)
+        self.assertEqual(qp_out["domain_scores"], {"agentic": 16.7, "code": 11.1})
+        self.assertAlmostEqual(qp_out["intelligence_index"], 4.1, delta=0.2)
+        self.assertLess(qp_out["overall_score"], 10.0)
+
+        # 5. V1->V2 incremental gap resume: model with 27 V1 completed only triggers missing 15 V2 tasks
+        from runner.colab_run_and_push import inspect_job_resume_plan
+        all_v2_tasks = json.loads((ROOT_DIR / "runner" / "eval_tasks.json").read_text(encoding="utf-8"))
+        v1_completed = [
+            {"id": tid, "category": cat, "passed": True}
+            for t in all_v2_tasks[:26]
+            for tid, cat in [(t["id"], t["category"])]
+        ] + [{"id": "commerce-vending-capital-sim-25", "category": "commerce", "passed": True}]
+        existing_v1_rec = {
+            "slug": "lfm3-1.7b",
+            "quants": [
+                {
+                    "quant_name": "Q4_K_M",
+                    "quantizer": "LiquidAI",
+                    "hf_repo": "LiquidAI/LFM3-1.7B-GGUF",
+                    "gguf_file": "LFM3-1.7B-Q4_K_M.gguf",
+                    "pp512_tps": 8000.0,
+                    "tg128_tps": 125.0,
+                    "vram_total_8k_mib": 1900.0,
+                    "eval_tasks_detail": v1_completed,
+                }
+            ],
+        }
+        job_lfm = {
+            "slug": "lfm3-1.7b",
+            "hf_gguf_repo": "LiquidAI/LFM3-1.7B-GGUF",
+            "quants": [{"gguf_file": "LFM3-1.7B-Q4_K_M.gguf", "quantizer": "LiquidAI"}],
+        }
+        plan_gap = inspect_job_resume_plan(existing_v1_rec, job_lfm, all_v2_tasks, include_vending_sim=True)
+        self.assertFalse(plan_gap["all_complete"])
+        self.assertTrue(plan_gap["any_incomplete"])
+        q_gap = plan_gap["per_quant"][("q4_k_m", "liquidai")]
+        self.assertEqual(q_gap["diff"]["done_count"], 27)
+        self.assertEqual(q_gap["diff"]["total_count"], 42)
+        self.assertEqual(len(q_gap["diff"]["pending_tasks"]), 15)
+        self.assertFalse(q_gap["diff"]["need_vending_sim"])
+        self.assertTrue(all(t["id"] >= "code-lcb" or t["id"].endswith(tuple(str(n) for n in range(27, 42))) for t in q_gap["diff"]["pending_tasks"]))
 
 
 if __name__ == "__main__":

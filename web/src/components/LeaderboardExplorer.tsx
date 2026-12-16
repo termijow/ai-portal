@@ -244,7 +244,7 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
                 const progress = resolveQuantProgress(
                   model.measurement_source,
                   quant,
-                  summary?.expected_tasks_total ?? 27,
+                  summary?.expected_tasks_total ?? 42,
                 );
                 const modelQuantUrl = `/models/?slug=${encodeURIComponent(model.slug)}&quant=${encodeURIComponent(
                   quant.variant_id || quant.quant_name,

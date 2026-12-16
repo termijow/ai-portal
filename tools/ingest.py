@@ -52,7 +52,7 @@ def get_expected_eval_tasks_total() -> int:
                 return len(tasks) + 1
         except Exception:
             pass
-    return 27
+    return 42
 
 
 def _resolve_domain_scores(

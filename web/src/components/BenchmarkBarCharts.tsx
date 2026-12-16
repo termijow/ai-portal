@@ -94,7 +94,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
   const [overviewMetric, setOverviewMetric] = useState<'intelligence' | 'overall'>('intelligence');
   const [domainView, setDomainView] = useState<'grid' | string>('grid');
 
-  const expectedTotal = summary?.expected_tasks_total ?? 27;
+  const expectedTotal = summary?.expected_tasks_total ?? 42;
 
   const rows = useMemo<ChartRow[]>(() => {
     const out: ChartRow[] = [];

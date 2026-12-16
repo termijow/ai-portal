@@ -8,9 +8,11 @@ export interface AffiliatePartnerConfig {
 export const SITE_CONFIG = {
   brandName: 'AI-Portal',
   shortMark: '',
-  tagline: 'Hugging Face GGUF Quantization Benchmarks, KL-Divergence Analysis & Plug-and-Play Presets',
+  tagline: 'Análisis Independiente de IA Local · Benchmarks GGUF, Vals Index V2 y Presets Plug & Play',
   description:
-    'Independent CUDA quantization benchmarks for Hugging Face open-weights models: speed (tok/s), KL-Divergence quality retention, real VRAM usage, and exact one-click ai-cli & llama.cpp configs.',
+    'Comprende el panorama de la IA local para elegir el mejor modelo open-weights GGUF, cuantizador y configuración GPU hasta 32 GB: Vals Local Index V2 (42 pruebas), KL-Divergence, tok/s y consumo real de VRAM.',
+  keywords:
+    'benchmarks ia local, mejores modelos gguf, cuantizacion gguf, kl divergence, vram 8gb llm, vals local index, llama.cpp presets, qwen, gemma, liquid ai, nemotron, laguna',
   siteUrl: (import.meta.env.SITE_URL as string | undefined) || 'https://ai-portal.prismabitetesting.xyz',
   contactEmail: 'contact@prismabitetesting.xyz',
   githubRepoUrl: 'https://github.com/termijow/ai-portal',

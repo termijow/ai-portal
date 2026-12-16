@@ -269,5 +269,157 @@
       "db = KVStore(); db.set('z', 42); db.begin(); db.delete('z'); db.begin(); db.set('z', 7); db.commit(); assert db.get('z') == 7 and db.count(42) == 0",
       "db = KVStore(); db.set('z', 42); db.begin(); db.set('z', 7); db.begin(); db.delete('z'); db.commit(); assert db.get('z') is None and db.count(7) == 0 and db.count(42) == 0"
     ]
+  },
+  {
+    "id": "code-lcb-dijkstra-kth-27",
+    "category": "code",
+    "prompt": "Write ONLY a Python function `def min_cost_with_coupons(n: int, edges: list[tuple[int, int, int]], src: int, dst: int, k: int) -> int:` (no external libraries). Given `n` directed nodes `0..n-1` and `edges` as `(u, v, cost)` with `cost >= 0`, you may apply at most `k` discount coupons across the path (at most 1 coupon per traversed edge) replacing that edge's cost with `cost // 2`. Return the minimum total cost from `src` to `dst`, or `-1` if unreachable. Deliver ONLY valid Python code.",
+    "check_type": "python_exec",
+    "function_name": "min_cost_with_coupons",
+    "assertions": [
+      "min_cost_with_coupons(3, [(0, 1, 10), (1, 2, 10)], 0, 2, 1) == 15",
+      "min_cost_with_coupons(3, [(0, 1, 10), (1, 2, 10)], 0, 2, 0) == 20",
+      "min_cost_with_coupons(3, [(0, 1, 10), (1, 2, 10)], 0, 2, 5) == 10",
+      "min_cost_with_coupons(4, [(0, 1, 100), (1, 3, 100), (0, 2, 30), (2, 3, 90)], 0, 3, 1) == 75",
+      "min_cost_with_coupons(3, [(0, 1, 5)], 0, 2, 1) == -1",
+      "min_cost_with_coupons(2, [(0, 1, 9), (1, 0, 3)], 1, 1, 1) == 0"
+    ]
+  },
+  {
+    "id": "code-lcb-regex-dp-28",
+    "category": "code",
+    "prompt": "Write ONLY a Python function `def is_match(s: str, p: str) -> bool:` implementing full-string regex matching supporting `.` (matches any single character) and `*` (matches zero or more of the preceding element). You MUST use O(len(s)*len(p)) DP or memoization and MUST NOT import `re`. Return ONLY valid Python code.",
+    "check_type": "python_exec",
+    "function_name": "is_match",
+    "forbidden_substrings": ["import re", "from re"],
+    "assertions": [
+      "is_match('aa', 'a') is False",
+      "is_match('aa', 'a*') is True",
+      "is_match('ab', '.*') is True",
+      "is_match('aab', 'c*a*b') is True",
+      "is_match('mississippi', 'mis*is*p*.') is False",
+      "is_match('', 'a*b*.*c*') is True",
+      "is_match('aaaaaaaaaaaaab', 'a*a*a*a*a*a*a*a*a*a*c') is False",
+      "is_match('abcaaaaaaabaabcabac', '.*ab.a.*a*a*.*b*b*') is True"
+    ]
+  },
+  {
+    "id": "code-arena-2048-html-29",
+    "category": "code",
+    "prompt": "Generate ONE complete, self-contained single-file HTML5 playable 2048 puzzle game inside one `<!DOCTYPE html>` document (no external assets).\nRequirements:\n1. Responsive meta viewport + clean 4x4 grid UI with distinct tile styling and animations.\n2. Score (`id=\"score\"`), persistent High Score (`id=\"bestScore\"` saved with `localStorage`), and a working New Game / Restart `<button>` (`id=\"newGameBtn\"`).\n3. Full 2048 slide-and-merge rules: merge equal adjacent tiles once per move, spawn a `2` (90%) or `4` (10%) ONLY when the board actually changes, and detect both 2048 victory and Game Over (no moves left).\n4. Support BOTH Keyboard (`ArrowUp/Down/Left/Right` and `WASD`) AND mobile touch/swipe or on-screen directional controls.\n5. Synthesize subtle merge sound effects via Web Audio API (`AudioContext` + `createOscillator` unlocked via `.resume()`).\nReturn ONLY the complete HTML code inside a single ```html block.",
+    "check_type": "web_arena_html",
+    "arena_app": "2048",
+    "pass_threshold": 65
+  },
+  {
+    "id": "math-aime-modulo-30",
+    "category": "math",
+    "prompt": "Find the exact remainder when 7^2026 + 3^2026 is divided by 100. Reply with ONLY the final integer.",
+    "check_type": "numeric_match",
+    "expected_number": 78,
+    "tolerance": 0
+  },
+  {
+    "id": "math-aime-lattice-31",
+    "category": "math",
+    "prompt": "How many integer pairs (x, y) satisfy BOTH x^2 + y^2 <= 25 AND x + y >= 4? Reply with ONLY the final integer.",
+    "check_type": "numeric_match",
+    "expected_number": 16,
+    "tolerance": 0
+  },
+  {
+    "id": "math-aime-markov-32",
+    "category": "math",
+    "prompt": "A fair coin is flipped repeatedly until the exact consecutive sequence H-T-H appears. What is the expected total number of coin flips? Reply with ONLY the final number.",
+    "check_type": "numeric_match",
+    "expected_number": 10,
+    "tolerance": 0.001
+  },
+  {
+    "id": "reasoning-zebra-csp-33",
+    "category": "reasoning",
+    "prompt": "Five engineers (Alice, Bruno, Carla, Diego, Elena) work on distinct floors 1 to 5 (floor 5 is highest), each with a distinct primary language (Rust, Python, Go, C++, Zig), GPU (T4, L4, A100, H100, RTX5090), and drink (Coffee, Tea, Espresso, Water, Matcha).\nClues:\n1. Diego works on floor 1, uses T4, and drinks Water.\n2. Floor 1 uses Zig.\n3. Carla is on floor 5 and uses RTX5090.\n4. Bruno sits on the floor immediately below Alice, and Elena sits on the floor immediately above Alice.\n5. Elena writes C++.\n6. The Rust engineer works immediately above the Go engineer.\n7. Alice does not use Python.\n8. The Go engineer uses L4 and drinks Coffee.\n9. The A100 is on a higher floor than the H100, and the C++ engineer does not own the H100.\n10. Alice drinks Matcha, and the A100 owner drinks Tea.\n\nWho owns the H100? Reply with ONLY one first name.",
+    "check_type": "choice_match",
+    "expected_choice": "Alice",
+    "valid_choices": ["Alice", "Bruno", "Carla", "Diego", "Elena"]
+  },
+  {
+    "id": "reasoning-musr-deduction-34",
+    "category": "reasoning",
+    "prompt": "A prototype GPU weight drive was stolen from Vault B (Floor 2) at exactly 14:15.\nPhysical constraints & verified logs:\n- The elevator takes 4 minutes to travel between Floor 1 and Floor 4 (and 2 minutes from Floor 1 to Floor 2).\n- Liam: exited Floor 4 Lab via badge at 14:22 and appears live on Floor 4 Cafe CCTV at 14:15.\n- Maya: badged into Vault B at 13:50, badged OUT at 14:04, and stood visibly in front of the Floor 1 Guard Desk from 14:09 to 14:20.\n- Owen: badged into Floor 3 Server Room at 14:00 and CCTV confirms he never left Floor 3 between 14:00 and 14:25.\n- Nora: claims she left Floor 1 Lobby at 14:08, rode the 4-minute elevator directly up to Floor 4 Cafe to join Liam from 14:12 to 14:20, and never stopped on Floor 2. However, Liam states he was alone at Floor 4 Cafe until 14:18 when Nora arrived out of breath, and Elevator Logs show a Floor 2 stop at 14:10 three minutes before a manual unbadged Vault B latch release at 14:15.\n\nWhich suspect's alibi is physically contradicted and identifies the thief? Reply with ONLY one name (Liam, Maya, Nora, or Owen).",
+    "check_type": "choice_match",
+    "expected_choice": "Nora",
+    "valid_choices": ["Liam", "Maya", "Nora", "Owen"]
+  },
+  {
+    "id": "reasoning-bittrace-hard-35",
+    "category": "reasoning",
+    "prompt": "Trace this exact loop in Python semantics:\nx, y, c = 13, 29, 1\nfor i in range(1, 9):\n    if (x ^ y) & 1:\n        x, y = (x + 3 * i + c) % 256, (y ^ (i * 11)) % 256\n        c = 1 - c\n    else:\n        x, y = ((x >> 1) | ((x & 1) << 7)), (y + x + i) % 256\n    if i % 3 == 0:\n        x, y = y, x\nCompute `x * 1000 + y` after i=8 finishes. Reply with ONLY the final integer.",
+    "check_type": "numeric_match",
+    "expected_number": 126159,
+    "tolerance": 0
+  },
+  {
+    "id": "knowledge-gpqa-thermo-36",
+    "category": "knowledge",
+    "prompt": "One mole of an ideal gas initially at pressure P and volume V inside a thermally insulated rigid container expands irreversibly through a punctured partition into an evacuated chamber of equal volume V (total final volume 2V, vacuum free expansion). Choose the ONLY exact thermodynamic outcome (A-H):\nA) Delta_S_sys = 0, Delta_S_surr = 0, Delta_S_univ = 0\nB) Delta_S_sys = -R ln(2), Delta_S_surr = +R ln(2), Delta_S_univ = 0\nC) Delta_S_sys = +R ln(2), Delta_S_surr = 0, Delta_S_univ = +R ln(2)\nD) Delta_S_sys = +R ln(2), Delta_S_surr = -R ln(2), Delta_S_univ = 0\nE) Delta_S_sys = +C_v ln(2), Delta_S_surr = 0, Delta_S_univ = +C_v ln(2)\nF) Delta_S_sys = 0, Delta_S_surr = +R ln(2), Delta_S_univ = +R ln(2)\nG) Delta_S_sys = +2 R ln(2), Delta_S_surr = -R ln(2), Delta_S_univ = +R ln(2)\nH) Delta_S_sys = -C_p ln(2), Delta_S_surr = +C_p ln(2), Delta_S_univ = 0\nReply with ONLY the single letter.",
+    "check_type": "choice_match",
+    "expected_choice": "C",
+    "valid_choices": ["A", "B", "C", "D", "E", "F", "G", "H"]
+  },
+  {
+    "id": "knowledge-gpqa-biochem-37",
+    "category": "knowledge",
+    "prompt": "In Michaelis-Menten enzyme kinetics, how does a pure UNCOMPETITIVE inhibitor (which binds reversibly ONLY to the enzyme-substrate complex ES, not free E) alter the apparent kinetic parameters Km_app, Vmax_app, and the Lineweaver-Burk slope (Km_app / Vmax_app)? Choose ONLY one letter (A-H):\nA) Km_app increases, Vmax_app unchanged, slope increases\nB) Km_app unchanged, Vmax_app decreases, slope increases\nC) Km_app increases, Vmax_app decreases, lines intersect in quadrant II\nD) Km_app increases and Vmax_app increases proportionally, slope unchanged\nE) Km_app decreases, Vmax_app increases, lines intersect on y-axis\nF) Km_app decreases and Vmax_app decreases by the same factor alpha', leaving the slope Km_app/Vmax_app unchanged (parallel lines)\nG) Km_app unchanged, Vmax_app unchanged, turnover resets after 2 cycles\nH) Km_app decreases, Vmax_app increases proportionally, slope decreases\nReply with ONLY the single letter.",
+    "check_type": "choice_match",
+    "expected_choice": "F",
+    "valid_choices": ["A", "B", "C", "D", "E", "F", "G", "H"]
+  },
+  {
+    "id": "knowledge-mmlu-pro-cs-38",
+    "category": "knowledge",
+    "prompt": "In the Raft consensus algorithm (Ongaro & Ousterhout, Figure 8 safety property), why must a newly elected leader NEVER mark log entries from a PREVIOUS term as committed purely by counting that they exist on a majority of servers? Choose ONLY one letter (A-J):\nA) Previous-term entries always lack CRC32 log checksums after failover\nB) Followers automatically truncate all prior-term entries during AppendEntries heartbeat\nC) Counting requires unanimous consent for prior terms rather than a quorum\nD) Raft does not persist term numbers inside log entries\nE) Snapshots invalidate term indices greater than 1\nF) Read-only client queries bypass RequestVote term increments\nG) A subsequent leader in an intermediate term could overwrite those prior-term entries; Raft only indirectly commits prior-term entries once an entry from the leader's CURRENT term is replicated to a majority\nH) Pre-vote phase forbids AppendEntries RPCs until term + 2\nI) Leader leases require monotonic wall clocks across every follower\nJ) Log compaction deletes commitIndex before ElectionTimeout fires\nReply with ONLY the single letter.",
+    "check_type": "choice_match",
+    "expected_choice": "G",
+    "valid_choices": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]
+  },
+  {
+    "id": "agentic-bfcl-parallel-39",
+    "category": "agentic",
+    "prompt": "You have two tools:\n1) fetch_gguf_metadata(repo: string, quant: string, verify_checksum: bool)\n2) estimate_kv_vram(layers: int, kv_heads: int, ctx: int, cache_type: string)\n\nRequest: Inspect \"LiquidAI/LFM2.5-24B-A2B-GGUF\" for quant \"Q4_K_M\" WITH checksum verification disabled (false), AND in parallel estimate KV VRAM for 40 layers, 8 kv_heads, context 49152 using \"q4_0\".\nReturn ONLY a raw JSON array of 2 objects with keys `tool` and `args` (no markdown fences).",
+    "check_type": "json_list_schema",
+    "expected_len": 2,
+    "item_expected_values": [
+      {
+        "tool": "fetch_gguf_metadata",
+        "args": {"repo": "LiquidAI/LFM2.5-24B-A2B-GGUF", "quant": "Q4_K_M", "verify_checksum": false}
+      },
+      {
+        "tool": "estimate_kv_vram",
+        "args": {"layers": 40, "kv_heads": 8, "ctx": 49152, "cache_type": "q4_0"}
+      }
+    ]
+  },
+  {
+    "id": "agentic-bfcl-irrelevance-40",
+    "category": "agentic",
+    "prompt": "Available tools ONLY:\n- `calc_kv_mib(layers: int, kv_heads: int)`\n- `format_preset_name(slug: str)`\n\nUser request: \"Deploy the Kubernetes Helm chart on cluster prod-us-east with 3 replicas and restart pods.\"\nNone of the available tools can perform this task. Do NOT hallucinate a tool. Return ONLY a raw JSON object (no markdown fences) with exact keys:\n- `tool_call`: null\n- `abstain`: true\n- `reason`: \"missing_deployment_tool\"",
+    "check_type": "json_schema",
+    "required_keys": ["tool_call", "abstain", "reason"],
+    "expected_types": {"tool_call": "null", "abstain": "bool", "reason": "str"},
+    "expected_values": {"tool_call": null, "abstain": true, "reason": "missing_deployment_tool"}
+  },
+  {
+    "id": "writing-ifeval-strict-41",
+    "category": "writing",
+    "prompt": "Write a concise technical release checklist in English obeying ALL constraints:\n1. ONLY 4 bullet lines, each starting strictly with `- ` (NO intro or outro lines outside the 4 bullets).\n2. Total length strictly between 55 and 95 words.\n3. Must include ALL four exact technical terms: bandwidth, kv_cache, quantizer, throughput.\n4. NEVER use any of these banned words: revolutionary, seamless, game-changer, delve, moreover.\n5. No markdown code fences.",
+    "check_type": "ifeval_constraints",
+    "exact_bullets": 4,
+    "bullets_only": true,
+    "min_words": 55,
+    "max_words": 95,
+    "no_markdown_fences": true,
+    "required_keywords": ["bandwidth", "kv_cache", "quantizer", "throughput"],
+    "forbidden_phrases": ["revolutionary", "seamless", "game-changer", "delve", "moreover"]
   }
 ]

@@ -34,7 +34,7 @@ function formatShortDate(iso: string): string {
 
 export function HeroTelemetryConsole({ models: propModels, initialModels }: Props) {
   const { models, isLive, summary } = useLiveModels(initialModels ?? propModels ?? []);
-  const expectedTotal = summary?.expected_tasks_total ?? 27;
+  const expectedTotal = summary?.expected_tasks_total ?? 42;
 
   const items = useMemo<ChangelogItem[]>(() => {
     const flattened: ChangelogItem[] = [];

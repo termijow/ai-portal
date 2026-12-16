@@ -23,8 +23,13 @@ const isVerified = model.measurement_source !== 'seed_demo_calibrated';
 const structuredData = {
   '@context': 'https://schema.org',
   '@type': 'Dataset',
-  name: `${model.name} GGUF Quantization Benchmarks`,
+  name: `${model.name} GGUF Quantization Benchmarks (${model.hf_gguf_repo})`,
   description: model.description,
+  inLanguage: 'es',
+  dateModified: model.updated_at,
+  isAccessibleForFree: true,
+  measurementTechnique: 'Vals Local Index V2 (42 tareas deterministas), WikiText-2 KL-Divergence, CUDA llama-bench y VRAM 8K/32K',
+  keywords: [model.name, model.creator, model.hf_gguf_repo, ...model.tags],
   creator: { '@type': 'Organization', name: model.creator },
   distribution: model.quants.map((q) => ({
     '@type': 'DataDownload',
@@ -37,8 +42,13 @@ const structuredData = {
 
 <BaseLayout
   title={`${model.name} — Benchmarks GGUF, KL-Divergence y Presets`}
-  description={`Análisis completo de cuantizaciones para ${model.name} (${model.hf_gguf_repo}): curva Pareto calidad/VRAM, velocidad tok/s y configuración plug-and-play.`}
+  description={`Análisis completo de cuantizaciones para ${model.name} (${model.hf_gguf_repo}): Vals Local Index V2, curva Pareto calidad/VRAM, velocidad tok/s y configuración plug-and-play.`}
+  keywords={`${model.name} gguf, ${model.creator} benchmarks, ${model.hf_gguf_repo}, ${model.slug} q4_k_m, kl-divergence`}
   canonicalPath={`/models/${model.slug}/`}
+  breadcrumbs={[
+    { name: 'Leaderboard', url: '/' },
+    { name: model.name, url: `/models/${model.slug}/` },
+  ]}
   structuredData={structuredData}
 >
   <section class="border-b border-slate-200 bg-white dark:border-zinc-800 dark:bg-[#09090B]">

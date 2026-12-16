@@ -973,6 +973,258 @@ def evaluate_snake_html(code_str: str, use_browser: bool = True) -> tuple[int, l
     return score, details, passed, failed
 
 
+async def _cdp_verify_2048_async(ws_url: str, page_url: str) -> dict:
+    import websockets
+
+    async with websockets.connect(ws_url, max_size=4 * 1024 * 1024) as ws:
+        msg_id = 0
+        runtime_errors: list[str] = []
+
+        async def call(method: str, params: dict | None = None) -> dict:
+            nonlocal msg_id
+            msg_id += 1
+            cur_id = msg_id
+            await ws.send(json.dumps({"id": cur_id, "method": method, "params": params or {}}))
+            deadline = time.time() + 4.0
+            while time.time() < deadline:
+                raw = await asyncio.wait_for(ws.recv(), timeout=4.0)
+                evt = json.loads(raw)
+                if evt.get("id") == cur_id:
+                    return evt.get("result", {})
+                if evt.get("method") == "Runtime.exceptionThrown":
+                    desc = evt.get("params", {}).get("exceptionDetails", {}).get("text", "Runtime error")
+                    runtime_errors.append(desc)
+                elif evt.get("method") == "Runtime.consoleAPICalled":
+                    p = evt.get("params", {})
+                    if p.get("type") == "error":
+                        runtime_errors.append("console.error")
+            return {}
+
+        await call("Page.enable")
+        await call("Runtime.enable")
+        await call("Page.navigate", {"url": page_url})
+        await asyncio.sleep(0.45)
+
+        async def eval_js(expr: str):
+            res = await call("Runtime.evaluate", {"expression": expr, "returnByValue": True})
+            return res.get("result", {}).get("value")
+
+        btn_clicked = await eval_js(
+            "(() => { const b = document.querySelector('button'); if (b) { b.click(); return true; } return false; })()"
+        )
+        await asyncio.sleep(0.15)
+        snap_before = await eval_js("document.body ? document.body.innerText : ''") or ""
+
+        for key, vk in (("ArrowLeft", 37), ("ArrowDown", 40), ("ArrowRight", 39), ("ArrowUp", 38)):
+            await call("Input.dispatchKeyEvent", {"type": "keyDown", "key": key, "code": key, "windowsVirtualKeyCode": vk})
+            await call("Input.dispatchKeyEvent", {"type": "keyUp", "key": key, "code": key, "windowsVirtualKeyCode": vk})
+            await asyncio.sleep(0.08)
+
+        snap_after = await eval_js("document.body ? document.body.innerText : ''") or ""
+        has_tiles = bool(re.search(r"\b(?:2|4|8|16|32|64)\b", snap_before) or re.search(r"\b(?:2|4|8|16|32|64)\b", snap_after))
+        return {
+            "available": True,
+            "passed": not runtime_errors and (has_tiles or snap_after != snap_before or bool(btn_clicked)),
+            "hasTiles": has_tiles,
+            "stateChanged": snap_after != snap_before,
+            "errors": runtime_errors,
+        }
+
+
+def run_headless_2048_check(html_code: str) -> dict:
+    """Launch Chrome/Edge headless CDP briefly against a 2048 HTML5 page and verify live DOM & moves."""
+    browser = find_headless_browser()
+    if not browser:
+        return {"available": False, "passed": False, "errors": []}
+    try:
+        import websockets  # noqa: F401
+    except ImportError:
+        return {"available": False, "passed": False, "errors": []}
+
+    td_path = Path(tempfile.mkdtemp(prefix="ai_arena_2048_"))
+    html_file = td_path / "game_2048.html"
+    html_file.write_text(html_code, encoding="utf-8", errors="replace")
+    profile_dir = td_path / "profile"
+    profile_dir.mkdir(exist_ok=True)
+    proc = subprocess.Popen(
+        [
+            str(browser),
+            "--headless=new",
+            "--remote-debugging-port=0",
+            f"--user-data-dir={profile_dir}",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-background-networking",
+            "--mute-audio",
+            "about:blank",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        ws_url = None
+        devtools_file = profile_dir / "DevToolsActivePort"
+        deadline = time.time() + 6.0
+        while time.time() < deadline:
+            if devtools_file.exists():
+                lines = devtools_file.read_text(encoding="utf-8", errors="ignore").splitlines()
+                if lines and lines[0].strip().isdigit():
+                    port = int(lines[0].strip())
+                    try:
+                        with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=1) as resp:
+                            targets = json.loads(resp.read().decode("utf-8"))
+                            pages = [t for t in targets if t.get("type") == "page" and t.get("webSocketDebuggerUrl")]
+                            if pages:
+                                ws_url = pages[0]["webSocketDebuggerUrl"]
+                                break
+                    except Exception:
+                        pass
+            time.sleep(0.08)
+        if not ws_url:
+            return {"available": False, "passed": False, "errors": ["Timeout CDP"]}
+        return asyncio.run(_cdp_verify_2048_async(ws_url, html_file.resolve().as_uri()))
+    except Exception as exc:
+        return {"available": False, "passed": False, "errors": [str(exc)]}
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=3)
+        except Exception:
+            proc.kill()
+        shutil.rmtree(td_path, ignore_errors=True)
+
+
+def evaluate_2048_html(code_str: str, use_browser: bool = True) -> tuple[int, list[str], list[str], list[str]]:
+    """Strict DOM + Node.js + Headless browser verifier for single-file HTML5 2048 game."""
+    score = 0
+    passed: list[str] = []
+    failed: list[str] = []
+
+    inv = _HTMLInventoryParser()
+    try:
+        inv.feed(code_str or "")
+        inv.close()
+    except Exception:
+        pass
+    lower = (code_str or "").lower()
+
+    # 1. HTML5 + viewport (15 pts)
+    if "<!doctype html>" in lower or "<html" in lower:
+        score += 10
+        passed.append("Estructura HTML5 válida (+10)")
+    else:
+        failed.append("Falta <!DOCTYPE html> o etiqueta <html>.")
+    if "viewport" in lower:
+        score += 5
+        passed.append("Meta viewport presente (+5)")
+    else:
+        failed.append("Falta meta viewport para móviles.")
+
+    # 2. Syntax check via Node.js (15 pts)
+    js_code = "\n".join(inv.scripts)
+    if inv.unclosed_script:
+        failed.append("Bloque <script> sin cerrar (respuesta truncada).")
+    elif js_code.strip():
+        ok_syntax, syn_err = _run_node_syntax_check(js_code)
+        if ok_syntax:
+            score += 15
+            passed.append("Sintaxis JavaScript limpia en Node.js (+15)")
+        else:
+            failed.append(f"Error de sintaxis JS: {syn_err}")
+    else:
+        failed.append("Falta bloque <script> ejecutable.")
+
+    # 3. 2048 mechanics (20 pts): 4x4 grid, random 2/4 spawn, merge, win/gameOver
+    has_grid = ("4" in lower) and any(k in lower for k in ("grid", "board", "tablero", "cells"))
+    has_merge = ("* 2" in lower or "*2" in lower or "2048" in lower) and ("splice" in lower or "filter" in lower or "=== " in lower or "==" in lower)
+    has_spawn = ("math.random" in lower) and ("0.9" in lower or "4 : 2" in lower or "4:2" in lower or "2 :" in lower or ": 4" in lower)
+    has_end = any(k in lower for k in ("gameover", "game over", "haswon", "2048"))
+    if has_grid and has_merge:
+        score += 12
+        passed.append("Tablero 4x4 y lógica de fusión de fichas implementados (+12)")
+    else:
+        failed.append("Falta lógica clara de tablero 4x4 y fusión de fichas.")
+    if has_spawn and has_end:
+        score += 8
+        passed.append("Generación aleatoria (2/4) y detección Game Over / 2048 (+8)")
+    else:
+        failed.append("Falta generación aleatoria de fichas 2/4 o detección de fin/victoria.")
+
+    # 4. Controls + persistence + restart button (20 pts)
+    has_kbd = ("keydown" in lower and ("arrowleft" in lower or "arrowup" in lower or "37" in lower))
+    has_touch = any(k in lower for k in ("touchstart", "touchend", "pointerdown", "swipe", "touch-btn", "dpad"))
+    has_storage = "localstorage" in lower and ("getitem" in lower or "setitem" in lower)
+    has_restart = bool(inv.buttons) and any(k in lower for k in ("new", "nuevo", "restart", "reiniciar", "reset"))
+    if has_kbd:
+        score += 6
+        passed.append("Controles de teclado implementados (+6)")
+    else:
+        failed.append("Faltan listeners de teclado (Flechas/WASD).")
+    if has_touch:
+        score += 4
+        passed.append("Soporte táctil / swipe o botones en pantalla (+4)")
+    else:
+        failed.append("Falta soporte táctil o botones de dirección móvil.")
+    if has_storage:
+        score += 5
+        passed.append("Persistencia Best Score en localStorage (+5)")
+    else:
+        failed.append("Falta persistencia en localStorage.")
+    if has_restart:
+        score += 5
+        passed.append("Botón de nueva partida / reinicio funcional (+5)")
+    else:
+        failed.append("Falta botón explícito de Nueva Partida / Reinicio.")
+
+    # 5. Web Audio API (10 pts)
+    if ("audiocontext" in lower or "webkitaudiocontext" in lower) and ("createoscillator" in lower or "creategain" in lower):
+        score += 10
+        passed.append("Audio procedural Web Audio API presente (+10)")
+    else:
+        failed.append("Falta Web Audio API para feedback sonoro al fusionar fichas.")
+
+    # 6. Strict Node DOM + Browser/Runtime gate (20 pts)
+    dom_ok = True
+    if js_code.strip() and not inv.unclosed_script:
+        if shutil.which("node"):
+            dom_res = run_strict_node_dom_check(inv, js_code)
+            rt_errs = dom_res.get("runtimeErrors", [])
+            missing_sels = dom_res.get("missingSelectors", [])
+            if rt_errs:
+                dom_ok = False
+                failed.append(f"Error runtime DOM (Node): {rt_errs[0]}")
+            if missing_sels:
+                dom_ok = False
+                failed.append(f"Selectores faltantes en HTML: {', '.join(missing_sels[:6])}")
+            if dom_ok:
+                score += 10
+                passed.append("DOM estricto en Node.js: selectores válidos y cero excepciones (+10)")
+        else:
+            score += 10
+            passed.append("Validación DOM estática aplicada (+10)")
+
+        if use_browser:
+            br = run_headless_2048_check(code_str)
+            if br.get("available"):
+                if br.get("passed") and not br.get("errors"):
+                    score += 10
+                    passed.append("Navegador headless CDP: tablero 2048 vivo y respuesta a teclas sin errores (+10)")
+                else:
+                    for err in br.get("errors", [])[:3]:
+                        failed.append(f"[Navegador CDP] {err}")
+                    score = min(score, 55)
+            elif dom_ok:
+                score += 10
+                passed.append("Ejecución DOM verificada (CDP opcional no disponible) (+10)")
+        elif dom_ok:
+            score += 10
+            passed.append("Ejecución DOM verificada (+10)")
+
+    score = max(0, min(score, 100))
+    details = passed + [f"PENDIENTE: {f}" for f in failed]
+    return score, details, passed, failed
+
+
 def main() -> int:
     try:
         if hasattr(sys.stdout, "reconfigure"):

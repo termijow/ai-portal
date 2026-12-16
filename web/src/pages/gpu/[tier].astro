@@ -29,9 +29,14 @@ const { vramGb, entries, allTiers, initialModels } = Astro.props;
 ---
 
 <BaseLayout
-  title={`Mejores Modelos GGUF para GPU de ${vramGb} GB VRAM`}
-  description={`Ranking de los mejores modelos locales y cuantizaciones GGUF que corren al 100% en GPU de ${vramGb} GB VRAM con 8K de contexto.`}
+  title={`Mejores Modelos IA GGUF para GPU de ${vramGb} GB VRAM`}
+  description={`Ranking verificado de los mejores modelos locales y cuantizaciones GGUF que corren al 100% en GPU de ${vramGb} GB VRAM con 8K de contexto, KL-Divergence y velocidad tok/s.`}
+  keywords={`mejores modelos llm ${vramGb}gb vram, gguf gpu ${vramGb}gb, rtx ${vramGb}gb ia local, cuantizacion ${vramGb}gb`}
   canonicalPath={`/gpu/${vramGb}gb/`}
+  breadcrumbs={[
+    { name: 'Leaderboard', url: '/' },
+    { name: `GPU ${vramGb} GB VRAM`, url: `/gpu/${vramGb}gb/` },
+  ]}
 >
   <section class="border-b border-slate-200 bg-white dark:border-zinc-800 dark:bg-[#09090B]">
     <div class="mx-auto max-w-[1380px] px-4 py-10 sm:px-8">

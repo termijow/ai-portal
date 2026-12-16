@@ -501,12 +501,12 @@ def get_canonical_suite_metadata(
             pass
     if not counts:
         counts = {
-            "agentic": 4,
-            "code": 6,
-            "math": 4,
-            "reasoning": 4,
-            "writing": 4,
-            "knowledge": 4,
+            "agentic": 6,
+            "code": 9,
+            "math": 7,
+            "reasoning": 7,
+            "writing": 5,
+            "knowledge": 7,
         }
     counts["commerce"] = counts.get("commerce", 0) + 1
     task_ids.add("commerce-vending-capital-sim-25")
@@ -554,7 +554,7 @@ def compute_overall_score(
     vram_score = max(15.0, min(100.0, 100.0 * math.exp(-0.08 * max(0.0, vram_gb_8k - 3.0))))
     if completion_ratio is None:
         canonical_counts, canonical_ids = get_canonical_suite_metadata()
-        canonical_total = sum(canonical_counts.values()) or 27
+        canonical_total = sum(canonical_counts.values()) or 42
         completed_tasks = [t for t in (quant.eval_tasks_detail or []) if is_task_result_complete(t)]
         if completed_tasks and any(str(t.get("id") or "") in canonical_ids for t in completed_tasks):
             completion_ratio = min(1.0, len(completed_tasks) / canonical_total)

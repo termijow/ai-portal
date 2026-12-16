@@ -7,19 +7,25 @@ import rawDataset from '../data/generated.json';
 import type { GeneratedDataset } from '../lib/types';
 
 const dataset = rawDataset as unknown as GeneratedDataset;
+const expectedTotal = dataset.summary.expected_tasks_total ?? 42;
 ---
 
 <BaseLayout
-  title="Vals Local Index & Puntaje General — Análisis de Modelos Locales"
-  description="Benchmark multi-dominio (código ejecutable Python/SQLite, matemáticas, razonamiento, redacción IFEval, conocimiento, JSON y simulador capital $500) con Puntaje General, velocidad tok/s y VRAM real."
+  title="Vals Local Index V2 & Puntaje General — Ranking de Modelos IA"
+  description={`Benchmark multi-dominio Vals Local Index V2 (${expectedTotal} pruebas de código Python/SQLite/HTML5, LiveCodeBench, AIME/MATH, GPQA Diamond, MMLU-Pro, BFCL, ZebraLogic y simulador capital $500) con tok/s y VRAM real.`}
+  keywords="vals local index, gpqa diamond local, mmlu pro gguf, livecodebench local, ranking modelos ia, puntaje general gguf, benchmarking local llm"
   canonicalPath="/intelligence/"
+  breadcrumbs={[
+    { name: 'Leaderboard', url: '/' },
+    { name: 'Vals Local Index V2', url: '/intelligence/' },
+  ]}
 >
   <section class="border-b border-slate-200 bg-white dark:border-zinc-800 dark:bg-[#09090B]">
     <div class="mx-auto max-w-[1380px] px-4 py-10 sm:px-8 sm:py-12">
       <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div class="max-w-3xl">
           <div class="chamfer-pill inline-block bg-red-50 px-3.5 py-1 font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-red-700 dark:bg-red-500/15 dark:text-red-400">
-            Vals Multi-Domain Index · Suite Local ≤ 32 GB
+            Vals Multi-Domain Index V2 · {expectedTotal} Pruebas ≤ 32 GB
           </div>
           <h1 class="mt-3 font-syne text-3xl font-bold tracking-tight text-slate-950 sm:text-5xl dark:text-white">
             Vals Local Index &amp;{' '}
@@ -28,7 +34,7 @@ const dataset = rawDataset as unknown as GeneratedDataset;
             </span>
           </h1>
           <p class="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-zinc-300">
-            Evaluación reproducible para modelos GGUF ejecutados en GPU CUDA dedicada (<code class="font-mono-tech text-red-600 dark:text-red-400">T4 / L4 / A100 / H100 / RTX</code>) o hardware local (<code class="font-mono-tech text-emerald-700 dark:text-emerald-400">ai-cli</code>): mide capacidad en 7 dominios junto a fidelidad KL-Div, velocidad <code class="font-mono-tech font-semibold text-slate-900 dark:text-white">tok/s</code>, VRAM y costo API simulado.
+            Evaluación reproducible para modelos GGUF ejecutados en GPU CUDA dedicada (<code class="font-mono-tech text-red-600 dark:text-red-400">T4 / L4 / A100 / H100 / RTX</code>) o hardware local (<code class="font-mono-tech text-emerald-700 dark:text-emerald-400">ai-cli</code>): mide capacidad en 7 dominios ({expectedTotal} tareas deterministas) junto a fidelidad KL-Div, velocidad <code class="font-mono-tech font-semibold text-slate-900 dark:text-white">tok/s</code>, VRAM y costo simulado.
           </p>
         </div>
 

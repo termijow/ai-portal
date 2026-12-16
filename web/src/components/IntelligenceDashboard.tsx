@@ -608,7 +608,7 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
               const prog = resolveQuantProgress(
                 row.model.measurement_source,
                 row.quant,
-                dataset.summary?.expected_tasks_total ?? 27,
+                dataset.summary?.expected_tasks_total ?? 42,
               );
               const color = pinIdx >= 0 ? COMPARE_COLORS[pinIdx] : prog.isPartial ? lab.lightHex : lab.hex;
               const radius = Math.max(5.5, Math.min(13, 4.5 + Math.sqrt(row.model.architecture.params_b) * 1.3));
@@ -796,7 +796,7 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                 const prog = resolveQuantProgress(
                   row.model.measurement_source,
                   row.quant,
-                  dataset.summary?.expected_tasks_total ?? 27,
+                  dataset.summary?.expected_tasks_total ?? 42,
                 );
                 return (
                   <tr

@@ -3,9 +3,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
-  title="Especificación Técnica & Metodología — Vals Local Index"
-  description="Documentación técnica completa de las 27 pruebas deterministas en 7 dominios del Vals Local Index (<=32GB RAM+VRAM), resultados esperados, penalizaciones, fórmulas y simulador económico."
+  title="Especificación Técnica & Metodología — Vals Local Index V2 (42 Pruebas)"
+  description="Documentación técnica completa de las 42 pruebas deterministas en 7 dominios del Vals Local Index V2 (<=32GB RAM+VRAM): LiveCodeBench, 2048 HTML5, AIME, ZebraLogic, MuSR, GPQA Diamond, MMLU-Pro, BFCL e IFEval++."
+  keywords="metodologia vals local index, gpqa diamond, mmlu pro, livecodebench, bfcl tool calling, zebralogic, benchmark ia local"
   canonicalPath="/methodology/"
+  ogType="article"
+  breadcrumbs={[
+    { name: 'Leaderboard', url: '/' },
+    { name: 'Metodología V2', url: '/methodology/' },
+  ]}
+  structuredData={{
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: 'Metodología & Especificación de Benchmarks — Vals Local Index V2 (42 Pruebas)',
+    inLanguage: 'es',
+    author: { '@type': 'Organization', name: 'AI-Portal' },
+  }}
 >
   <section class="border-b border-slate-200 bg-[#F8FAFC] dark:border-zinc-800 dark:bg-[#09090B]">
     <div class="mx-auto max-w-[1380px] space-y-8 px-4 py-12 sm:px-8">
@@ -29,7 +42,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           </h1>
           <p class="mt-4 max-w-4xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-zinc-300">
             Evaluamos exclusivamente modelos y cuantizaciones GGUF ejecutables dentro de un techo realista de{' '}
-            <strong class="text-slate-950 dark:text-white">≤ 32 GB de RAM + VRAM</strong>. Medimos simultáneamente fidelidad frente al checkpoint de referencia (<code class="font-mono-tech text-emerald-700 dark:text-emerald-400">KL-Divergence</code> y <code class="font-mono-tech text-slate-900 dark:text-white">ΔPPL WikiText-2</code>), rendimiento físico (<code class="font-mono-tech text-red-600 dark:text-red-400">TTFT</code>, <code class="font-mono-tech">tg128</code> sin/con MTP y consumo real VRAM 8K/32K), diferenciación por <strong class="text-red-600 dark:text-red-400">cuantizador</strong> (<code class="font-mono-tech">unsloth</code> vs <code class="font-mono-tech">bartowski</code> vs origen) y desempeño en <strong class="text-slate-950 dark:text-white">27 pruebas deterministas</strong> sin jueces subjetivos.
+            <strong class="text-slate-950 dark:text-white">≤ 32 GB de RAM + VRAM</strong>. Medimos simultáneamente fidelidad frente al checkpoint de referencia (<code class="font-mono-tech text-emerald-700 dark:text-emerald-400">KL-Divergence</code> y <code class="font-mono-tech text-slate-900 dark:text-white">ΔPPL WikiText-2</code>), rendimiento físico (<code class="font-mono-tech text-red-600 dark:text-red-400">TTFT</code>, <code class="font-mono-tech">tg128</code> sin/con MTP y consumo real VRAM 8K/32K), diferenciación por <strong class="text-red-600 dark:text-red-400">cuantizador</strong> (<code class="font-mono-tech">unsloth</code> vs <code class="font-mono-tech">bartowski</code> vs origen) y desempeño en <strong class="text-slate-950 dark:text-white">42 pruebas deterministas (Suite V2)</strong> sin jueces subjetivos.
           </p>
 
           {/* Execution & Anti-Cheating Protocol */}
@@ -81,7 +94,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
           {/* 7 Domains Detailed Specification */}
           <h2 class="mt-10 font-syne text-2xl font-bold text-slate-950 dark:text-white">
-            Especificación Detallada de los 7 Dominios (27 Pruebas)
+            Especificación Detallada de los 7 Dominios (Suite V2 · 42 Pruebas)
           </h2>
           <p class="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm dark:text-zinc-400">
             Todas las evaluaciones validan código ejecutándolo realmente, consultas SQL reales en memoria, cálculos numéricos exactos, restricciones lingüísticas programáticas y esquemas JSON tipados. A continuación se detalla qué evalúa cada prueba y qué resultado exacto exige.
@@ -94,7 +107,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-zinc-800">
                   <div>
                     <span class="font-mono-tech text-[10px] font-bold uppercase text-red-600 dark:text-red-400">
-                      DOMINIO 01 · PESO 22% · 6 TAREAS EJECUTABLES
+                      DOMINIO 01 · PESO 22% · 9 TAREAS EJECUTABLES
                     </span>
                     <h3 class="mt-0.5 font-syne text-lg font-bold text-slate-950 dark:text-white">
                       Código Ejecutable (Python Aislado, SQLite &amp; Code Arena HTML5)
@@ -177,6 +190,42 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                       </p>
                     </div>
                   </div>
+
+                  <div class="chamfer-panel-frame">
+                    <div class="chamfer-panel-inner h-full p-3.5">
+                      <div class="font-mono-tech text-[11px] font-bold text-slate-900 dark:text-white">code-lcb-dijkstra-kth-27 (V2)</div>
+                      <p class="mt-1 text-slate-600 dark:text-zinc-300">
+                        <strong>Qué evalúa:</strong> Estilo LiveCodeBench Hard: Dijkstra sobre grafo de estados con hasta <code class="font-mono-tech">k</code> cupones (<code class="font-mono-tech">cost // 2</code>), ciclos y rutas inalcanzables.
+                      </p>
+                      <p class="mt-1 text-slate-500 dark:text-zinc-400">
+                        <strong>Resultado esperado:</strong> Superar 6 casos de borde (<code class="font-mono-tech">k=0</code>, <code class="font-mono-tech">-1</code>, ciclo sobre <code class="font-mono-tech">src==dst</code>) bajo <code class="font-mono-tech">python -I</code>.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="chamfer-panel-frame">
+                    <div class="chamfer-panel-inner h-full p-3.5">
+                      <div class="font-mono-tech text-[11px] font-bold text-slate-900 dark:text-white">code-lcb-regex-dp-28 (V2)</div>
+                      <p class="mt-1 text-slate-600 dark:text-zinc-300">
+                        <strong>Qué evalúa:</strong> Algoritmo de programación dinámica <code class="font-mono-tech">O(m·n)</code> para regex (<code class="font-mono-tech">.</code> y <code class="font-mono-tech">*</code>) prohibiendo estrictamente <code class="font-mono-tech">import re</code>.
+                      </p>
+                      <p class="mt-1 text-slate-500 dark:text-zinc-400">
+                        <strong>Resultado esperado:</strong> Resistir bombas de backtracking (<code class="font-mono-tech">a*a*...c</code>) sin TLE ni falsos negativos.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="chamfer-panel-frame">
+                    <div class="chamfer-panel-inner h-full p-3.5">
+                      <div class="font-mono-tech text-[11px] font-bold text-slate-900 dark:text-white">code-arena-2048-html-29 (V2)</div>
+                      <p class="mt-1 text-slate-600 dark:text-zinc-300">
+                        <strong>Qué evalúa:</strong> Segunda demo jugable HTML5: Juego 2048 4×4 completo (fusión única por turno, spawn 2/4 condicional, <code class="font-mono-tech">localStorage</code>, swipe y Web Audio).
+                      </p>
+                      <p class="mt-1 text-slate-500 dark:text-zinc-400">
+                        <strong>Resultado esperado:</strong> Validado en Node DOM + CDP headless (<strong>&ge;65/100</strong>) y jugable directamente en cada ficha de modelo.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -248,19 +297,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               <div class="chamfer-card-frame">
                 <div class="chamfer-card-inner h-full p-5 sm:p-6">
                   <span class="font-mono-tech text-[10px] font-bold uppercase text-red-600 dark:text-red-400">
-                    DOMINIO 03 · PESO 16% · 4 PRUEBAS
+                    DOMINIO 03 · PESO 16% · 7 PRUEBAS (INCL. AIME / MATH-500)
                   </span>
                   <h3 class="mt-0.5 font-syne text-lg font-bold text-slate-950 dark:text-white">
-                    Matemáticas Aplicadas
+                    Matemáticas Aplicadas &amp; Olimpiada
                   </h3>
                   <p class="mt-2 text-xs text-slate-600 dark:text-zinc-300">
                     Mide cálculo exacto sin atajos memorizados. El validador descarta el bloque <code class="font-mono-tech">&lt;think&gt;</code> y extrae la última expresión numérica (aceptando enteros, decimales o fracciones).
                   </p>
                   <ul class="mt-3 space-y-2 text-xs text-slate-600 dark:text-zinc-300">
-                    <li>• <strong>math-vram-sum-7:</strong> Teorema Chino del Resto (<code class="font-mono-tech">x &gt; 1000</code> con módulos 7, 11, 13) → esperado exacto <code class="font-mono-tech font-bold">1972</code>.</li>
-                    <li>• <strong>math-algebra-gpu-8:</strong> Esperanza de emisión en decodificación especulativa condicional (2 pasos + bonus) → esperado <code class="font-mono-tech font-bold">2.36</code>.</li>
-                    <li>• <strong>math-probability-9:</strong> Inferencia Bayesiana secuencial (<code class="font-mono-tech">P(C|++)</code> con prevalencia 2%, sensibilidad 95% y FP 4%) → <code class="font-mono-tech font-bold">0.9201</code> (<code class="font-mono-tech">±0.002</code>).</li>
-                    <li>• <strong>math-combinatorics-10:</strong> Conteo de permutaciones de <code class="font-mono-tech">{'{1..6}'}</code> con derangement parcial y bloque adyacente → <code class="font-mono-tech font-bold">168</code>.</li>
+                    <li>• <strong>math-vram-sum-7:</strong> Teorema Chino del Resto (<code class="font-mono-tech">x &gt; 1000</code> módulos 7, 11, 13) → <code class="font-mono-tech font-bold">1972</code>.</li>
+                    <li>• <strong>math-algebra-gpu-8:</strong> Esperanza condicional en decodificación especulativa → <code class="font-mono-tech font-bold">2.36</code>.</li>
+                    <li>• <strong>math-probability-9:</strong> Inferencia Bayesiana secuencial (<code class="font-mono-tech">P(C|++)</code>) → <code class="font-mono-tech font-bold">0.9201</code>.</li>
+                    <li>• <strong>math-combinatorics-10:</strong> Permutaciones con derangement y bloque adyacente → <code class="font-mono-tech font-bold">168</code>.</li>
+                    <li>• <strong>math-aime-modulo-30 (V2):</strong> Aritmética modular tipo AIME (<code class="font-mono-tech">7^2026 + 3^2026 mod 100</code>) → <code class="font-mono-tech font-bold">78</code>.</li>
+                    <li>• <strong>math-aime-lattice-31 (V2):</strong> Conteo exacto de puntos enteros en disco <code class="font-mono-tech">x²+y²&le;25, x+y&ge;4</code> → <code class="font-mono-tech font-bold">16</code>.</li>
+                    <li>• <strong>math-aime-markov-32 (V2):</strong> Esperanza de lanzamientos hasta observar patrón superpuesto <code class="font-mono-tech">H-T-H</code> → <code class="font-mono-tech font-bold">10</code>.</li>
                   </ul>
                 </div>
               </div>
@@ -268,19 +320,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               <div class="chamfer-card-frame">
                 <div class="chamfer-card-inner h-full p-5 sm:p-6">
                   <span class="font-mono-tech text-[10px] font-bold uppercase text-red-600 dark:text-red-400">
-                    DOMINIO 04 · PESO 16% · 4 PRUEBAS
+                    DOMINIO 04 · PESO 16% · 7 PRUEBAS (INCL. ZEBRALOGIC &amp; MUSR)
                   </span>
                   <h3 class="mt-0.5 font-syne text-lg font-bold text-slate-950 dark:text-white">
                     Razonamiento Lógico y Traza de Estado
                   </h3>
                   <p class="mt-2 text-xs text-slate-600 dark:text-zinc-300">
-                    Evalúa deducción formal multi-restricción y simulación mental paso a paso sin perder el rastro de variables mutables.
+                    Evalúa deducción formal CSP multi-restricción, detección de contradicciones narrativas y simulación mental paso a paso sin perder variables mutables.
                   </p>
                   <ul class="mt-3 space-y-2 text-xs text-slate-600 dark:text-zinc-300">
-                    <li>• <strong>reasoning-truth-11:</strong> Lógica epistémica con 2 Knights, 1 Knave y 1 Spy que puede mentir o decir la verdad → identificador único <code class="font-mono-tech font-bold">Dave</code>.</li>
-                    <li>• <strong>reasoning-order-12:</strong> Ordenamiento estricto de 5 GPUs bajo restricciones de adyacencia y precedencia → identificador <code class="font-mono-tech font-bold">T4</code>.</li>
-                    <li>• <strong>reasoning-state-trace-13:</strong> Ejecución mental exacta de un ciclo <code class="font-mono-tech">i=1..6</code> con operadores <code class="font-mono-tech">XOR</code>, módulo 97/89 y ramas condicionales → <code class="font-mono-tech font-bold">28</code>.</li>
-                    <li>• <strong>reasoning-logic-14:</strong> Teoría de juegos combinatorios (Nim-sum sobre pilas <code class="font-mono-tech">(13, 19, 25)</code>) para hallar la jugada ganadora → <code class="font-mono-tech font-bold">3</code>.</li>
+                    <li>• <strong>reasoning-truth-11:</strong> Lógica epistémica Knights/Knaves/Spy → <code class="font-mono-tech font-bold">Dave</code>.</li>
+                    <li>• <strong>reasoning-order-12:</strong> Ordenamiento estricto de 5 GPUs por restricciones → <code class="font-mono-tech font-bold">T4</code>.</li>
+                    <li>• <strong>reasoning-state-trace-13:</strong> Ejecución mental ciclo <code class="font-mono-tech">i=1..6</code> (<code class="font-mono-tech">XOR</code>, módulo 97/89) → <code class="font-mono-tech font-bold">28</code>.</li>
+                    <li>• <strong>reasoning-logic-14:</strong> Teoría de juegos combinatorios (Nim-sum <code class="font-mono-tech">13, 19, 25</code>) → <code class="font-mono-tech font-bold">3</code>.</li>
+                    <li>• <strong>reasoning-zebra-csp-33 (V2):</strong> Puzzle ZebraLogic 5×5 (5 ingenieros, pisos, lenguajes, GPUs, bebidas) → <code class="font-mono-tech font-bold">Alice</code>.</li>
+                    <li>• <strong>reasoning-musr-deduction-34 (V2):</strong> Estilo MuSR multi-hop: detección de coartada físicamente imposible por tiempos de ascensor → <code class="font-mono-tech font-bold">Nora</code>.</li>
+                    <li>• <strong>reasoning-bittrace-hard-35 (V2):</strong> Máquina de estado de 8 rondas (rotación de bits, acarreo e intercambio <code class="font-mono-tech">x, y</code> mod 256) → <code class="font-mono-tech font-bold">126159</code>.</li>
                   </ul>
                 </div>
               </div>
@@ -291,7 +346,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               <div class="chamfer-card-frame">
                 <div class="chamfer-card-inner h-full p-5">
                   <span class="font-mono-tech text-[10px] font-bold uppercase text-red-600 dark:text-red-400">
-                    DOMINIO 05 · PESO 12% · 4 PRUEBAS
+                    DOMINIO 05 · PESO 12% · 5 PRUEBAS (IFEVAL++)
                   </span>
                   <h3 class="mt-0.5 font-syne text-base font-bold text-slate-950 dark:text-white">
                     Redacción Fiel IFEval (ES / EN)
@@ -300,10 +355,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                     Verificación 100% programática sin modelo juez: cuenta párrafos exactos, oraciones, viñetas (<code class="font-mono-tech">- </code>), rango estricto de palabras y términos obligatorios.
                   </p>
                   <ul class="mt-2.5 space-y-1.5 text-xs text-slate-500 dark:text-zinc-400">
-                    <li>• <strong>ifeval-es-15:</strong> 3 párrafos, 0 listas, 45–75 palabras, terminación literal <code class="font-mono-tech">CUDA.</code>, sin relleno.</li>
-                    <li>• <strong>ifeval-en-16:</strong> 1 párrafo de exactamente 4 oraciones, 50–75 palabras, 4 palabras clave técnicas.</li>
-                    <li>• <strong>faithful-extract-17:</strong> 5 viñetas exactas fieles a cifras de fuente (<code class="font-mono-tech">35B, 256, 1M, 32.77, shards</code>).</li>
-                    <li>• <strong>postmortem-es-18:</strong> Re-escritura formal en 2 párrafos sin jerga prohibida (<code class="font-mono-tech">crasheo, pq, básicamente</code>).</li>
+                    <li>• <strong>ifeval-es-15:</strong> 3 párrafos, 0 listas, 45–75 palabras, cierre <code class="font-mono-tech">CUDA.</code>, sin relleno.</li>
+                    <li>• <strong>ifeval-en-16:</strong> 1 párrafo de 4 oraciones exactas, 50–75 palabras, 4 palabras clave.</li>
+                    <li>• <strong>faithful-extract-17:</strong> 5 viñetas exactas fieles a cifras de fuente (<code class="font-mono-tech">35B, 256, 1M, 32.77</code>).</li>
+                    <li>• <strong>postmortem-es-18:</strong> Re-escritura formal en 2 párrafos sin jerga prohibida.</li>
+                    <li>• <strong>ifeval-strict-41 (V2):</strong> Solo 4 viñetas <code class="font-mono-tech">- </code> sin texto intro/outro, 55–95 palabras, 4 términos técnicos exactos y lista negra anti-relleno.</li>
                   </ul>
                 </div>
               </div>
@@ -311,19 +367,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               <div class="chamfer-card-frame">
                 <div class="chamfer-card-inner h-full p-5">
                   <span class="font-mono-tech text-[10px] font-bold uppercase text-red-600 dark:text-red-400">
-                    DOMINIO 06 · PESO 10% · 4 PRUEBAS
+                    DOMINIO 06 · PESO 10% · 7 PRUEBAS (INCL. GPQA &amp; MMLU-PRO)
                   </span>
                   <h3 class="mt-0.5 font-syne text-base font-bold text-slate-950 dark:text-white">
-                    Conocimiento de Sistemas e Inferencia
+                    Conocimiento, Ciencia GPQA &amp; MMLU-Pro
                   </h3>
                   <p class="mt-2 text-xs text-slate-600 dark:text-zinc-300">
-                    Preguntas técnicas precisas sobre arquitectura de LLMs, hardware de GPU y concurrencia sin ambigüedad:
+                    Preguntas técnicas de ingeniería e ítems estilo GPQA Diamond / MMLU-Pro (8–10 opciones anti-azar):
                   </p>
                   <ul class="mt-2.5 space-y-1.5 text-xs text-slate-500 dark:text-zinc-400">
-                    <li>• <strong>gqa-kv-19:</strong> Cálculo exacto de MiB en caché KV <code class="font-mono-tech">q8_0</code> (40L, 4 KV heads, <code class="font-mono-tech">dim=256</code>, ctx 32K) → <code class="font-mono-tech font-bold">2720</code> MiB.</li>
-                    <li>• <strong>systems-mmap-20:</strong> Cómo FlashAttention evita escribir la matriz <code class="font-mono-tech">N×N</code> en HBM (tiling en SRAM + online softmax).</li>
-                    <li>• <strong>physics/concurrency-21:</strong> Diagnóstico de anomalía ABA en stacks lock-free C++ con <code class="font-mono-tech">CAS</code>.</li>
-                    <li>• <strong>networking-22:</strong> Bloqueo Head-of-Line a nivel TCP en flujos multiplexados HTTP/2.</li>
+                    <li>• <strong>gqa-kv-19:</strong> Cálculo de MiB caché KV <code class="font-mono-tech">q8_0</code> (32K ctx) → <code class="font-mono-tech font-bold">2720</code>.</li>
+                    <li>• <strong>systems-mmap-20:</strong> FlashAttention tiling SRAM + softmax online sin matriz <code class="font-mono-tech">N×N</code> en HBM.</li>
+                    <li>• <strong>physics/concurrency-21:</strong> Anomalía ABA en stacks lock-free C++ con <code class="font-mono-tech">CAS</code>.</li>
+                    <li>• <strong>networking-22:</strong> Bloqueo Head-of-Line TCP en HTTP/2 multiplexado.</li>
+                    <li>• <strong>gpqa-thermo-36 (V2):</strong> Expansión libre adiabática en vacío (<code class="font-mono-tech">ΔS_sys, ΔS_surr, ΔS_univ</code>, 8 opciones A–H).</li>
+                    <li>• <strong>gpqa-biochem-37 (V2):</strong> Inhibición enzimática acompetitiva sobre complejo ES en Lineweaver-Burk (8 opciones A–H).</li>
+                    <li>• <strong>mmlu-pro-cs-38 (V2):</strong> Propiedad de seguridad Figura 8 en consenso Raft (10 opciones A–J).</li>
                   </ul>
                 </div>
               </div>
@@ -331,19 +390,21 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               <div class="chamfer-card-frame">
                 <div class="chamfer-card-inner h-full p-5">
                   <span class="font-mono-tech text-[10px] font-bold uppercase text-red-600 dark:text-red-400">
-                    DOMINIO 07 · PESO 10% · 4 PRUEBAS
+                    DOMINIO 07 · PESO 10% · 6 PRUEBAS (INCL. BFCL TOOL USE)
                   </span>
                   <h3 class="mt-0.5 font-syne text-base font-bold text-slate-950 dark:text-white">
-                    Agéntico, Tool Calls &amp; JSON Estricto
+                    Agéntico, BFCL Tool Calls &amp; JSON
                   </h3>
                   <p class="mt-2 text-xs text-slate-600 dark:text-zinc-300">
-                    Exige JSON crudo válido (sin texto previo ni bloques Markdown extra), validando valores exactos y tipos primitivos (<code class="font-mono-tech">int</code> vs <code class="font-mono-tech">bool</code>):
+                    Exige JSON crudo válido sin markdown ni alucinación de herramientas:
                   </p>
                   <ul class="mt-2.5 space-y-1.5 text-xs text-slate-500 dark:text-zinc-400">
-                    <li>• <strong>json-strict-1:</strong> Extraer telemetría de VRAM libre (<code class="font-mono-tech">14528</code> int) y <code class="font-mono-tech">offload_full: false</code> (bool).</li>
-                    <li>• <strong>tool-call-2:</strong> Plan ordenado de 2 herramientas con parámetros enteros/booleanos tipados.</li>
-                    <li>• <strong>extract-incident-23:</strong> Filtrar solo el evento <code class="font-mono-tech">[FATAL]</code> ignorando WARN/INFO y calcular déficit MiB (<code class="font-mono-tech">8192</code>).</li>
-                    <li>• <strong>multi-step-plan-24:</strong> Pipeline de 3 tool calls secuenciales en JSON válido sin envoltura.</li>
+                    <li>• <strong>json-strict-1:</strong> Telemetría VRAM (<code class="font-mono-tech">int</code> + <code class="font-mono-tech">bool</code>).</li>
+                    <li>• <strong>tool-call-2:</strong> Plan ordenado de 2 herramientas tipadas.</li>
+                    <li>• <strong>extract-incident-23:</strong> Filtrar evento <code class="font-mono-tech">[FATAL]</code> y calcular déficit (<code class="font-mono-tech">8192</code>).</li>
+                    <li>• <strong>multi-step-plan-24:</strong> Pipeline JSON de 3 tool calls secuenciales.</li>
+                    <li>• <strong>bfcl-parallel-39 (V2):</strong> Llamadas paralelas BFCL simultáneas (<code class="font-mono-tech">fetch_gguf_metadata</code> + <code class="font-mono-tech">estimate_kv_vram</code>) con booleans/enteros estrictos.</li>
+                    <li>• <strong>bfcl-irrelevance-40 (V2):</strong> Detección de irrelevancia / abstención ante petición imposible sin inventar herramientas (<code class="font-mono-tech">tool_call: null, abstain: true</code>).</li>
                   </ul>
                 </div>
               </div>

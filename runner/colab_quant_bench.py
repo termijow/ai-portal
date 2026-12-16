@@ -47,7 +47,7 @@ from .schema import (
     slugify,
     summarize_eval_tasks_detail,
 )
-from .snake_verifier import evaluate_snake_html, extract_html_code
+from .snake_verifier import evaluate_2048_html, evaluate_snake_html, extract_html_code
 from .vending_sim import run_vending_simulation, stream_chat_completion
 
 
@@ -258,6 +258,8 @@ def _check_expected_type(val: Any, expected: str) -> bool:
         return isinstance(val, (int, float)) and not isinstance(val, bool)
     if expected == "bool":
         return isinstance(val, bool)
+    if expected == "null":
+        return val is None
     if expected == "str":
         return isinstance(val, str)
     return True
@@ -307,6 +309,8 @@ def _grade_ifeval_constraints(task: dict[str, Any], raw_post_think: str) -> bool
             bullet_lines = [line for line in lines if line.startswith("- ")]
             if len(bullet_lines) != expected_bullets:
                 return False
+            if task.get("bullets_only") and len(lines) != expected_bullets:
+                return False
 
     if "exact_paragraphs" in task:
         paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
@@ -340,7 +344,7 @@ def evaluate_task_detailed(task: dict[str, Any], response_text: str) -> dict[str
     """Deterministically grade one task response, returning pass flag, 0-100 score, and check diagnostics."""
     check_type = task["check_type"]
 
-    if check_type == "snake_arena_html":
+    if check_type in ("snake_arena_html", "web_arena_html"):
         html_code = extract_html_code(response_text)
         if not html_code.strip():
             return {
@@ -349,7 +353,8 @@ def evaluate_task_detailed(task: dict[str, Any], response_text: str) -> dict[str
                 "passed_checks": [],
                 "failed_checks": ["No final HTML emitted (unclosed <think> or empty response)."],
             }
-        score, _details, passed_checks, failed_checks = evaluate_snake_html(html_code, use_browser=True)
+        verifier = evaluate_2048_html if task.get("arena_app") == "2048" else evaluate_snake_html
+        score, _details, passed_checks, failed_checks = verifier(html_code, use_browser=True)
         thresh = float(task.get("pass_threshold", 60.0))
         return {
             "passed": score >= thresh,
@@ -492,6 +497,9 @@ def _evaluate_binary_task(task: dict[str, Any], response_text: str) -> bool:
         )
 
     if check_type == "python_exec":
+        for bad in task.get("forbidden_substrings", []):
+            if str(bad) in cleaned:
+                return False
         fn_name = task["function_name"]
         assertions = task.get("assertions", [])
         prelude = (
@@ -783,7 +791,11 @@ def run_eval_suite(
         if hud is not None:
             hud.on_task_done(detail_item, keep_for_resume=complete)
         elif stream_tokens:
-            score_note = f" ({task_score:.0f}/100)" if task.get("check_type") in ("snake_arena_html", "python_suite_exec") else ""
+            score_note = (
+                f" ({task_score:.0f}/100)"
+                if task.get("check_type") in ("snake_arena_html", "web_arena_html", "python_suite_exec")
+                else ""
+            )
             status_lbl = ("PASS" if ok else (res.error or "FAIL")) + score_note
             print(
                 f"\n  -> {status_lbl} | In:{res.input_tokens} Out:{res.output_tokens} "
@@ -1297,9 +1309,14 @@ def measure_quant_cuda(
             actual_spec_mode = requested_spec if spec_flags else "none"
             server_proc, start_err = _start_llama_server([*base_server_cmd, *spec_flags])
             if server_proc is None and spec_flags:
-                print(f"[WARN] Speculative/MTP ({actual_spec_mode}) unavailable ({start_err[:180]}); retrying standard llama-server...")
-                actual_spec_mode = "none"
-                server_proc, start_err = _start_llama_server(base_server_cmd)
+                if actual_spec_mode != "ngram-cache":
+                    print(f"[WARN] Speculative/MTP ({actual_spec_mode}) unavailable ({start_err[:160]}); retrying with ngram-cache...")
+                    actual_spec_mode = "ngram-cache"
+                    server_proc, start_err = _start_llama_server([*base_server_cmd, "--spec-type", "ngram-cache"])
+                if server_proc is None:
+                    print(f"[WARN] Speculative/MTP ({actual_spec_mode}) unavailable ({start_err[:160]}); retrying standard llama-server...")
+                    actual_spec_mode = "none"
+                    server_proc, start_err = _start_llama_server(base_server_cmd)
             if server_proc is None and start_err:
                 print(f"[WARN] llama-server failed to start: {start_err}")
 

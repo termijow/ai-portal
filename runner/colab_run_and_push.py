@@ -95,7 +95,11 @@ def _try_download_prebuilt_cuda(llama_dir: Path) -> Path | None:
             return cand_dir
 
     try:
-        with urllib.request.urlopen("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", timeout=15) as r:
+        req = urllib.request.Request(
+            "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10",
+            headers={"User-Agent": "ai-portal-colab-runner/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as r:
             releases = json.loads(r.read().decode("utf-8"))
         tar_urls: list[str] = []
         for rel in releases:
@@ -340,8 +344,15 @@ def check_existing_benchmark_on_portal(server_url: str, slug: str, timeout: int 
     if not server_url or not slug:
         return None
     url = f"{server_url.rstrip('/')}/api/benchmarks/{slug}"
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "ai-portal-colab-runner/1.0",
+            "Accept": "application/json",
+        },
+    )
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             if resp.status == 200:
                 data = json.loads(resp.read().decode("utf-8"))
                 return data if isinstance(data, dict) else None

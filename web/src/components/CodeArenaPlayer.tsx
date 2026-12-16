@@ -193,7 +193,7 @@ function InteractiveHtmlTaskCard({
             Este benchmark se corrió antes de habilitar el guardado del HTML jugable.
           </div>
           <p className="mt-1 leading-relaxed">
-            Puedes ver arriba su evaluación automática, o capturar únicamente esta prueba jugable en ~20 segundos sin repetir las 27 pruebas usando <code className="font-mono-tech">--rerun-task {task.id}</code>:
+            Puedes ver arriba su evaluación automática, o capturar únicamente esta prueba jugable en ~20 segundos sin repetir las pruebas completas usando <code className="font-mono-tech">--rerun-task {task.id}</code>:
           </p>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <code className="flex-1 overflow-x-auto rounded border border-amber-200 bg-white px-3 py-2 font-mono-tech text-[11px] text-slate-800 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200">
@@ -342,7 +342,8 @@ export function CodeArenaPlayer({ model, quant }: CodeArenaPlayerProps) {
     (t) =>
       Boolean(t.artifact_html) ||
       Boolean(t.artifact_html_url) ||
-      t.check_type === 'snake_arena_html',
+      t.check_type === 'snake_arena_html' ||
+      t.check_type === 'web_arena_html',
   );
   const codeTasks = tasks.filter(
     (t) =>

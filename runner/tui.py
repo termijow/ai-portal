@@ -37,7 +37,7 @@ class StickyBenchmarkHUD:
     def __init__(
         self,
         *,
-        total_tasks: int = 27,
+        total_tasks: int = 42,
         stream_tokens: bool = True,
         full_stdout_stream: bool | None = None,
         mode: str = "auto",

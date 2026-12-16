@@ -19,6 +19,7 @@ const LAB_PROFILES: LabColorProfile[] = [
   { id: 'ornith', label: 'Ornith AI', hex: '#EA580C', lightHex: '#FDBA74' },
   { id: 'thinkingmachines', label: 'Thinking Machines', hex: '#D97706', lightHex: '#FCD34D' },
   { id: 'zyphra', label: 'Zyphra', hex: '#0F766E', lightHex: '#5EEAD4' },
+  { id: 'poolside', label: 'Poolside AI', hex: '#059669', lightHex: '#6EE7B7' },
   { id: 'nanbeige', label: 'Nanbeige', hex: '#DC2626', lightHex: '#FCA5A5' },
   { id: 'anthropic', label: 'Anthropic', hex: '#D97757', lightHex: '#FDBA74' },
   { id: 'openai', label: 'OpenAI', hex: '#10A37F', lightHex: '#6EE7B7' },
@@ -39,8 +40,9 @@ const DEFAULT_LAB: LabColorProfile = {
 export function resolveLabProfile(creator?: string, name?: string, hfBaseRepo?: string): LabColorProfile {
   const hay = `${creator || ''} ${hfBaseRepo || ''} ${name || ''}`.toLowerCase();
 
-  if (hay.includes('nanbeige')) return LAB_PROFILES[12];
+  if (hay.includes('nanbeige')) return LAB_PROFILES[13];
   if (hay.includes('zyphra') || hay.includes('zaya')) return LAB_PROFILES[11];
+  if (hay.includes('poolside') || hay.includes('laguna')) return LAB_PROFILES[12];
   if (hay.includes('prism') || hay.includes('bonsai')) return LAB_PROFILES[8];
   if (hay.includes('qwen') || hay.includes('alibaba')) return LAB_PROFILES[0];
   if (hay.includes('google') || hay.includes('deepmind') || hay.includes('gemma')) return LAB_PROFILES[1];
@@ -52,12 +54,12 @@ export function resolveLabProfile(creator?: string, name?: string, hfBaseRepo?: 
   if (hay.includes('ifm') || hay.includes('horizon') || hay.includes('llm360')) return LAB_PROFILES[7];
   if (hay.includes('ornith') || hay.includes('deepreinforce')) return LAB_PROFILES[9];
   if (hay.includes('thinking') || hay.includes('inkling')) return LAB_PROFILES[10];
-  if (hay.includes('anthropic') || hay.includes('claude')) return LAB_PROFILES[13];
-  if (hay.includes('openai') || hay.includes('gpt')) return LAB_PROFILES[14];
-  if (hay.includes('deepseek')) return LAB_PROFILES[15];
-  if (hay.includes('meta') || hay.includes('llama')) return LAB_PROFILES[16];
-  if (hay.includes('mistral') || hay.includes('ministral')) return LAB_PROFILES[17];
-  if (hay.includes('xai') || hay.includes('grok')) return LAB_PROFILES[18];
+  if (hay.includes('anthropic') || hay.includes('claude')) return LAB_PROFILES[14];
+  if (hay.includes('openai') || hay.includes('gpt')) return LAB_PROFILES[15];
+  if (hay.includes('deepseek')) return LAB_PROFILES[16];
+  if (hay.includes('meta') || hay.includes('llama')) return LAB_PROFILES[17];
+  if (hay.includes('mistral') || hay.includes('ministral')) return LAB_PROFILES[18];
+  if (hay.includes('xai') || hay.includes('grok')) return LAB_PROFILES[19];
 
   return DEFAULT_LAB;
 }
@@ -77,7 +79,7 @@ export function resolveQuantProgress(
     eval_tasks_total?: number;
     is_partial?: boolean;
   },
-  fallbackTotal = 27,
+  fallbackTotal = 42,
 ): QuantProgressInfo {
   const total = quant.eval_tasks_total ?? fallbackTotal;
   const completed =
