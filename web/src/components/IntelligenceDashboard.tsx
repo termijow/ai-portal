@@ -41,22 +41,18 @@ interface BenchmarkRow {
   intelligence: number;
   vramGb: number;
   fits32Gb: boolean;
-  domains: Record<DomainKey, number>;
+  domains: Record<DomainKey, number | null>;
   isVerified: boolean;
 }
 
 const COMPARE_COLORS = ['#EF4444', '#F97316', '#34D399'];
 
-function resolveDomainValue(quant: QuantEntry, key: DomainKey): number {
+function resolveDomainValue(quant: QuantEntry, key: DomainKey): number | null {
   const raw = quant.domain_scores?.[key];
   if (typeof raw === 'number' && !Number.isNaN(raw)) {
     return raw;
   }
-  const base = quant.eval_pass_rate !== null ? quant.eval_pass_rate * 100 : quant.quality_score * 0.78;
-  if (key === 'code' && quant.eval_code_pass_rate !== null) return Number((quant.eval_code_pass_rate * 100).toFixed(1));
-  if (key === 'agentic' && quant.eval_json_valid_rate !== null) return Number((quant.eval_json_valid_rate * 100).toFixed(1));
-  if (key === 'commerce') return Number(Math.max(15, Math.min(95, base * 0.9)).toFixed(1));
-  return Number(Math.max(0, Math.min(100, base)).toFixed(1));
+  return null;
 }
 
 function buildRows(dataset: GeneratedDataset, viewMode: ViewMode): BenchmarkRow[] {
@@ -76,7 +72,7 @@ function buildRows(dataset: GeneratedDataset, viewMode: ViewMode): BenchmarkRow[
     }
 
     for (const quant of selectedQuants) {
-      const domains: Record<DomainKey, number> = {
+      const domains: Record<DomainKey, number | null> = {
         code: resolveDomainValue(quant, 'code'),
         math: resolveDomainValue(quant, 'math'),
         reasoning: resolveDomainValue(quant, 'reasoning'),
@@ -90,13 +86,13 @@ function buildRows(dataset: GeneratedDataset, viewMode: ViewMode): BenchmarkRow[
           ? quant.intelligence_index
           : Number(
               (
-                domains.code * 0.22 +
-                domains.math * 0.16 +
-                domains.reasoning * 0.16 +
-                domains.commerce * 0.14 +
-                domains.writing * 0.12 +
-                domains.knowledge * 0.1 +
-                domains.agentic * 0.1
+                (domains.code ?? 0) * 0.22 +
+                (domains.math ?? 0) * 0.16 +
+                (domains.reasoning ?? 0) * 0.16 +
+                (domains.commerce ?? 0) * 0.14 +
+                (domains.writing ?? 0) * 0.12 +
+                (domains.knowledge ?? 0) * 0.1 +
+                (domains.agentic ?? 0) * 0.1
               ).toFixed(1),
             );
       const overall = typeof quant.overall_score === 'number' ? quant.overall_score : quant.quality_score;
@@ -187,7 +183,7 @@ export function IntelligenceDashboard({
       if (sortBy === 'intelligence') return b.intelligence - a.intelligence || b.overall - a.overall;
       if (sortBy === 'speed') return b.quant.tg128_tps - a.quant.tg128_tps;
       if (sortBy === 'vram') return a.vramGb - b.vramGb;
-      return b.domains[sortBy] - a.domains[sortBy] || b.overall - a.overall;
+      return (b.domains[sortBy] ?? -1) - (a.domains[sortBy] ?? -1) || b.overall - a.overall;
     });
     return list;
   }, [allRows, search, vramFilter, max32GbOnly, sourceFilter, sortBy]);
@@ -702,14 +698,14 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
               {activePinnedRows.map((row, idx) => {
                 const color = COMPARE_COLORS[idx];
                 const polyPts = DOMAINS.map((dom, i) => {
-                  const p = radarPoint(i, row.domains[dom.key]);
+                  const p = radarPoint(i, row.domains[dom.key] ?? 0);
                   return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
                 }).join(' ');
                 return (
                   <g key={row.rowId}>
                     <polygon points={polyPts} fill={color} fillOpacity={0.14} stroke={color} strokeWidth={2} />
                     {DOMAINS.map((dom, i) => {
-                      const p = radarPoint(i, row.domains[dom.key]);
+                      const p = radarPoint(i, row.domains[dom.key] ?? 0);
                       return <circle key={`${row.rowId}-${dom.key}`} cx={p.x} cy={p.y} r={3} fill={color} />;
                     })}
                   </g>
@@ -722,16 +718,22 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
             <div className="mt-2 space-y-2 border-t border-slate-200 pt-3 dark:border-zinc-800">
               {DOMAINS.map((dom) => {
                 const score = focusRow.domains[dom.key];
+                const hasScore = score !== null && score !== undefined;
                 return (
                   <div key={dom.key}>
                     <div className="flex justify-between font-mono-tech text-[11px]">
                       <span className="text-slate-700 dark:text-zinc-300">
                         {dom.label} <span className="text-slate-500 dark:text-zinc-500">({dom.weightPct}%)</span>
                       </span>
-                      <span className="font-bold text-slate-950 dark:text-white">{score.toFixed(1)}%</span>
+                      <span className="font-bold text-slate-950 dark:text-white">
+                        {hasScore ? `${score.toFixed(1)}%` : '—'}
+                      </span>
                     </div>
                     <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-                      <div className="h-full rounded-full bg-[#DC2626]" style={{ width: `${Math.min(100, Math.max(2, score))}%` }} />
+                      <div
+                        className="h-full rounded-full bg-[#DC2626]"
+                        style={{ width: `${hasScore ? Math.min(100, Math.max(2, score)) : 0}%` }}
+                      />
                     </div>
                   </div>
                 );
@@ -854,10 +856,17 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                     <td className="px-2 py-3.5 font-mono-tech text-xs font-bold text-orange-600 dark:text-orange-300">{row.intelligence.toFixed(1)}</td>
                     {DOMAINS.map((d) => {
                       const val = row.domains[d.key];
-                      const tone = val >= 85 ? 'text-emerald-700 dark:text-emerald-300' : val >= 70 ? 'text-slate-900 dark:text-zinc-100' : 'text-amber-700 dark:text-amber-300';
+                      const hasVal = val !== null && val !== undefined;
+                      const tone = !hasVal
+                        ? 'text-slate-400 dark:text-zinc-500'
+                        : val >= 85
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : val >= 70
+                            ? 'text-slate-900 dark:text-zinc-100'
+                            : 'text-amber-700 dark:text-amber-300';
                       return (
                         <td key={d.key} className={`px-1.5 py-3.5 text-center font-mono-tech font-semibold ${tone}`}>
-                          {val.toFixed(0)}%
+                          {hasVal ? `${val.toFixed(0)}%` : '—'}
                         </td>
                       );
                     })}

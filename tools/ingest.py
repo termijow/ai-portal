@@ -33,10 +33,12 @@ from runner.schema import (
     compute_pareto_frontier,
     compute_quality_retention_score,
     estimate_vram_breakdown,
+    get_canonical_suite_metadata,
     infer_quantizer,
     is_task_result_complete,
     load_benchmark_file,
     slugify,
+    summarize_eval_tasks_detail,
 )
 
 
@@ -53,8 +55,19 @@ def get_expected_eval_tasks_total() -> int:
     return 27
 
 
-def _resolve_domain_scores(q: QuantBenchmark, quality_score: float) -> dict[str, float]:
-    """Return all 7 Vals domain scores (0-100), synthesizing fallback values when omitted."""
+def _resolve_domain_scores(
+    q: QuantBenchmark,
+    quality_score: float,
+    *,
+    allow_synthetic: bool = True,
+) -> dict[str, float]:
+    """Return measured Vals domain scores (0-100); only synthesize fallbacks for seed calibration fixtures."""
+    if not allow_synthetic:
+        return {
+            domain: round(float(q.domain_scores[domain]), 1)
+            for domain in DOMAIN_WEIGHTS
+            if domain in q.domain_scores
+        }
     eval_base = (q.eval_pass_rate * 100.0) if q.eval_pass_rate is not None else (0.78 * quality_score)
     if q.domain_scores:
         return {
@@ -93,13 +106,45 @@ def enrich_model_record(
     pareto_names = compute_pareto_frontier(record.quants)
     quants_enriched: list[dict[str, Any]] = []
 
+    is_verified = record.measurement_source != "seed_demo_calibrated"
+    canonical_counts, canonical_ids = get_canonical_suite_metadata()
     for q in sorted(record.quants, key=lambda item: item.bpw, reverse=True):
-        completed_tasks = sum(1 for item in (q.eval_tasks_detail or []) if is_task_result_complete(item))
-        is_partial = record.measurement_source != "seed_demo_calibrated" and completed_tasks < expected_tasks_total
+        completed_items = [item for item in (q.eval_tasks_detail or []) if is_task_result_complete(item)]
+        completed_tasks = len(completed_items)
+        is_partial = is_verified and completed_tasks < expected_tasks_total
         q_score = compute_quality_retention_score(q)
-        dom_scores = _resolve_domain_scores(q, q_score)
-        intel_idx = compute_intelligence_index(q)
-        overall_sc = compute_overall_score(q)
+        eval_pass_rate = q.eval_pass_rate
+        eval_json_valid_rate = q.eval_json_valid_rate
+        eval_code_pass_rate = q.eval_code_pass_rate
+        if is_verified and completed_items:
+            has_canon = any(str(t.get("id") or "") in canonical_ids for t in completed_items)
+            agg = summarize_eval_tasks_detail(
+                completed_items,
+                expected_domain_counts=canonical_counts if (has_canon or is_partial) else None,
+            )
+            dom_scores = dict(agg["domain_scores"])
+            eval_pass_rate = agg["eval_pass_rate"]
+            eval_json_valid_rate = agg["eval_json_valid_rate"]
+            eval_code_pass_rate = agg["eval_code_pass_rate"]
+            intel_idx = float(agg["intelligence_index"])
+            completion_ratio = (
+                completed_tasks / expected_tasks_total
+                if (is_partial and expected_tasks_total > 0)
+                else agg.get("completion_ratio")
+            )
+            q_scored = QuantBenchmark.from_dict(asdict(q))
+            q_scored.domain_scores = dom_scores
+            q_scored.eval_pass_rate = eval_pass_rate
+            q_scored.intelligence_index = intel_idx
+            overall_sc = compute_overall_score(q_scored, completion_ratio=completion_ratio)
+        elif is_verified and completed_tasks == 0 and not q.domain_scores and q.eval_pass_rate is None:
+            dom_scores = {}
+            intel_idx = 0.0
+            overall_sc = 0.0
+        else:
+            dom_scores = _resolve_domain_scores(q, q_score, allow_synthetic=not is_verified)
+            intel_idx = compute_intelligence_index(q)
+            overall_sc = compute_overall_score(q)
         env32 = compute_32gb_envelope_info(q)
         resolved_qzr = q.quantizer or infer_quantizer(q.hf_repo, q.gguf_file)
         adapted_default = build_adapted_runtime_config(record, q)
@@ -164,9 +209,9 @@ def enrich_model_record(
             "ppl_wikitext2": q.ppl_wikitext2,
             "ppl_delta_vs_ref": q.ppl_delta_vs_ref,
             "kl_divergence": q.kl_divergence,
-            "eval_pass_rate": q.eval_pass_rate,
-            "eval_json_valid_rate": q.eval_json_valid_rate,
-            "eval_code_pass_rate": q.eval_code_pass_rate,
+            "eval_pass_rate": eval_pass_rate,
+            "eval_json_valid_rate": eval_json_valid_rate,
+            "eval_code_pass_rate": eval_code_pass_rate,
             "domain_scores": dom_scores,
             "intelligence_index": intel_idx,
             "overall_score": overall_sc,

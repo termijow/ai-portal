@@ -654,6 +654,13 @@ def run_eval_suite(
     if hud is not None and done_by_id:
         hud.seed_completed(list(done_by_id.values()))
 
+    suite_domain_counts: dict[str, int] = {}
+    for _task in tasks:
+        _cat = str(_task.get("category", "other"))
+        suite_domain_counts[_cat] = suite_domain_counts.get(_cat, 0) + 1
+    if include_vending_sim:
+        suite_domain_counts["commerce"] = suite_domain_counts.get("commerce", 0) + 1
+
     def _ordered_tasks_snapshot() -> list[dict[str, Any]]:
         seen = set(canonical_ids)
         ordered = [done_by_id[k] for k in canonical_ids if k in done_by_id]
@@ -661,7 +668,7 @@ def run_eval_suite(
         return ordered
 
     def _current_summary() -> dict[str, Any]:
-        return summarize_eval_tasks_detail(_ordered_tasks_snapshot())
+        return summarize_eval_tasks_detail(_ordered_tasks_snapshot(), expected_domain_counts=suite_domain_counts)
 
     def _printer_factory() -> Any:
         state = {"reason": None}
@@ -987,9 +994,16 @@ def _build_quant_benchmark(
             + (f" | Spec: {actual_spec_mode}" if actual_spec_mode != "none" else "")
         ),
     )
-    if not quant_obj.domain_scores and quant_obj.eval_pass_rate is None:
-        quant_obj.intelligence_index = compute_intelligence_index(quant_obj)
-    quant_obj.overall_score = compute_overall_score(quant_obj)
+    completion_ratio = eval_metrics.get("completion_ratio")
+    if eval_metrics.get("eval_tasks_detail"):
+        quant_obj.intelligence_index = float(eval_metrics.get("intelligence_index", 0.0) or 0.0)
+    else:
+        quant_obj.domain_scores = {}
+        quant_obj.intelligence_index = 0.0
+    quant_obj.overall_score = compute_overall_score(
+        quant_obj,
+        completion_ratio=float(completion_ratio) if completion_ratio is not None else 0.0,
+    )
     return quant_obj
 
 
@@ -1155,7 +1169,15 @@ def measure_quant_cuda(
                 ppl_metrics["ppl"] = fallback_m["ppl"]
 
         # 3. Real VRAM measurement & deterministic multi-domain Vals eval suite via llama-server
-        eval_metrics = summarize_eval_tasks_detail(list(diff["completed_by_id"].values()))
+        suite_domain_counts: dict[str, int] = {}
+        for _task in eval_tasks:
+            _cat = str(_task.get("category", "other"))
+            suite_domain_counts[_cat] = suite_domain_counts.get(_cat, 0) + 1
+        suite_domain_counts["commerce"] = suite_domain_counts.get("commerce", 0) + 1
+        eval_metrics = summarize_eval_tasks_detail(
+            list(diff["completed_by_id"].values()),
+            expected_domain_counts=suite_domain_counts,
+        )
         actual_spec_mode = str((existing_quant_data or {}).get("eval_speculative_mode") or "none")
         vram_total_8k = existing_vram_8k
 

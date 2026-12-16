@@ -1356,6 +1356,161 @@ class KVStore:
                 auth_srv.shutdown()
                 auth_srv.server_close()
 
+    def test_partial_canonical_runs_do_not_inflate_or_fabricate_scores(self) -> None:
+        from runner.schema import (
+            HardwareProfile,
+            ModelArchitecture,
+            ModelBenchmarkRecord,
+            QuantBenchmark,
+            compute_overall_score,
+            summarize_eval_tasks_detail,
+        )
+        from tools.ingest import ingest_all
+
+        # 1. 0/27 run: must stay 0.0 across domains, Vals Index, and Overall (no 27.6 / 75.7% hallucination)
+        empty_summary = summarize_eval_tasks_detail(
+            [],
+            expected_domain_counts={
+                "agentic": 4,
+                "code": 6,
+                "math": 4,
+                "reasoning": 4,
+                "writing": 4,
+                "knowledge": 4,
+                "commerce": 1,
+            },
+        )
+        self.assertEqual(empty_summary["domain_scores"], {})
+        self.assertEqual(empty_summary["intelligence_index"], 0.0)
+        self.assertEqual(empty_summary["completion_ratio"], 0.0)
+
+        # 2. 3/27 partial canonical run (e.g., Granite 3/27: 1/2 agentic + 1/1 code)
+        granite_3_tasks = [
+            {"id": "agentic-json-strict-1", "category": "agentic", "passed": False, "score": 0.0, "latency_s": 25.0},
+            {"id": "agentic-tool-call-2", "category": "agentic", "passed": True, "score": 100.0, "latency_s": 40.0},
+            {"id": "code-python-fib-3", "category": "code", "passed": True, "score": 100.0, "latency_s": 54.0},
+        ]
+        summary_3 = summarize_eval_tasks_detail(granite_3_tasks)
+        # Canonical denominators: agentic has 4 tasks (100/4 = 25.0%), code has 6 tasks (100/6 = 16.7%)
+        self.assertEqual(summary_3["domain_scores"], {"agentic": 25.0, "code": 16.7})
+        # Weighted over full weight=1.0 -> 0.10*25.0 + 0.22*16.7 = 6.174 -> 6.2 (NEVER 84.4!)
+        self.assertAlmostEqual(summary_3["intelligence_index"], 6.2, delta=0.2)
+        self.assertAlmostEqual(summary_3["eval_pass_rate"], round(2 / 27, 4), places=4)
+
+        # 3. 4/27 partial canonical run (4/4 agentic pass -> agentic=100%, Vals=10.0, NEVER 100.0)
+        four_agentic = [
+            {"id": tid, "category": "agentic", "passed": True, "score": 100.0, "latency_s": 10.0}
+            for tid in (
+                "agentic-json-strict-1",
+                "agentic-tool-call-2",
+                "agentic-extract-incident-23",
+                "agentic-multi-step-plan-24",
+            )
+        ]
+        summary_4 = summarize_eval_tasks_detail(four_agentic)
+        self.assertEqual(summary_4["domain_scores"], {"agentic": 100.0})
+        self.assertEqual(summary_4["intelligence_index"], 10.0)
+
+        # 4. Ingest heals stale pre-fix inflated records on disk (both 0/27 and 3/27 partial)
+        arch = ModelArchitecture(
+            params_b=3.0,
+            active_params_b=3.0,
+            is_moe=False,
+            num_layers=36,
+            num_kv_heads=8,
+            head_dim=128,
+            context_limit=32768,
+            license="Apache-2.0",
+            family="Granite",
+        )
+        q_zero = QuantBenchmark(
+            quant_name="Q4_K_M",
+            gguf_file="LFM2.5-2.6B-Q4_K_M.gguf",
+            hf_repo="LiquidAI/LFM2.5-2.6B-GGUF",
+            bpw=4.85,
+            file_size_gb=1.67,
+            is_reference=False,
+            pp512_tps=9000.0,
+            tg128_tps=309.8,
+            ttft_ms=15.0,
+            vram_weights_mib=1700.0,
+            vram_kv_8k_mib=300.0,
+            vram_kv_32k_mib=1200.0,
+            vram_total_8k_mib=2300.0,
+            vram_total_32k_mib=3200.0,
+            kl_divergence=0.04,
+            domain_scores={},
+            intelligence_index=0.0,
+            overall_score=27.6,
+            eval_pass_rate=None,
+            eval_tasks_detail=[],
+            hardware_profile=HardwareProfile(environment="colab_a100_40", gpu_name="NVIDIA A100-SXM4-40GB"),
+        )
+        q_stale_partial = QuantBenchmark(
+            quant_name="Q4_K_M",
+            gguf_file="granite-4.2-3b-Q4_K_M.gguf",
+            hf_repo="ibm-granite/granite-4.2-3b-GGUF",
+            bpw=4.85,
+            file_size_gb=2.0,
+            is_reference=False,
+            pp512_tps=3000.0,
+            tg128_tps=108.1,
+            ttft_ms=30.0,
+            vram_weights_mib=2000.0,
+            vram_kv_8k_mib=350.0,
+            vram_kv_32k_mib=1400.0,
+            vram_total_8k_mib=2600.0,
+            vram_total_32k_mib=3650.0,
+            kl_divergence=0.05,
+            eval_pass_rate=2 / 3,
+            domain_scores={"agentic": 50.0, "code": 100.0},
+            intelligence_index=84.4,
+            overall_score=85.0,
+            eval_tasks_detail=granite_3_tasks,
+            hardware_profile=HardwareProfile(environment="colab_l4", gpu_name="NVIDIA L4"),
+        )
+        self.assertEqual(compute_overall_score(q_zero), 0.0)
+        rec_zero = ModelBenchmarkRecord(
+            slug="lfm2.5-2.6b-zero",
+            name="LFM2.5 2.6B Zero",
+            creator="Liquid AI",
+            hf_base_repo="LiquidAI/LFM2.5-2.6B",
+            hf_gguf_repo="LiquidAI/LFM2.5-2.6B-GGUF",
+            measurement_source="colab_cuda_verified",
+            description="0/27 start test",
+            architecture=arch,
+            quants=[q_zero],
+        )
+        rec_partial = ModelBenchmarkRecord(
+            slug="granite-4.2-3b-partial",
+            name="Granite 4.2 3B Partial",
+            creator="IBM Granite",
+            hf_base_repo="ibm-granite/granite-4.2-3b",
+            hf_gguf_repo="ibm-granite/granite-4.2-3b-GGUF",
+            measurement_source="colab_cuda_verified",
+            description="3/27 partial test",
+            architecture=arch,
+            quants=[q_stale_partial],
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            bdir = tpath / "benchmarks"
+            bdir.mkdir(parents=True)
+            (bdir / "lfm2.5-2.6b-zero.json").write_text(json.dumps(rec_zero.to_dict()), encoding="utf-8")
+            (bdir / "granite-4.2-3b-partial.json").write_text(json.dumps(rec_partial.to_dict()), encoding="utf-8")
+            compiled = ingest_all(bdir, tpath / "generated.json", tpath / "presets")
+
+        by_slug = {m["slug"]: m["quants"][0] for m in compiled["models"]}
+        qz_out = by_slug["lfm2.5-2.6b-zero"]
+        self.assertEqual(qz_out["domain_scores"], {})
+        self.assertEqual(qz_out["intelligence_index"], 0.0)
+        self.assertEqual(qz_out["overall_score"], 0.0)
+
+        qp_out = by_slug["granite-4.2-3b-partial"]
+        self.assertEqual(qp_out["domain_scores"], {"agentic": 25.0, "code": 16.7})
+        self.assertAlmostEqual(qp_out["intelligence_index"], 6.2, delta=0.2)
+        self.assertLess(qp_out["overall_score"], 12.0)
+
 
 if __name__ == "__main__":
     unittest.main()

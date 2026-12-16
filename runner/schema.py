@@ -477,8 +477,49 @@ def compute_quality_retention_score(quant: QuantBenchmark) -> float:
     return round(base, 1)
 
 
+def get_canonical_suite_metadata(
+    eval_tasks_path: Path | None = None,
+) -> tuple[dict[str, int], set[str]]:
+    """Return canonical ({domain: task_count}, canonical_task_ids) across eval_tasks.json + vending sim."""
+    counts: dict[str, int] = {}
+    task_ids: set[str] = set()
+    path = eval_tasks_path or (Path(__file__).resolve().parent / "eval_tasks.json")
+    if path.exists():
+        try:
+            raw_tasks = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(raw_tasks, list):
+                for item in raw_tasks:
+                    if not isinstance(item, dict):
+                        continue
+                    cat = str(item.get("category") or "").strip()
+                    tid = str(item.get("id") or "").strip()
+                    if cat:
+                        counts[cat] = counts.get(cat, 0) + 1
+                    if tid:
+                        task_ids.add(tid)
+        except Exception:
+            pass
+    if not counts:
+        counts = {
+            "agentic": 4,
+            "code": 6,
+            "math": 4,
+            "reasoning": 4,
+            "writing": 4,
+            "knowledge": 4,
+        }
+    counts["commerce"] = counts.get("commerce", 0) + 1
+    task_ids.add("commerce-vending-capital-sim-25")
+    return counts, task_ids
+
+
 def compute_intelligence_index(quant: QuantBenchmark) -> float:
     """Compute Artificial-Analysis-style 0-100 Intelligence Index across Vals domains."""
+    canonical_counts, canonical_ids = get_canonical_suite_metadata()
+    canonical_weight_sum = sum(DOMAIN_WEIGHTS.get(d, 0.0) for d in canonical_counts) or 1.0
+    task_ids = [str(t.get("id") or "") for t in (quant.eval_tasks_detail or [])]
+    has_canonical = any(tid in canonical_ids for tid in task_ids)
+
     if quant.domain_scores:
         total_weight = 0.0
         weighted_sum = 0.0
@@ -488,7 +529,8 @@ def compute_intelligence_index(quant: QuantBenchmark) -> float:
                 weighted_sum += score * weight
                 total_weight += weight
         if total_weight > 0:
-            return round(weighted_sum / total_weight, 1)
+            denom = canonical_weight_sum if (has_canonical or not task_ids) else total_weight
+            return round(weighted_sum / denom, 1)
         vals = [max(0.0, min(100.0, float(v))) for v in quant.domain_scores.values()]
         if vals:
             return round(sum(vals) / len(vals), 1)
@@ -499,14 +541,29 @@ def compute_intelligence_index(quant: QuantBenchmark) -> float:
     return round(0.75 * compute_quality_retention_score(quant), 1)
 
 
-def compute_overall_score(quant: QuantBenchmark) -> float:
-    """Compute holistic 'Puntaje General' (0-100) weighted heavily toward real capability."""
+def compute_overall_score(
+    quant: QuantBenchmark,
+    *,
+    completion_ratio: float | None = None,
+) -> float:
+    """Compute holistic 'Puntaje General' (0-100), scaling hardware/fidelity bonuses by eval completion when partial."""
     intel = compute_intelligence_index(quant)
     quality = compute_quality_retention_score(quant)
     speed_score = 100.0 * (1.0 - math.exp(-max(0.0, quant.tg128_tps) / 55.0))
     vram_gb_8k = max(0.0, quant.vram_total_8k_mib / 1024.0)
     vram_score = max(15.0, min(100.0, 100.0 * math.exp(-0.08 * max(0.0, vram_gb_8k - 3.0))))
-    composite = 0.72 * intel + 0.13 * quality + 0.10 * speed_score + 0.05 * vram_score
+    if completion_ratio is None:
+        canonical_counts, canonical_ids = get_canonical_suite_metadata()
+        canonical_total = sum(canonical_counts.values()) or 27
+        completed_tasks = [t for t in (quant.eval_tasks_detail or []) if is_task_result_complete(t)]
+        if completed_tasks and any(str(t.get("id") or "") in canonical_ids for t in completed_tasks):
+            completion_ratio = min(1.0, len(completed_tasks) / canonical_total)
+        elif not quant.domain_scores and quant.eval_pass_rate is None and not completed_tasks:
+            completion_ratio = 0.0
+        else:
+            completion_ratio = 1.0
+    hw_scale = max(0.0, min(1.0, float(completion_ratio)))
+    composite = 0.72 * intel + hw_scale * (0.13 * quality + 0.10 * speed_score + 0.05 * vram_score)
     return round(max(0.0, min(100.0, composite)), 1)
 
 
@@ -567,7 +624,11 @@ def is_task_result_complete(item: dict[str, Any] | None) -> bool:
     return not err.startswith(_TRANSIENT_TASK_ERRORS)
 
 
-def summarize_eval_tasks_detail(tasks_detail: list[dict[str, Any]]) -> dict[str, Any]:
+def summarize_eval_tasks_detail(
+    tasks_detail: list[dict[str, Any]],
+    *,
+    expected_domain_counts: dict[str, int] | None = None,
+) -> dict[str, Any]:
     """Compute canonical domain scores, Intelligence Index, token totals, and speeds from tasks_detail."""
     passed = 0
     json_total = 0
@@ -621,32 +682,70 @@ def summarize_eval_tasks_detail(tasks_detail: list[dict[str, Any]]) -> dict[str,
             if item.get("roi_pct") is not None:
                 vending_roi = float(item["roi_pct"])
 
-    domain_scores = {
-        cat: round(sum(scores_list) / len(scores_list), 1)
-        for cat, scores_list in per_domain_scores.items()
-        if scores_list
-    }
-    weighted_sum = 0.0
-    weight_tot = 0.0
-    for dom, weight in DOMAIN_WEIGHTS.items():
-        if dom in domain_scores:
-            weighted_sum += domain_scores[dom] * weight
-            weight_tot += weight
-    total_tasks = len(tasks_detail)
-    intel_idx = (
-        round(weighted_sum / weight_tot, 1)
-        if weight_tot > 0
-        else round((passed / total_tasks) * 100.0, 1)
-        if total_tasks
-        else 0.0
-    )
+    canonical_counts, canonical_ids = get_canonical_suite_metadata()
+    counts_map: dict[str, int] | None = None
+    if expected_domain_counts is not None:
+        counts_map = {str(k): int(v) for k, v in expected_domain_counts.items() if int(v) > 0}
+    elif tasks_detail and any(str(item.get("id") or "") in canonical_ids for item in tasks_detail):
+        counts_map = canonical_counts
+
+    if counts_map:
+        domain_scores = {
+            cat: round(sum(scores_list) / max(counts_map.get(cat, len(scores_list)), len(scores_list)), 1)
+            for cat, scores_list in per_domain_scores.items()
+            if scores_list
+        }
+        full_weight_tot = sum(DOMAIN_WEIGHTS.get(dom, 0.0) for dom in counts_map)
+        weighted_sum = sum(
+            domain_scores.get(dom, 0.0) * weight
+            for dom, weight in DOMAIN_WEIGHTS.items()
+            if dom in counts_map
+        )
+        total_expected = sum(counts_map.values())
+        completed_count = len(tasks_detail)
+        intel_idx = (
+            round(weighted_sum / full_weight_tot, 1)
+            if (tasks_detail and full_weight_tot > 0)
+            else 0.0
+        )
+        expected_code = max(counts_map.get("code", code_total), code_total)
+        expected_json = max(counts_map.get("agentic", 0) + counts_map.get("json", 0), json_total)
+        completion_ratio = round(min(1.0, completed_count / total_expected), 4) if total_expected > 0 else 0.0
+        eval_pass_rate = round(passed / total_expected, 4) if (tasks_detail and total_expected > 0) else None
+        eval_code_pass_rate = round(code_passed / expected_code, 4) if (code_total and expected_code > 0) else None
+        eval_json_valid_rate = round(json_passed / expected_json, 4) if (json_total and expected_json > 0) else None
+    else:
+        domain_scores = {
+            cat: round(sum(scores_list) / len(scores_list), 1)
+            for cat, scores_list in per_domain_scores.items()
+            if scores_list
+        }
+        weighted_sum = 0.0
+        weight_tot = 0.0
+        for dom, weight in DOMAIN_WEIGHTS.items():
+            if dom in domain_scores:
+                weighted_sum += domain_scores[dom] * weight
+                weight_tot += weight
+        total_tasks = len(tasks_detail)
+        intel_idx = (
+            round(weighted_sum / weight_tot, 1)
+            if weight_tot > 0
+            else round((passed / total_tasks) * 100.0, 1)
+            if total_tasks
+            else 0.0
+        )
+        completion_ratio = 1.0 if total_tasks else 0.0
+        eval_pass_rate = round(passed / total_tasks, 4) if total_tasks else None
+        eval_code_pass_rate = round(code_passed / code_total, 4) if code_total else None
+        eval_json_valid_rate = round(json_passed / json_total, 4) if json_total else None
 
     return {
-        "eval_pass_rate": round(passed / total_tasks, 4) if total_tasks else None,
-        "eval_json_valid_rate": round(json_passed / json_total, 4) if json_total else None,
-        "eval_code_pass_rate": round(code_passed / code_total, 4) if code_total else None,
+        "eval_pass_rate": eval_pass_rate,
+        "eval_json_valid_rate": eval_json_valid_rate,
+        "eval_code_pass_rate": eval_code_pass_rate,
         "domain_scores": domain_scores,
         "intelligence_index": intel_idx,
+        "completion_ratio": completion_ratio,
         "eval_tasks_detail": list(tasks_detail),
         "total_input_tokens": total_in,
         "total_output_tokens": total_out,
@@ -713,9 +812,15 @@ def merge_quant_benchmarks(existing: QuantBenchmark, incoming: QuantBenchmark) -
         base.vending_roi_pct = agg["vending_roi_pct"]
         base.avg_eval_tps = agg["avg_eval_tps"] or base.avg_eval_tps
         base.intelligence_index = float(agg["intelligence_index"])
+        base.overall_score = compute_overall_score(base, completion_ratio=agg.get("completion_ratio"))
     else:
-        base.intelligence_index = compute_intelligence_index(base)
-    base.overall_score = compute_overall_score(base)
+        if not base.domain_scores and base.eval_pass_rate is None:
+            base.domain_scores = {}
+            base.intelligence_index = 0.0
+            base.overall_score = 0.0
+        else:
+            base.intelligence_index = compute_intelligence_index(base)
+            base.overall_score = compute_overall_score(base)
     return base
 
 

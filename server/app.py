@@ -49,8 +49,11 @@ from runner.schema import (
     QuantBenchmark,
     compute_intelligence_index,
     compute_overall_score,
+    get_canonical_suite_metadata,
+    is_task_result_complete,
     load_benchmark_file,
     merge_quant_benchmarks,
+    summarize_eval_tasks_detail,
 )
 from tools.ingest import ingest_all
 
@@ -309,7 +312,27 @@ class PortalState:
     ) -> tuple[int, dict[str, Any]]:
         """Validate incoming ModelBenchmarkRecord, merge with existing slug if present, and re-ingest."""
         incoming = ModelBenchmarkRecord.from_dict(payload)
+        canonical_counts, canonical_ids = get_canonical_suite_metadata()
+        is_verified = incoming.measurement_source != "seed_demo_calibrated"
         for q in incoming.quants:
+            if is_verified:
+                completed_items = [t for t in (q.eval_tasks_detail or []) if is_task_result_complete(t)]
+                if completed_items:
+                    has_canon = any(str(t.get("id") or "") in canonical_ids for t in completed_items)
+                    agg = summarize_eval_tasks_detail(
+                        completed_items,
+                        expected_domain_counts=canonical_counts if has_canon else None,
+                    )
+                    q.domain_scores = dict(agg["domain_scores"])
+                    q.eval_pass_rate = agg["eval_pass_rate"]
+                    q.eval_json_valid_rate = agg["eval_json_valid_rate"]
+                    q.eval_code_pass_rate = agg["eval_code_pass_rate"]
+                    q.intelligence_index = float(agg["intelligence_index"])
+                    q.overall_score = compute_overall_score(q, completion_ratio=agg.get("completion_ratio"))
+                elif not q.domain_scores and q.eval_pass_rate is None:
+                    q.domain_scores = {}
+                    q.intelligence_index = 0.0
+                    q.overall_score = 0.0
             if q.intelligence_index is None:
                 q.intelligence_index = compute_intelligence_index(q)
             if q.overall_score is None:
