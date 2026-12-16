@@ -118,5 +118,64 @@
         "quantizer": "Nanbeige"
       }
     ]
+  },
+  {
+    "slug": "zaya1.5-8b-diffusion",
+    "name": "ZAYA1.5 8B Diffusion",
+    "creator": "Zyphra",
+    "hf_base_repo": "Zyphra/ZAYA1.5-8B-Diffusion",
+    "hf_gguf_repo": "Zyphra/ZAYA1.5-8B-Diffusion-GGUF",
+    "description": "MoE híbrido Zaya1 de 8.84B totales y 1.29B activos por token (top-1 de 16 expertos, 128K ctx, ejecutado en modo AR + ngram-cache).",
+    "tags": [
+      "8.8b",
+      "moe",
+      "zaya1",
+      "1.29b-active",
+      "zyphra",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 8.84,
+      "active_params_b": 1.29,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 2,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "Apache-2.0",
+      "family": "zaya1",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-12-09"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "off",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Zaya1.5-8B-Diffusion-Q4_K_M.gguf",
+        "quantizer": "Zyphra"
+      }
+    ]
   }
 ]

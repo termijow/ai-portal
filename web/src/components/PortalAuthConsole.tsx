@@ -25,7 +25,7 @@ export function PortalAuthConsole({ siteUrl }: PortalAuthConsoleProps) {
   const [session, setSession] = useState<AuthSessionState | null>(null);
   const [tokens, setTokens] = useState<IssuedTokenRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [username, setUsername] = useState('admin');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -231,6 +231,7 @@ export function PortalAuthConsole({ siteUrl }: PortalAuthConsoleProps) {
                           type="text"
                           value={username}
                           onChange={(e) => setUsername(e.target.value)}
+                          placeholder="usuario o correo"
                           required
                           autoComplete="username"
                           className="mt-1.5 w-full border border-slate-300 bg-white px-3.5 py-2.5 font-mono-tech text-sm text-slate-950 focus:border-red-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
