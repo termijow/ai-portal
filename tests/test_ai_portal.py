@@ -670,6 +670,20 @@ class KVStore:
             prompt_existing_benchmark(slug="qwen3.5-4b", existing=existing, matches=matches, on_exists="skip"),
             "skip",
         )
+        self.assertEqual(
+            prompt_existing_benchmark(slug="qwen3.5-4b", existing=existing, matches=matches, on_exists="resume"),
+            "skip",
+        )
+        # In Colab/ipykernel, ask mode must NEVER call blocking ZMQ input(); it must count down and auto-skip
+        import builtins
+        import sys
+        import types
+        from unittest import mock
+
+        with mock.patch.dict(sys.modules, {"ipykernel": types.ModuleType("ipykernel")}):
+            with mock.patch.object(builtins, "input", side_effect=AssertionError("must not call input in Colab")):
+                res = prompt_existing_benchmark(slug="qwen3.5-4b", existing=existing, matches=matches, wait_seconds=0, on_exists="ask")
+                self.assertEqual(res, "skip")
         # Interactive responses within timeout
         self.assertEqual(
             prompt_existing_benchmark(

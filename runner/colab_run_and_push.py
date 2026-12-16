@@ -15,8 +15,8 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import select
 import shutil
-import signal
 import subprocess
 import sys
 import time
@@ -321,9 +321,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--reset-portal", action="store_true", help="Reset all benchmarks on --server-url before starting (or alone)")
     parser.add_argument(
         "--on-exists",
-        choices=["ask", "skip", "overwrite"],
+        choices=["ask", "skip", "resume", "overwrite"],
         default="ask",
-        help="What to do if model already exists on --server-url (default: wait 15s confirmation, else skip)",
+        help="What to do if model already exists on --server-url (default: wait 15s confirmation, else skip; 'resume' skips 42/42 models immediately and resumes partial ones)",
     )
     parser.add_argument("--force", action="store_true", help="Shortcut for --on-exists overwrite")
     parser.add_argument("--confirm-timeout", type=int, default=15, help="Seconds to wait to confirm re-run (default: 15)")
@@ -389,6 +389,22 @@ def find_matching_variants(existing: dict[str, Any], job: dict[str, Any], quanti
     return matches
 
 
+def _can_read_timed_tty_stdin() -> bool:
+    """Return True only when running on a real interactive POSIX TTY (never Colab/ipykernel ZMQ stdin)."""
+    if "ipykernel" in sys.modules or "google.colab" in sys.modules or sys.platform == "win32":
+        return False
+    stdin_obj = getattr(sys, "stdin", None)
+    if stdin_obj is None:
+        return False
+    stdin_mod = getattr(type(stdin_obj), "__module__", "")
+    if stdin_mod.startswith(("ipykernel", "google.colab", "jupyter")):
+        return False
+    try:
+        return bool(stdin_obj.isatty())
+    except Exception:
+        return False
+
+
 def prompt_existing_benchmark(
     *,
     slug: str,
@@ -404,56 +420,62 @@ def prompt_existing_benchmark(
     """
     if on_exists == "overwrite":
         return "run"
-    if on_exists == "skip":
-        print(f"[SKIP] '{slug}' ya existe en AI-Portal; saltando al siguiente modelo.")
+    if on_exists in ("skip", "resume"):
+        print(f"[SKIP] '{slug}' ya está completo en AI-Portal; saltando al siguiente modelo.", flush=True)
         return "skip"
 
     existing_labels = [
         f"{eq.get('quant_name')} ({eq.get('quantizer') or 'upstream'})"
         for eq in (existing.get("quants") or [])
     ]
-    print(f"\n⚠️  El benchmark para '{slug}' YA existe en el servidor:")
-    print(f"    Actualizado: {existing.get('updated_at', 'N/A')} | Fuente: {existing.get('measurement_source', 'N/A')}")
-    print(f"    Quants cargadas: {', '.join(existing_labels) or 'ninguna'}")
+    print(f"\n⚠️  El benchmark para '{slug}' YA existe en el servidor:", flush=True)
+    print(f"    Actualizado: {existing.get('updated_at', 'N/A')} | Fuente: {existing.get('measurement_source', 'N/A')}", flush=True)
+    print(f"    Quants cargadas: {', '.join(existing_labels) or 'ninguna'}", flush=True)
     if matches:
-        print(f"    Coincidencias exactas: {', '.join(matches)}")
-    print(
-        f"⏳ Esperando {wait_seconds}s para confirmar si deseas repetirlo:\n"
-        f"   [s = repetir benchmark | n / Enter = saltar al próximo | c = cancelar proceso]"
-    )
+        print(f"    Coincidencias exactas: {', '.join(matches)}", flush=True)
 
+    wait_s = max(0, int(wait_seconds))
+    raw = ""
     if input_fn is not None:
+        print(
+            f"⏳ Esperando {wait_s}s para confirmar si deseas repetirlo:\n"
+            f"   [s = repetir benchmark | n / Enter = saltar al próximo | c = cancelar proceso]",
+            flush=True,
+        )
         raw = str(input_fn("Opción [s/n/c]: ")).strip().lower()
+    elif _can_read_timed_tty_stdin():
+        print(
+            f"⏳ Esperando {wait_s}s para confirmar si deseas repetirlo:\n"
+            f"   [s = repetir benchmark | n / Enter = saltar al próximo | c = cancelar proceso]",
+            flush=True,
+        )
+        sys.stdout.write(f"Confirmar en {wait_s}s [s/n/c] (auto-salta): ")
+        sys.stdout.flush()
+        ready, _, _ = select.select([sys.stdin], [], [], wait_s)
+        if not ready:
+            print(f"\n⏱  Pasaron {wait_s}s sin confirmación — saltando '{slug}' y pasando al siguiente.", flush=True)
+            return "skip"
+        line = sys.stdin.readline()
+        if line == "":
+            print(f"\n⏭  Sin entrada — saltando '{slug}' y continuando con el siguiente modelo.", flush=True)
+            return "skip"
+        raw = line.strip().lower()
     else:
-        class _PromptTimeout(Exception):
-            pass
-
-        def _alarm_handler(_signum: int, _frame: Any) -> None:
-            raise _PromptTimeout()
-
-        raw = ""
-        has_sigalrm = hasattr(signal, "SIGALRM") and sys.platform != "win32"
-        old_handler = None
-        try:
-            if has_sigalrm:
-                old_handler = signal.signal(signal.SIGALRM, _alarm_handler)
-                signal.alarm(max(1, int(wait_seconds)))
-            raw = input(f"Confirmar en {wait_seconds}s [s/n/c] (auto-salta): ").strip().lower()
-            if has_sigalrm:
-                signal.alarm(0)
-        except _PromptTimeout:
-            print(f"\n⏱  Pasaron {wait_seconds}s sin confirmación — cancelando ejecución de '{slug}' y pasando al siguiente.")
-            return "skip"
-        except EOFError:
-            # Non-interactive stream (no stdin available): countdown cleanly then auto-skip
-            for sec in range(wait_seconds, 0, -5):
-                print(f"   Auto-saltando '{slug}' en {sec}s (usa --force para repetir sin preguntar)...")
-                time.sleep(min(5, sec))
-            return "skip"
-        finally:
-            if has_sigalrm and old_handler is not None:
-                signal.alarm(0)
-                signal.signal(signal.SIGALRM, old_handler)
+        # In Colab/Jupyter (ipykernel ZMQ input), calling input() blocks forever because SIGALRM cannot abort it.
+        # Count down cleanly without calling input() and auto-skip (--force to force re-run).
+        print(
+            f"⏳ '{slug}' ya está 42/42 completo. Auto-saltando al siguiente en {wait_s}s "
+            "(usa --force para repetir; detén la celda para cancelar)...",
+            flush=True,
+        )
+        remaining = wait_s
+        while remaining > 0:
+            step = min(5, remaining)
+            print(f"   Saltando '{slug}' en {remaining}s...", flush=True)
+            time.sleep(step)
+            remaining -= step
+        print(f"⏭  Saltando '{slug}' automáticamente y continuando con el siguiente modelo.", flush=True)
+        return "skip"
 
     if raw in ("s", "si", "sí", "y", "yes", "r", "repeat"):
         print(f"🔄 Confirmado: re-ejecutando benchmark de '{slug}'.")
