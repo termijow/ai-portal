@@ -5,6 +5,10 @@ services:
       dockerfile: deploy/Dockerfile
       args:
         SITE_URL: ${SITE_URL:-https://ai-portal.prismabitetesting.xyz}
+        PUBLIC_ADSENSE_CLIENT: ${PUBLIC_ADSENSE_CLIENT:-}
+        PUBLIC_ADSENSE_SLOT_TOP: ${PUBLIC_ADSENSE_SLOT_TOP:-}
+        PUBLIC_ADSENSE_SLOT_MID: ${PUBLIC_ADSENSE_SLOT_MID:-}
+        PUBLIC_ADSENSE_SLOT_SIDEBAR: ${PUBLIC_ADSENSE_SLOT_SIDEBAR:-}
     container_name: ai-portal-homelab
     restart: unless-stopped
     environment:
@@ -18,6 +22,7 @@ services:
       - AI_PORTAL_ADMIN_PASSWORD=${AI_PORTAL_ADMIN_PASSWORD:-}
       - AI_PORTAL_ADMIN_PASSWORD_HASH=${AI_PORTAL_ADMIN_PASSWORD_HASH:-}
       - AI_PORTAL_SESSION_SECRET=${AI_PORTAL_SESSION_SECRET:-}
+      - AI_PORTAL_ADSENSE_PUB_ID=${AI_PORTAL_ADSENSE_PUB_ID:-}
     ports:
       - "127.0.0.1:${PORT:-8088}:8088"
     volumes:

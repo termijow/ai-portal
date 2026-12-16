@@ -1243,6 +1243,8 @@ def measure_quant_cuda(
                 "-1",
                 "-ngl",
                 str(runtime_cfg.ngl),
+                "--parallel",
+                "1",
                 "-c",
                 str(runtime_cfg.ctx_size),
                 "-b",
@@ -1286,12 +1288,16 @@ def measure_quant_cuda(
                             requested_spec,
                             "--spec-draft-n-max",
                             str(max(1, runtime_cfg.draft_n_max)),
+                            "--spec-draft-n-min",
+                            "0",
                             "--model-draft",
                             str(draft_path),
                             "-ngld",
                             "99",
                             "-ctkd",
                             runtime_cfg.cache_type_k,
+                            "-ctvd",
+                            runtime_cfg.cache_type_v,
                         ]
                     )
                 elif requested_spec == "ngram-cache":

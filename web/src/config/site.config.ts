@@ -5,6 +5,10 @@ export interface AffiliatePartnerConfig {
   minRecommendedVramGb: number;
 }
 
+const envPubId = ((import.meta.env.PUBLIC_ADSENSE_CLIENT as string | undefined) || '').trim();
+const configuredPubId = envPubId || 'ca-pub-XXXXXXXXXXXXXXXX';
+const hasRealAdsensePubId = /^ca-pub-\d{10,}$/.test(configuredPubId);
+
 export const SITE_CONFIG = {
   brandName: 'AI-Portal',
   shortMark: '',
@@ -18,15 +22,16 @@ export const SITE_CONFIG = {
   githubRepoUrl: 'https://github.com/termijow/ai-portal',
   colabNotebookPath: 'runner/quant_benchmark.ipynb',
   ads: {
-    // Flip to true after adding your real Google AdSense publisher ID and verifying domain ownership
-    enabled: false,
-    showPlaceholderPreview: true,
+    // Auto-activa AdSense cuando defines PUBLIC_ADSENSE_CLIENT (o reemplazas ca-pub-XXXXXXXXXXXXXXXX por tu ID real)
+    enabled: hasRealAdsensePubId,
+    // Oculta banners de texto placeholder en producción para cumplir políticas de Google AdSense
+    showPlaceholderPreview: false,
     provider: 'adsense' as 'adsense' | 'carbon',
-    adsensePublisherId: 'ca-pub-XXXXXXXXXXXXXXXX',
+    adsensePublisherId: configuredPubId,
     slots: {
-      topLeaderboard: '1111111111',
-      modelMidBanner: '2222222222',
-      gpuSidebar: '3333333333',
+      topLeaderboard: ((import.meta.env.PUBLIC_ADSENSE_SLOT_TOP as string | undefined) || '1111111111').trim(),
+      modelMidBanner: ((import.meta.env.PUBLIC_ADSENSE_SLOT_MID as string | undefined) || '2222222222').trim(),
+      gpuSidebar: ((import.meta.env.PUBLIC_ADSENSE_SLOT_SIDEBAR as string | undefined) || '3333333333').trim(),
     },
   },
   affiliates: {

@@ -653,6 +653,15 @@ def _run_single_job(
 
             first_push_for_quant = True
             rt = RuntimeConfig.from_dict(q.get("runtime_config", job.get("default_runtime_config", {})))
+            if "A100" in gpu_label or "H100" in gpu_label:
+                rt.batch_size = max(rt.batch_size, 4096)
+                rt.ubatch_size = max(rt.ubatch_size, 1024)
+            elif "L4" in gpu_label:
+                rt.batch_size = max(rt.batch_size, 2048)
+                rt.ubatch_size = max(rt.ubatch_size, 512)
+            if rt.spec_type in ("", "none"):
+                rt.spec_type = "ngram-cache"
+                rt.mtp = "on"
             qzr_lbl = qzr_override or str(q.get("quantizer", "") or infer_quantizer(q.get("hf_repo", job["hf_gguf_repo"]), q["gguf_file"]))
             if hud is not None:
                 eq_data = q_info["existing_q"] if q_info else None

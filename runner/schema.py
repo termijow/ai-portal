@@ -615,13 +615,23 @@ _TRANSIENT_TASK_ERRORS = (
 
 
 def is_task_result_complete(item: dict[str, Any] | None) -> bool:
-    """Return True if a stored task result is a final model outcome (not a transient crash/timeout)."""
+    """Return True if a stored task result is a final outcome (not a transient crash or missing playable HTML)."""
     if not isinstance(item, dict) or not str(item.get("id") or "").strip():
         return False
     err = str(item.get("error") or "").strip().upper()
-    if not err:
-        return True
-    return not err.startswith(_TRANSIENT_TASK_ERRORS)
+    if err and err.startswith(_TRANSIENT_TASK_ERRORS):
+        return False
+    tid = str(item.get("id") or "")
+    ctype = str(item.get("check_type") or "")
+    is_playable = (
+        ctype in ("snake_arena_html", "web_arena_html")
+        or tid in ("code-arena-snake-html-25", "code-arena-2048-html-29")
+    )
+    if is_playable and not item.get("artifact_html") and not item.get("artifact_html_url"):
+        score = float(item.get("score", 0.0) or 0.0)
+        if score > 0.0 or not err:
+            return False
+    return True
 
 
 def summarize_eval_tasks_detail(

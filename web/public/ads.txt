@@ -1,0 +1,2 @@
+# Configura AI_PORTAL_ADSENSE_PUB_ID en deploy/.env o reemplaza pub-XXXXXXXXXXXXXXXX con tu Publisher ID real
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

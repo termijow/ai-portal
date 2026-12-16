@@ -104,11 +104,14 @@ if (structuredData) {
     <meta name="twitter:description" content={description} />
 
     {SITE_CONFIG.ads.enabled && (
-      <script
-        async
-        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE_CONFIG.ads.adsensePublisherId}`}
-        crossorigin="anonymous"
-      />
+      <>
+        <meta name="google-adsense-account" content={SITE_CONFIG.ads.adsensePublisherId} />
+        <script
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE_CONFIG.ads.adsensePublisherId}`}
+          crossorigin="anonymous"
+        />
+      </>
     )}
 
     {jsonLdEntries.map((entry) => (

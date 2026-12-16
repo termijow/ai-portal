@@ -80,7 +80,7 @@
       "license": "MIT",
       "family": "BailingMoE3",
       "supports_thinking": true,
-      "supports_mtp": false,
+      "supports_mtp": true,
       "release_date": "2026-08-10"
     },
     "default_runtime_config": {
@@ -97,10 +97,10 @@
       "max_tokens": -1,
       "temperature": 0.7,
       "mtp": "on",
-      "spec_type": "ngram-cache",
-      "draft_repo": "",
-      "draft_file": "",
-      "draft_n_max": 4,
+      "spec_type": "draft-dflash",
+      "draft_repo": "yury-kapoyko/Ling-3.0-tiny-UBTree-dflash-GGUF",
+      "draft_file": "Ling-3.0-tiny-UBTree-dflash-q8_0.gguf",
+      "draft_n_max": 6,
       "top_p": 0.95,
       "top_k": 20,
       "min_p": 0.0,

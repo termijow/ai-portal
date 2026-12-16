@@ -612,6 +612,20 @@ def make_handler(state: PortalState) -> type[BaseHTTPRequestHandler]:
                 self._send_json(HTTPStatus.OK, match)
                 return
 
+            if path == "/ads.txt":
+                raw_pub = os.environ.get("AI_PORTAL_ADSENSE_PUB_ID", "").strip()
+                if raw_pub and not raw_pub.startswith("pub-"):
+                    raw_pub = raw_pub.removeprefix("ca-")
+                if raw_pub.startswith("pub-") and "XXXX" not in raw_pub:
+                    body = f"google.com, {raw_pub}, DIRECT, f08c47fec0942fa0\n".encode("utf-8")
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "text/plain; charset=utf-8")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.send_header("Cache-Control", "public, max-age=3600")
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+
             if path == "/api/eval-tasks":
                 eval_file = ROOT_DIR / "runner" / "eval_tasks.json"
                 if not eval_file.exists():

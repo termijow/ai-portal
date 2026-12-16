@@ -80,7 +80,7 @@
       "license": "LFM-1.0",
       "family": "Liquid-MoE",
       "supports_thinking": true,
-      "supports_mtp": false,
+      "supports_mtp": true,
       "release_date": "2026-10-12"
     },
     "default_runtime_config": {
@@ -97,10 +97,10 @@
       "max_tokens": -1,
       "temperature": 0.7,
       "mtp": "on",
-      "spec_type": "ngram-cache",
-      "draft_repo": "",
-      "draft_file": "",
-      "draft_n_max": 4,
+      "spec_type": "draft-dspark",
+      "draft_repo": "LiquidAI/LFM2.5-24B-A2B-DSpark-GGUF",
+      "draft_file": "LFM2.5-24B-A2B-DSpark-F16.gguf",
+      "draft_n_max": 9,
       "top_p": 0.95,
       "top_k": 20,
       "min_p": 0.0,

@@ -17,7 +17,15 @@ COPY web/ ./
 COPY --from=data-ingest /app/web/src/data/generated.json ./src/data/generated.json
 COPY --from=data-ingest /app/web/public/presets ./public/presets
 ARG SITE_URL=https://ai-portal.prismabitetesting.xyz
+ARG PUBLIC_ADSENSE_CLIENT=""
+ARG PUBLIC_ADSENSE_SLOT_TOP=""
+ARG PUBLIC_ADSENSE_SLOT_MID=""
+ARG PUBLIC_ADSENSE_SLOT_SIDEBAR=""
 ENV SITE_URL=$SITE_URL
+ENV PUBLIC_ADSENSE_CLIENT=$PUBLIC_ADSENSE_CLIENT
+ENV PUBLIC_ADSENSE_SLOT_TOP=$PUBLIC_ADSENSE_SLOT_TOP
+ENV PUBLIC_ADSENSE_SLOT_MID=$PUBLIC_ADSENSE_SLOT_MID
+ENV PUBLIC_ADSENSE_SLOT_SIDEBAR=$PUBLIC_ADSENSE_SLOT_SIDEBAR
 RUN npx astro sync && npx tsc --noEmit && npm run build
 
 FROM python:3.12-alpine AS runtime

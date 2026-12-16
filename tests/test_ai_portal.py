@@ -1619,7 +1619,17 @@ class KVStore:
         from runner.colab_run_and_push import inspect_job_resume_plan
         all_v2_tasks = json.loads((ROOT_DIR / "runner" / "eval_tasks.json").read_text(encoding="utf-8"))
         v1_completed = [
-            {"id": tid, "category": cat, "passed": True}
+            (
+                {
+                    "id": tid,
+                    "category": cat,
+                    "passed": True,
+                    "score": 90.0,
+                    "artifact_html": "<!doctype html><html><canvas id='game'></canvas></html>",
+                }
+                if tid == "code-arena-snake-html-25"
+                else {"id": tid, "category": cat, "passed": True}
+            )
             for t in all_v2_tasks[:26]
             for tid, cat in [(t["id"], t["category"])]
         ] + [{"id": "commerce-vending-capital-sim-25", "category": "commerce", "passed": True}]
@@ -1652,6 +1662,17 @@ class KVStore:
         self.assertEqual(len(q_gap["diff"]["pending_tasks"]), 15)
         self.assertFalse(q_gap["diff"]["need_vending_sim"])
         self.assertTrue(all(t["id"] >= "code-lcb" or t["id"].endswith(tuple(str(n) for n in range(27, 42))) for t in q_gap["diff"]["pending_tasks"]))
+
+        # 6. Playable arena task without artifact_html must be marked incomplete so it gets recaptured
+        missing_html_rec = json.loads(json.dumps(existing_v1_rec))
+        missing_html_rec["quants"][0]["eval_tasks_detail"] = [
+            {k: v for k, v in item.items() if k != "artifact_html"}
+            for item in v1_completed
+        ]
+        plan_missing_html = inspect_job_resume_plan(missing_html_rec, job_lfm, all_v2_tasks, include_vending_sim=True)
+        q_miss = plan_missing_html["per_quant"][("q4_k_m", "liquidai")]
+        self.assertEqual(q_miss["diff"]["done_count"], 26)
+        self.assertIn("code-arena-snake-html-25", [t["id"] for t in q_miss["diff"]["pending_tasks"]])
 
 
 if __name__ == "__main__":
