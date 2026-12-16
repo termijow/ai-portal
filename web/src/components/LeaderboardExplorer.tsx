@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { resolveLabProfile, resolveQuantProgress } from '../lib/labColors';
 import { useLiveModels } from '../lib/useLiveBenchmarks';
 import type { ModelRecord, QuantEntry } from '../lib/types';
 
@@ -228,10 +229,18 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
                 <th className="pl-3 py-3 text-right">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/10">
+            <tbody className="divide-y divide-slate-200 dark:divide-zinc-800">
               {rows.map(({ model, quant, isSweetSpot }) => {
                 const isVerified = model.measurement_source !== 'seed_demo_calibrated';
-                const modelQuantUrl = `/models/${model.slug}/?quant=${encodeURIComponent(quant.quant_name)}`;
+                const lab = resolveLabProfile(model.creator, model.name, model.hf_base_repo);
+                const progress = resolveQuantProgress(
+                  model.measurement_source,
+                  quant,
+                  summary?.expected_tasks_total ?? 27,
+                );
+                const modelQuantUrl = `/models/?slug=${encodeURIComponent(model.slug)}&quant=${encodeURIComponent(
+                  quant.variant_id || quant.quant_name,
+                )}`;
                 return (
                   <tr
                     key={`${model.slug}::${quant.quant_name}::${quant.quantizer || 'std'}`}
@@ -239,6 +248,11 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
                   >
                     <td className="py-4 pr-4">
                       <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                          style={{ backgroundColor: progress.isPartial ? lab.lightHex : lab.hex }}
+                          title={lab.label}
+                        />
                         <a
                           href={modelQuantUrl}
                           className="font-syne text-base font-bold text-slate-950 transition hover:text-red-600 dark:text-white dark:hover:text-red-300"
@@ -248,12 +262,20 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
                         <span
                           className={`rounded border px-2 py-0.5 font-mono-tech text-[10px] font-bold uppercase ${
                             isVerified
-                              ? 'rounded border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
-                              : 'rounded border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300'
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
+                              : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300'
                           }`}
                         >
                           {isVerified ? 'Colab CUDA' : 'Seed Demo'}
                         </span>
+                        {progress.isPartial && (
+                          <span
+                            title="Benchmark parcial: aún no ha terminado todas las pruebas"
+                            className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono-tech text-[9px] font-bold uppercase text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300"
+                          >
+                            Parcial {progress.completed}/{progress.total}
+                          </span>
+                        )}
                       </div>
                       <div className="mt-1 font-mono-tech text-[11px] text-slate-500 dark:text-zinc-400">
                         {model.creator} · {model.architecture.params_b}B

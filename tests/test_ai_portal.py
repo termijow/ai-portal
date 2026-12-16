@@ -1034,6 +1034,89 @@ class KVStore:
         self.assertIn("\0338", tty_out)    # cursor restore
         self.assertIn("\033[r", tty_out)   # reset scroll region cleanly on close
 
+    def test_ingest_marks_partial_vs_complete_tasks(self) -> None:
+        from tools.ingest import get_expected_eval_tasks_total, ingest_all
+        from runner.schema import ModelArchitecture, ModelBenchmarkRecord, QuantBenchmark
+
+        expected_total = get_expected_eval_tasks_total()
+        self.assertGreaterEqual(expected_total, 27)
+
+        arch = ModelArchitecture(
+            params_b=3.1,
+            active_params_b=3.1,
+            is_moe=False,
+            num_layers=36,
+            num_kv_heads=8,
+            head_dim=128,
+            context_limit=32768,
+            license="Apache-2.0",
+            family="Qwen",
+        )
+        partial_tasks = [{"id": f"task-{i}", "category": "code", "passed": True} for i in range(5)]
+        full_tasks = [{"id": f"task-{i}", "category": "code", "passed": True} for i in range(expected_total)]
+
+        rec = ModelBenchmarkRecord(
+            slug="qwen3.5-test",
+            name="Qwen 3.5 Test",
+            creator="Alibaba / Qwen",
+            hf_base_repo="Qwen/Qwen3.5-Test",
+            hf_gguf_repo="unsloth/Qwen3.5-Test-GGUF",
+            measurement_source="colab_cuda_verified",
+            description="Partial vs complete ingest test",
+            architecture=arch,
+            quants=[
+                QuantBenchmark(
+                    quant_name="Q4_K_M",
+                    gguf_file="Qwen3.5-Test-Q4_K_M.gguf",
+                    hf_repo="unsloth/Qwen3.5-Test-GGUF",
+                    bpw=4.85,
+                    file_size_gb=2.0,
+                    is_reference=False,
+                    pp512_tps=2500.0,
+                    tg128_tps=120.0,
+                    ttft_ms=80.0,
+                    vram_weights_mib=1950.0,
+                    vram_kv_8k_mib=400.0,
+                    vram_kv_32k_mib=1600.0,
+                    vram_total_8k_mib=2650.0,
+                    vram_total_32k_mib=3850.0,
+                    eval_tasks_detail=partial_tasks,
+                ),
+                QuantBenchmark(
+                    quant_name="Q8_0",
+                    gguf_file="Qwen3.5-Test-Q8_0.gguf",
+                    hf_repo="unsloth/Qwen3.5-Test-GGUF",
+                    bpw=8.5,
+                    file_size_gb=3.5,
+                    is_reference=True,
+                    pp512_tps=2200.0,
+                    tg128_tps=95.0,
+                    ttft_ms=95.0,
+                    vram_weights_mib=3400.0,
+                    vram_kv_8k_mib=400.0,
+                    vram_kv_32k_mib=1600.0,
+                    vram_total_8k_mib=4100.0,
+                    vram_total_32k_mib=5300.0,
+                    eval_tasks_detail=full_tasks,
+                ),
+            ],
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            bdir = tpath / "benchmarks"
+            bdir.mkdir(parents=True)
+            (bdir / "qwen3.5-test.json").write_text(json.dumps(rec.to_dict()), encoding="utf-8")
+            compiled = ingest_all(bdir, tpath / "generated.json", tpath / "presets")
+
+        self.assertEqual(compiled["summary"]["expected_tasks_total"], expected_total)
+        by_q = {q["quant_name"]: q for q in compiled["models"][0]["quants"]}
+        self.assertTrue(by_q["Q4_K_M"]["is_partial"])
+        self.assertEqual(by_q["Q4_K_M"]["eval_tasks_completed"], 5)
+        self.assertEqual(by_q["Q4_K_M"]["eval_tasks_total"], expected_total)
+        self.assertFalse(by_q["Q8_0"]["is_partial"])
+        self.assertEqual(by_q["Q8_0"]["eval_tasks_completed"], expected_total)
+
 
 if __name__ == "__main__":
     unittest.main()

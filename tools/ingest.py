@@ -34,8 +34,22 @@ from runner.schema import (
     compute_quality_retention_score,
     estimate_vram_breakdown,
     infer_quantizer,
+    is_task_result_complete,
     load_benchmark_file,
 )
+
+
+def get_expected_eval_tasks_total() -> int:
+    """Return canonical total number of tasks (eval_tasks.json + 1 Vending Capital Sim)."""
+    eval_path = ROOT_DIR / "runner" / "eval_tasks.json"
+    if eval_path.exists():
+        try:
+            tasks = json.loads(eval_path.read_text(encoding="utf-8"))
+            if isinstance(tasks, list) and tasks:
+                return len(tasks) + 1
+        except Exception:
+            pass
+    return 27
 
 
 def _resolve_domain_scores(q: QuantBenchmark, quality_score: float) -> dict[str, float]:
@@ -74,10 +88,13 @@ def enrich_model_record(
     presets_public_dir: Path | None,
 ) -> dict[str, Any]:
     """Enrich a model record with Pareto flags, quality scores, hardware fits, and preset URLs."""
+    expected_tasks_total = get_expected_eval_tasks_total()
     pareto_names = compute_pareto_frontier(record.quants)
     quants_enriched: list[dict[str, Any]] = []
 
     for q in sorted(record.quants, key=lambda item: item.bpw, reverse=True):
+        completed_tasks = sum(1 for item in (q.eval_tasks_detail or []) if is_task_result_complete(item))
+        is_partial = record.measurement_source != "seed_demo_calibrated" and completed_tasks < expected_tasks_total
         q_score = compute_quality_retention_score(q)
         dom_scores = _resolve_domain_scores(q, q_score)
         intel_idx = compute_intelligence_index(q)
@@ -150,6 +167,9 @@ def enrich_model_record(
             "eval_speculative_mode": q.eval_speculative_mode,
             "hardware_profile": asdict(q.hardware_profile),
             "eval_tasks_detail": q.eval_tasks_detail,
+            "eval_tasks_completed": completed_tasks,
+            "eval_tasks_total": expected_tasks_total,
+            "is_partial": is_partial,
             "gpu_measured": q.gpu_measured,
             "llama_cpp_build": q.llama_cpp_build,
             "measured_at": q.measured_at,
@@ -256,6 +276,7 @@ def ingest_all(
             "total_quants": total_quants,
             "verified_models": verified_models,
             "vram_tiers_gb": VRAM_TIERS_GB,
+            "expected_tasks_total": get_expected_eval_tasks_total(),
         },
         "models": models,
         "gpu_tiers": gpu_tiers,

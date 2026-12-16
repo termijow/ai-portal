@@ -1,4 +1,10 @@
 import { useMemo, useState } from 'react';
+import {
+  resolveLabProfile,
+  resolveQuantProgress,
+  type LabColorProfile,
+  type QuantProgressInfo,
+} from '../lib/labColors';
 import type { ModelRecord, QuantEntry } from '../lib/types';
 import { useLiveModels } from '../lib/useLiveBenchmarks';
 
@@ -11,6 +17,8 @@ interface ChartRow {
   key: string;
   model: ModelRecord;
   quant: QuantEntry;
+  lab: LabColorProfile;
+  progress: QuantProgressInfo;
   displayLabel: string;
   subLabel: string;
   href: string;
@@ -36,14 +44,14 @@ interface ChartRow {
   vendingRoi: number | null;
 }
 
-const DOMAIN_META: Array<{ key: string; label: string; shortLabel: string; weight: string; color: string }> = [
-  { key: 'code', label: 'Código & App Arena', shortLabel: 'Código', weight: '22%', color: 'bg-red-600 dark:bg-red-500' },
-  { key: 'math', label: 'Matemáticas Aplicadas', shortLabel: 'Matemáticas', weight: '16%', color: 'bg-blue-600 dark:bg-blue-500' },
-  { key: 'reasoning', label: 'Razonamiento Lógico', shortLabel: 'Razonamiento', weight: '16%', color: 'bg-indigo-600 dark:bg-indigo-500' },
-  { key: 'commerce', label: 'Sim. Capital ($500→$)', shortLabel: 'Capital Sim', weight: '14%', color: 'bg-emerald-600 dark:bg-emerald-500' },
-  { key: 'writing', label: 'Redacción IFEval', shortLabel: 'Redacción', weight: '12%', color: 'bg-amber-600 dark:bg-amber-500' },
-  { key: 'knowledge', label: 'Conocimiento & Sistemas', shortLabel: 'Conocimiento', weight: '10%', color: 'bg-cyan-600 dark:bg-cyan-500' },
-  { key: 'agentic', label: 'Agéntico & JSON', shortLabel: 'Agéntico', weight: '10%', color: 'bg-rose-600 dark:bg-rose-500' },
+const DOMAIN_META: Array<{ key: string; label: string; shortLabel: string; weight: string }> = [
+  { key: 'code', label: 'Código & App Arena', shortLabel: 'Código', weight: '22%' },
+  { key: 'math', label: 'Matemáticas Aplicadas', shortLabel: 'Matemáticas', weight: '16%' },
+  { key: 'reasoning', label: 'Razonamiento Lógico', shortLabel: 'Razonamiento', weight: '16%' },
+  { key: 'commerce', label: 'Sim. Capital ($500→$)', shortLabel: 'Capital Sim', weight: '14%' },
+  { key: 'writing', label: 'Redacción IFEval', shortLabel: 'Redacción', weight: '12%' },
+  { key: 'knowledge', label: 'Conocimiento & Sistemas', shortLabel: 'Conocimiento', weight: '10%' },
+  { key: 'agentic', label: 'Agéntico & JSON', shortLabel: 'Agéntico', weight: '10%' },
 ];
 
 function formatCompactTokens(n: number): string {
@@ -68,16 +76,31 @@ function formatUsd(val: number): string {
   return `$${val.toFixed(3)}`;
 }
 
+function PartialBadge({ progress }: { progress: QuantProgressInfo }) {
+  if (!progress.isPartial) return null;
+  return (
+    <span
+      title={`Benchmark parcial: ${progress.completed} de ${progress.total} pruebas completadas. Aún no ha terminado todas las evaluaciones.`}
+      className="ml-1.5 inline-flex items-center rounded border border-amber-300 bg-amber-50 px-1.5 py-0.2 font-mono-tech text-[9px] font-semibold uppercase tracking-wide text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300"
+    >
+      Parcial {progress.completed}/{progress.total}
+    </span>
+  );
+}
+
 export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
-  const { models } = useLiveModels(initialModels);
+  const { models, summary } = useLiveModels(initialModels);
   const [scope, setScope] = useState<'all_quants' | 'best_per_model'>('all_quants');
   const [overviewMetric, setOverviewMetric] = useState<'intelligence' | 'overall'>('intelligence');
   const [domainView, setDomainView] = useState<'grid' | string>('grid');
+
+  const expectedTotal = summary?.expected_tasks_total ?? 27;
 
   const rows = useMemo<ChartRow[]>(() => {
     const out: ChartRow[] = [];
 
     for (const model of models) {
+      const lab = resolveLabProfile(model.creator, model.name, model.hf_base_repo);
       const targetQuants =
         scope === 'best_per_model'
           ? [
@@ -92,9 +115,10 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
       for (const quant of targetQuants) {
         const vid = quant.variant_id || quant.quant_name;
         const qzr = quant.quantizer && quant.quantizer !== 'upstream' ? ` · ${quant.quantizer}` : '';
+        const progress = resolveQuantProgress(model.measurement_source, quant, expectedTotal);
         const intelligence = quant.intelligence_index ?? quant.quality_score;
         const overall = quant.overall_score ?? quant.quality_score;
-        const taskCount = Math.max(1, quant.eval_tasks_detail?.length || 27);
+        const taskCount = Math.max(1, progress.completed || quant.eval_tasks_detail?.length || expectedTotal);
         const totalDur = Math.max(0, quant.total_eval_duration_s || 0);
         const avgTaskDur = totalDur > 0 ? totalDur / taskCount : 0;
 
@@ -113,6 +137,8 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
           key: `${model.slug}::${vid}`,
           model,
           quant,
+          lab,
+          progress,
           displayLabel: `${model.name}`,
           subLabel: `${quant.quant_name}${qzr}`,
           href: `/models/?slug=${encodeURIComponent(model.slug)}&quant=${encodeURIComponent(vid)}`,
@@ -141,7 +167,17 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
     }
 
     return out;
-  }, [models, scope]);
+  }, [models, scope, expectedTotal]);
+
+  const activeLabs = useMemo(() => {
+    const byId = new Map<string, LabColorProfile>();
+    for (const r of rows) {
+      if (!byId.has(r.lab.id)) byId.set(r.lab.id, r.lab);
+    }
+    return Array.from(byId.values());
+  }, [rows]);
+
+  const partialRows = useMemo(() => rows.filter((r) => r.progress.isPartial), [rows]);
 
   const sortedByScore = useMemo(() => {
     return [...rows].sort((a, b) => {
@@ -199,7 +235,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
               Comparativas Visuales de Benchmarks
             </h2>
             <p className="mt-1 text-xs text-slate-600 dark:text-zinc-400">
-              Aquí aparecerán las barras horizontales de Inteligencia, Tiempo por Prueba, Costo Simulado ($1/$5), las 7 áreas Vals y velocidad/tokens cuando publiques tu primer modelo.
+              Aquí aparecerán las barras horizontales por laboratorio de Inteligencia, Tiempo por Prueba, Costo Simulado ($1/$5), las 7 áreas Vals y velocidad/tokens cuando publiques tu primer modelo.
             </p>
           </div>
           <a
@@ -214,15 +250,15 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
   }
 
   return (
-    <section className="space-y-8" aria-label="Gráficas comparativas de benchmarks">
+    <section className="space-y-6" aria-label="Gráficas comparativas de benchmarks">
       {/* Header + Scope Switcher */}
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-4 sm:flex-row sm:items-end sm:justify-between dark:border-zinc-800">
         <div>
           <h2 className="font-syne text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
-            Análisis Comparativo de Modelos
+            Análisis Comparativo por Laboratorio
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
-            Comparativa de inteligencia (Vals Index), latencia por tarea, costo simulado API ($1/$5), rendimiento CUDA y consumo de memoria.
+            Cada color identifica al laboratorio creador del modelo. Comparativa de inteligencia (Vals Index), latencia, costo API ($1/$5), velocidad CUDA y VRAM.
           </p>
         </div>
 
@@ -250,6 +286,41 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
             Mejor por modelo ({models.length})
           </button>
         </div>
+      </div>
+
+      {/* Lab Color Legend + Partial Benchmark Hint */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-[#111114]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+            <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+              Laboratorios:
+            </span>
+            {activeLabs.map((lab) => (
+              <span key={lab.id} className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-zinc-200">
+                <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: lab.hex }} />
+                {lab.label}
+              </span>
+            ))}
+          </div>
+
+          <div className="inline-flex items-center gap-2 font-mono-tech text-[11px] text-slate-600 dark:text-zinc-400">
+            <span className="inline-block h-2.5 w-6 rounded-sm border border-dashed border-slate-500 bg-slate-300/60 dark:border-zinc-400 dark:bg-zinc-600/40" />
+            <span>Tono claro = Benchmark parcial (aún en progreso)</span>
+          </div>
+        </div>
+
+        {partialRows.length > 0 && (
+          <div
+            role="note"
+            className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-500/35 dark:bg-amber-950/20 dark:text-amber-200"
+          >
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500" />
+            <span>
+              <strong>Benchmarks parciales ({partialRows.length}):</strong> Los modelos mostrados con{' '}
+              <strong>barras en color más claro y borde discontinuo</strong> aún no han terminado todas las pruebas ({expectedTotal} tareas). Sus métricas pueden cambiar al completar la evaluación.
+            </span>
+          </div>
+        )}
       </div>
 
       {/* GROUP A: Overview 3-Up Artificial Analysis Cards (Intelligence / Time per Task / Cost per Run) */}
@@ -295,28 +366,49 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
             {sortedByScore.map((r, i) => {
               const val = overviewMetric === 'intelligence' ? r.intelligence : r.overall;
               const widthPct = Math.max(3, Math.min(100, val));
+              const isP = r.progress.isPartial;
               return (
-                <a key={r.key} href={r.href} className="group block">
+                <a
+                  key={r.key}
+                  href={r.href}
+                  title={
+                    isP
+                      ? `Benchmark parcial (${r.progress.completed}/${r.progress.total} pruebas): aún no ha finalizado`
+                      : `${r.lab.label} · Completado (${r.progress.completed}/${r.progress.total})`
+                  }
+                  className="group block"
+                >
                   <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="truncate font-medium text-slate-800 group-hover:text-red-600 dark:text-zinc-200 dark:group-hover:text-red-400">
-                      <span className="mr-1.5 font-mono-tech text-[10px] text-slate-400 dark:text-zinc-500">
+                    <span className="flex min-w-0 items-center truncate font-medium text-slate-800 group-hover:text-red-600 dark:text-zinc-200 dark:group-hover:text-red-400">
+                      <span
+                        className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: isP ? r.lab.lightHex : r.lab.hex }}
+                      />
+                      <span className="mr-1 font-mono-tech text-[10px] text-slate-400 dark:text-zinc-500">
                         {i + 1}.
                       </span>
-                      {r.displayLabel}{' '}
-                      <span className="font-mono-tech text-[10px] text-slate-500 dark:text-zinc-400">
+                      <span className="truncate">{r.displayLabel}</span>
+                      <span className="ml-1 shrink-0 font-mono-tech text-[10px] text-slate-500 dark:text-zinc-400">
                         ({r.subLabel})
                       </span>
+                      <PartialBadge progress={r.progress} />
                     </span>
-                    <span className="shrink-0 font-mono-tech text-xs font-bold text-slate-950 dark:text-white">
+                    <span
+                      className={`shrink-0 font-mono-tech text-xs font-bold ${
+                        isP ? 'text-slate-500 dark:text-zinc-400' : 'text-slate-950 dark:text-white'
+                      }`}
+                    >
                       {val.toFixed(1)}
                     </span>
                   </div>
                   <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
                     <div
-                      className={`h-full rounded-full ${
-                        i === 0 ? 'bg-[#DC2626]' : 'bg-slate-700 dark:bg-zinc-400'
-                      }`}
-                      style={{ width: `${widthPct}%` }}
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${widthPct}%`,
+                        backgroundColor: isP ? r.lab.lightHex : r.lab.hex,
+                        border: isP ? `1px dashed ${r.lab.hex}` : undefined,
+                      }}
                     />
                   </div>
                 </a>
@@ -332,7 +424,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
               Tiempo por Prueba
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-              Latencia media por tarea ({sortedByTime[0]?.taskCount || 27} pruebas) · Menor es mejor
+              Latencia media por tarea ({expectedTotal} pruebas) · Menor es mejor
             </p>
           </div>
 
@@ -340,19 +432,34 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
             {sortedByTime.map((r, i) => {
               const hasTime = r.avgTaskDurationS > 0;
               const widthPct = hasTime ? Math.max(4, (r.avgTaskDurationS / maxTaskDur) * 100) : 0;
+              const isP = r.progress.isPartial;
               return (
-                <a key={r.key} href={r.href} className="group block">
+                <a
+                  key={r.key}
+                  href={r.href}
+                  title={isP ? `Parcial (${r.progress.completed}/${r.progress.total} pruebas)` : r.lab.label}
+                  className="group block"
+                >
                   <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="truncate font-medium text-slate-800 group-hover:text-red-600 dark:text-zinc-200 dark:group-hover:text-red-400">
-                      <span className="mr-1.5 font-mono-tech text-[10px] text-slate-400 dark:text-zinc-500">
+                    <span className="flex min-w-0 items-center truncate font-medium text-slate-800 group-hover:text-red-600 dark:text-zinc-200 dark:group-hover:text-red-400">
+                      <span
+                        className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: isP ? r.lab.lightHex : r.lab.hex }}
+                      />
+                      <span className="mr-1 font-mono-tech text-[10px] text-slate-400 dark:text-zinc-500">
                         {i + 1}.
                       </span>
-                      {r.displayLabel}{' '}
-                      <span className="font-mono-tech text-[10px] text-slate-500 dark:text-zinc-400">
+                      <span className="truncate">{r.displayLabel}</span>
+                      <span className="ml-1 shrink-0 font-mono-tech text-[10px] text-slate-500 dark:text-zinc-400">
                         ({r.subLabel})
                       </span>
+                      <PartialBadge progress={r.progress} />
                     </span>
-                    <span className="shrink-0 font-mono-tech text-xs font-bold text-slate-950 dark:text-white">
+                    <span
+                      className={`shrink-0 font-mono-tech text-xs font-bold ${
+                        isP ? 'text-slate-500 dark:text-zinc-400' : 'text-slate-950 dark:text-white'
+                      }`}
+                    >
                       {hasTime ? `${r.avgTaskDurationS.toFixed(1)}s` : 'N/A'}
                       {r.totalDurationS > 0 && (
                         <span className="ml-1 text-[10px] font-normal text-slate-400 dark:text-zinc-500">
@@ -363,10 +470,12 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
                   </div>
                   <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
                     <div
-                      className={`h-full rounded-full ${
-                        i === 0 ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-sky-600 dark:bg-sky-500'
-                      }`}
-                      style={{ width: `${widthPct}%` }}
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${widthPct}%`,
+                        backgroundColor: isP ? r.lab.lightHex : r.lab.hex,
+                        border: isP ? `1px dashed ${r.lab.hex}` : undefined,
+                      }}
                     />
                   </div>
                 </a>
@@ -382,7 +491,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
               Costo Simulado ($1/$5)
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-              USD equivalente por corrida completa · Menor es mejor
+              USD equivalente acumulado · Menor es mejor
             </p>
             <div className="mt-2 flex flex-wrap gap-3 text-[10px] font-medium text-slate-600 dark:text-zinc-400">
               <span className="inline-flex items-center gap-1">
@@ -406,25 +515,46 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
               const inShare = sumComp > 0 ? (r.costInputUsd / sumComp) * 100 : 20;
               const thinkShare = sumComp > 0 ? (r.costThinkingUsd / sumComp) * 100 : 0;
               const ansShare = Math.max(0, 100 - inShare - thinkShare);
+              const isP = r.progress.isPartial;
 
               return (
-                <a key={r.key} href={r.href} className="group block">
+                <a
+                  key={r.key}
+                  href={r.href}
+                  title={isP ? `Parcial (${r.progress.completed}/${r.progress.total} pruebas)` : r.lab.label}
+                  className="group block"
+                >
                   <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="truncate font-medium text-slate-800 group-hover:text-red-600 dark:text-zinc-200 dark:group-hover:text-red-400">
-                      <span className="mr-1.5 font-mono-tech text-[10px] text-slate-400 dark:text-zinc-500">
+                    <span className="flex min-w-0 items-center truncate font-medium text-slate-800 group-hover:text-red-600 dark:text-zinc-200 dark:group-hover:text-red-400">
+                      <span
+                        className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: isP ? r.lab.lightHex : r.lab.hex }}
+                      />
+                      <span className="mr-1 font-mono-tech text-[10px] text-slate-400 dark:text-zinc-500">
                         {i + 1}.
                       </span>
-                      {r.displayLabel}{' '}
-                      <span className="font-mono-tech text-[10px] text-slate-500 dark:text-zinc-400">
+                      <span className="truncate">{r.displayLabel}</span>
+                      <span className="ml-1 shrink-0 font-mono-tech text-[10px] text-slate-500 dark:text-zinc-400">
                         ({r.subLabel})
                       </span>
+                      <PartialBadge progress={r.progress} />
                     </span>
-                    <span className="shrink-0 font-mono-tech text-xs font-bold text-slate-950 dark:text-white">
+                    <span
+                      className={`shrink-0 font-mono-tech text-xs font-bold ${
+                        isP ? 'text-slate-500 dark:text-zinc-400' : 'text-slate-950 dark:text-white'
+                      }`}
+                    >
                       {formatUsd(total)}
                     </span>
                   </div>
                   <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
-                    <div className="flex h-full overflow-hidden rounded-full" style={{ width: `${totalWidthPct}%` }}>
+                    <div
+                      className={`flex h-full overflow-hidden rounded-full ${isP ? 'opacity-45' : ''}`}
+                      style={{
+                        width: `${totalWidthPct}%`,
+                        border: isP ? '1px dashed #64748b' : undefined,
+                      }}
+                    >
                       <div className="h-full bg-slate-400" style={{ width: `${inShare}%` }} />
                       <div className="h-full bg-indigo-600" style={{ width: `${thinkShare}%` }} />
                       <div className="h-full bg-[#DC2626]" style={{ width: `${ansShare}%` }} />
@@ -445,7 +575,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
               Desglose por Área · Vals Local Index (0–100%)
             </h3>
             <p className="text-xs text-slate-500 dark:text-zinc-400">
-              Rendimiento individual en cada benchmark de la suite: código ejecutable, matemáticas, razonamiento, redacción y simulador de capital.
+              Barras coloreadas por laboratorio. Las áreas aún no completadas muestran tono claro hasta terminar las {expectedTotal} pruebas.
             </p>
           </div>
 
@@ -510,16 +640,31 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
                     const val = r.domainScores[dom.key];
                     const hasVal = val !== undefined && val !== null;
                     const num = hasVal ? Math.max(0, Math.min(100, val)) : 0;
+                    const isP = r.progress.isPartial;
                     return (
-                      <a key={`${dom.key}-${r.key}`} href={r.href} className="group block">
+                      <a
+                        key={`${dom.key}-${r.key}`}
+                        href={r.href}
+                        title={isP ? `Parcial (${r.progress.completed}/${r.progress.total})` : r.lab.label}
+                        className="group block"
+                      >
                         <div className="flex items-baseline justify-between gap-2 text-xs">
-                          <span className="truncate text-slate-700 group-hover:text-red-600 dark:text-zinc-300 dark:group-hover:text-red-400">
-                            {r.displayLabel}{' '}
-                            <span className="font-mono-tech text-[10px] text-slate-500 dark:text-zinc-500">
+                          <span className="flex min-w-0 items-center truncate text-slate-700 group-hover:text-red-600 dark:text-zinc-300 dark:group-hover:text-red-400">
+                            <span
+                              className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: isP ? r.lab.lightHex : r.lab.hex }}
+                            />
+                            <span className="truncate">{r.displayLabel}</span>
+                            <span className="ml-1 shrink-0 font-mono-tech text-[10px] text-slate-500 dark:text-zinc-500">
                               {r.subLabel}
                             </span>
+                            <PartialBadge progress={r.progress} />
                           </span>
-                          <span className="shrink-0 font-mono-tech text-xs font-bold text-slate-900 dark:text-white">
+                          <span
+                            className={`shrink-0 font-mono-tech text-xs font-bold ${
+                              isP ? 'text-slate-500 dark:text-zinc-400' : 'text-slate-900 dark:text-white'
+                            }`}
+                          >
                             {hasVal ? `${num.toFixed(1)}%` : '—'}
                             {dom.key === 'commerce' && r.vendingNetWorth !== null && (
                               <span className="ml-1 text-[10px] font-normal text-emerald-700 dark:text-emerald-400">
@@ -530,8 +675,12 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
                         </div>
                         <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-zinc-800">
                           <div
-                            className={`h-full rounded-full ${dom.color}`}
-                            style={{ width: `${hasVal ? Math.max(2, num) : 0}%` }}
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${hasVal ? Math.max(2, num) : 0}%`,
+                              backgroundColor: isP ? r.lab.lightHex : r.lab.hex,
+                              border: isP && hasVal ? `1px dashed ${r.lab.hex}` : undefined,
+                            }}
                           />
                         </div>
                       </a>
@@ -553,30 +702,28 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
               Velocidad Local (tok/s)
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-              Comparativa base sin MTP (<code className="font-mono-tech">tg128</code>) vs eval con MTP/speculative
+              Barra superior: sin MTP (<code className="font-mono-tech">tg128</code>) · Barra inferior: con MTP / Eval
             </p>
-            <div className="mt-2 flex gap-3 text-[10px] font-medium text-slate-600 dark:text-zinc-400">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-sm bg-slate-500" /> sin MTP (tg128)
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-sm bg-emerald-600" /> con MTP / Eval
-              </span>
-            </div>
           </div>
 
           <div className="mt-3.5 space-y-3">
             {sortedBySpeed.map((r) => {
               const tgW = Math.max(3, (r.tg128 / maxSpeed) * 100);
               const evW = Math.max(3, (r.evalTps / maxSpeed) * 100);
+              const isP = r.progress.isPartial;
               return (
                 <a key={`spd-${r.key}`} href={r.href} className="group block">
                   <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="truncate font-medium text-slate-800 group-hover:text-red-600 dark:text-zinc-200 dark:group-hover:text-red-400">
-                      {r.displayLabel}{' '}
-                      <span className="font-mono-tech text-[10px] text-slate-500 dark:text-zinc-400">
+                    <span className="flex min-w-0 items-center truncate font-medium text-slate-800 group-hover:text-red-600 dark:text-zinc-200 dark:group-hover:text-red-400">
+                      <span
+                        className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: isP ? r.lab.lightHex : r.lab.hex }}
+                      />
+                      <span className="truncate">{r.displayLabel}</span>
+                      <span className="ml-1 shrink-0 font-mono-tech text-[10px] text-slate-500 dark:text-zinc-400">
                         ({r.subLabel})
                       </span>
+                      <PartialBadge progress={r.progress} />
                     </span>
                     <span className="shrink-0 font-mono-tech text-[11px] font-bold text-slate-900 dark:text-white">
                       {r.tg128.toFixed(0)} / <span className="text-emerald-700 dark:text-emerald-400">{r.evalTps.toFixed(0)} t/s</span>
@@ -584,10 +731,17 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
                   </div>
                   <div className="mt-1 space-y-1">
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
-                      <div className="h-full rounded-full bg-slate-500" style={{ width: `${tgW}%` }} />
+                      <div className="h-full rounded-full bg-slate-400 dark:bg-zinc-500" style={{ width: `${tgW}%` }} />
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
-                      <div className="h-full rounded-full bg-emerald-600 dark:bg-emerald-500" style={{ width: `${evW}%` }} />
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${evW}%`,
+                          backgroundColor: isP ? r.lab.lightHex : r.lab.hex,
+                          border: isP ? `1px dashed ${r.lab.hex}` : undefined,
+                        }}
+                      />
                     </div>
                   </div>
                 </a>
@@ -610,27 +764,34 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
           <div className="mt-3.5 space-y-3">
             {sortedByVram.map((r) => {
               const w = Math.max(4, (r.vram8kGb / maxVram) * 100);
-              const barColor =
-                r.vram8kGb <= 8
-                  ? 'bg-emerald-600 dark:bg-emerald-500'
-                  : r.vram8kGb <= 16
-                    ? 'bg-amber-600 dark:bg-amber-500'
-                    : 'bg-[#DC2626]';
+              const isP = r.progress.isPartial;
               return (
                 <a key={`vram-${r.key}`} href={r.href} className="group block">
                   <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="truncate font-medium text-slate-800 group-hover:text-red-600 dark:text-zinc-200 dark:group-hover:text-red-400">
-                      {r.displayLabel}{' '}
-                      <span className="font-mono-tech text-[10px] text-slate-500 dark:text-zinc-400">
+                    <span className="flex min-w-0 items-center truncate font-medium text-slate-800 group-hover:text-red-600 dark:text-zinc-200 dark:group-hover:text-red-400">
+                      <span
+                        className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: isP ? r.lab.lightHex : r.lab.hex }}
+                      />
+                      <span className="truncate">{r.displayLabel}</span>
+                      <span className="ml-1 shrink-0 font-mono-tech text-[10px] text-slate-500 dark:text-zinc-400">
                         ({r.subLabel})
                       </span>
+                      <PartialBadge progress={r.progress} />
                     </span>
                     <span className="shrink-0 font-mono-tech text-xs font-bold text-slate-900 dark:text-white">
                       {r.vram8kGb.toFixed(2)} GB
                     </span>
                   </div>
                   <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
-                    <div className={`h-full rounded-full ${barColor}`} style={{ width: `${w}%` }} />
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${w}%`,
+                        backgroundColor: isP ? r.lab.lightHex : r.lab.hex,
+                        border: isP ? `1px dashed ${r.lab.hex}` : undefined,
+                      }}
+                    />
                   </div>
                 </a>
               );
@@ -667,21 +828,33 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
               const inPct = tot > 0 ? (r.tokensInput / tot) * 100 : 0;
               const thinkPct = tot > 0 ? (r.tokensThinking / tot) * 100 : 0;
               const ansPct = Math.max(0, 100 - inPct - thinkPct);
+              const isP = r.progress.isPartial;
               return (
                 <a key={`tok-${r.key}`} href={r.href} className="group block">
                   <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="truncate font-medium text-slate-800 group-hover:text-red-600 dark:text-zinc-200 dark:group-hover:text-red-400">
-                      {r.displayLabel}{' '}
-                      <span className="font-mono-tech text-[10px] text-slate-500 dark:text-zinc-400">
+                    <span className="flex min-w-0 items-center truncate font-medium text-slate-800 group-hover:text-red-600 dark:text-zinc-200 dark:group-hover:text-red-400">
+                      <span
+                        className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: isP ? r.lab.lightHex : r.lab.hex }}
+                      />
+                      <span className="truncate">{r.displayLabel}</span>
+                      <span className="ml-1 shrink-0 font-mono-tech text-[10px] text-slate-500 dark:text-zinc-400">
                         ({r.subLabel})
                       </span>
+                      <PartialBadge progress={r.progress} />
                     </span>
                     <span className="shrink-0 font-mono-tech text-[11px] font-bold text-slate-900 dark:text-white">
                       {formatCompactTokens(tot)} tok
                     </span>
                   </div>
                   <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
-                    <div className="flex h-full overflow-hidden rounded-full" style={{ width: `${widthPct}%` }}>
+                    <div
+                      className={`flex h-full overflow-hidden rounded-full ${isP ? 'opacity-45' : ''}`}
+                      style={{
+                        width: `${widthPct}%`,
+                        border: isP ? '1px dashed #64748b' : undefined,
+                      }}
+                    >
                       <div className="h-full bg-slate-400" style={{ width: `${inPct}%` }} />
                       <div className="h-full bg-indigo-600" style={{ width: `${thinkPct}%` }} />
                       <div className="h-full bg-[#DC2626]" style={{ width: `${ansPct}%` }} />

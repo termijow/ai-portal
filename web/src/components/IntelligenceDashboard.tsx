@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { resolveLabProfile, resolveQuantProgress } from '../lib/labColors';
 import type { GeneratedDataset, ModelRecord, QuantEntry } from '../lib/types';
 import { GpuBandwidthEstimator } from './GpuBandwidthEstimator';
 
@@ -594,11 +595,17 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
               const cx = toSvgX(getXVal(row));
               const cy = toSvgY(row.overall);
               const pinIdx = activePinnedRows.findIndex((p) => p.rowId === row.rowId);
-              const color = pinIdx >= 0 ? COMPARE_COLORS[pinIdx] : row.quant.is_pareto ? '#EF4444' : '#71717A';
+              const lab = resolveLabProfile(row.model.creator, row.model.name, row.model.hf_base_repo);
+              const prog = resolveQuantProgress(
+                row.model.measurement_source,
+                row.quant,
+                dataset.summary?.expected_tasks_total ?? 27,
+              );
+              const color = pinIdx >= 0 ? COMPARE_COLORS[pinIdx] : prog.isPartial ? lab.lightHex : lab.hex;
               const radius = Math.max(5.5, Math.min(13, 4.5 + Math.sqrt(row.model.architecture.params_b) * 1.3));
               return (
                 <g key={row.rowId} onClick={() => togglePin(row.rowId)} className="cursor-pointer">
-                  <title>{`${row.model.name} (${row.quant.quant_name} · ${row.quantizer}): General ${row.overall} | Vals ${row.intelligence} | Cap.$ ${row.quant.vending_net_worth_usd ?? '-'} | ${row.quant.tg128_tps} tok/s`}</title>
+                  <title>{`${row.model.name} [${lab.label}] (${row.quant.quant_name} · ${row.quantizer})${prog.isPartial ? ` [PARCIAL ${prog.completed}/${prog.total}]` : ''}: General ${row.overall} | Vals ${row.intelligence} | Cap.$ ${row.quant.vending_net_worth_usd ?? '-'} | ${row.quant.tg128_tps} tok/s`}</title>
                   {pinIdx >= 0 && (
                     <circle cx={cx} cy={cy} r={radius + 5} fill="none" stroke={color} strokeOpacity={0.45} strokeWidth={2} />
                   )}
@@ -607,9 +614,10 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                     cy={cy}
                     r={radius}
                     fill={color}
-                    fillOpacity={pinIdx >= 0 ? 0.92 : 0.7}
+                    fillOpacity={pinIdx >= 0 ? 0.92 : prog.isPartial ? 0.55 : 0.85}
                     className="stroke-white dark:stroke-zinc-950"
-                    strokeOpacity={pinIdx >= 0 ? 0.9 : 0.4}
+                    strokeDasharray={prog.isPartial && pinIdx < 0 ? '2 2' : undefined}
+                    strokeOpacity={pinIdx >= 0 ? 0.9 : 0.6}
                     strokeWidth={pinIdx >= 0 ? 1.5 : 1}
                   />
                   <text
@@ -765,6 +773,12 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                 const cost = row.quant.simulated_cost_usd_1_5 ?? 0;
                 const bw = row.quant.hardware_profile?.memory_bandwidth_gbps ?? 300;
                 const nw = row.quant.vending_net_worth_usd;
+                const lab = resolveLabProfile(row.model.creator, row.model.name, row.model.hf_base_repo);
+                const prog = resolveQuantProgress(
+                  row.model.measurement_source,
+                  row.quant,
+                  dataset.summary?.expected_tasks_total ?? 27,
+                );
                 return (
                   <tr
                     key={row.rowId}
@@ -774,9 +788,14 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                     <td className="py-3.5 pr-2 font-mono-tech text-slate-500 dark:text-zinc-500">{idx + 1}</td>
                     <td className="py-3.5 pr-4">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {pinIdx >= 0 && (
-                          <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: COMPARE_COLORS[pinIdx] }} />
-                        )}
+                        <span
+                          className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
+                          style={{
+                            backgroundColor:
+                              pinIdx >= 0 ? COMPARE_COLORS[pinIdx] : prog.isPartial ? lab.lightHex : lab.hex,
+                          }}
+                          title={lab.label}
+                        />
                         <span className="font-syne text-sm font-bold text-slate-950 dark:text-white">{row.model.name}</span>
                         <span className="rounded border border-red-200 bg-red-50 px-1.5 py-0.5 font-mono-tech text-[10px] font-bold text-red-700 dark:border-red-500/35 dark:bg-red-500/10 dark:text-red-300">
                           {row.quant.quant_name}
@@ -793,6 +812,14 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                         >
                           {row.model.measurement_source === 'local_verified' ? 'Local' : row.isVerified ? 'CUDA' : 'Seed'}
                         </span>
+                        {prog.isPartial && (
+                          <span
+                            title="Benchmark parcial: aún no ha terminado todas las pruebas"
+                            className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono-tech text-[9px] font-bold uppercase text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300"
+                          >
+                            Parcial {prog.completed}/{prog.total}
+                          </span>
+                        )}
                       </div>
                       <div className="mt-0.5 font-mono-tech text-[10px] text-slate-500 dark:text-zinc-500">
                         {row.model.architecture.params_b}B

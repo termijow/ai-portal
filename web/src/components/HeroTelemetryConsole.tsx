@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { resolveLabProfile, resolveQuantProgress, type LabColorProfile, type QuantProgressInfo } from '../lib/labColors';
 import type { ModelRecord, QuantEntry } from '../lib/types';
 import { useLiveModels } from '../lib/useLiveBenchmarks';
 
@@ -10,6 +11,8 @@ interface Props {
 interface ChangelogItem {
   model: ModelRecord;
   quant: QuantEntry;
+  lab: LabColorProfile;
+  progress: QuantProgressInfo;
   timestampMs: number;
   dateLabel: string;
 }
@@ -30,24 +33,29 @@ function formatShortDate(iso: string): string {
 }
 
 export function HeroTelemetryConsole({ models: propModels, initialModels }: Props) {
-  const { models, isLive } = useLiveModels(initialModels ?? propModels ?? []);
+  const { models, isLive, summary } = useLiveModels(initialModels ?? propModels ?? []);
+  const expectedTotal = summary?.expected_tasks_total ?? 27;
 
   const items = useMemo<ChangelogItem[]>(() => {
     const flattened: ChangelogItem[] = [];
     for (const model of models) {
+      const lab = resolveLabProfile(model.creator, model.name, model.hf_base_repo);
       for (const quant of model.quants) {
         const rawDate = quant.measured_at || model.updated_at || '';
         const timestampMs = Date.parse(rawDate) || 0;
+        const progress = resolveQuantProgress(model.measurement_source, quant, expectedTotal);
         flattened.push({
           model,
           quant,
+          lab,
+          progress,
           timestampMs,
           dateLabel: formatShortDate(rawDate),
         });
       }
     }
     return flattened.sort((a, b) => b.timestampMs - a.timestampMs).slice(0, 6);
-  }, [models]);
+  }, [models, expectedTotal]);
 
   const totalQuants = useMemo(
     () => models.reduce((acc, m) => acc + m.quants.length, 0),
@@ -103,6 +111,11 @@ export function HeroTelemetryConsole({ models: propModels, initialModels }: Prop
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                      style={{ backgroundColor: item.progress.isPartial ? item.lab.lightHex : item.lab.hex }}
+                      title={item.lab.label}
+                    />
                     <span className="font-mono-tech text-[11px] text-slate-400 dark:text-zinc-500">
                       {item.dateLabel}
                     </span>
@@ -115,6 +128,14 @@ export function HeroTelemetryConsole({ models: propModels, initialModels }: Prop
                     <span className="font-mono-tech text-[10px] text-slate-500 dark:text-zinc-400">
                       {quantizer}
                     </span>
+                    {item.progress.isPartial && (
+                      <span
+                        title="Benchmark parcial: aún no ha terminado todas las pruebas"
+                        className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.2 font-mono-tech text-[9px] font-semibold uppercase text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300"
+                      >
+                        Parcial {item.progress.completed}/{item.progress.total}
+                      </span>
+                    )}
                   </div>
                   <span className="font-mono-tech text-[11px] text-slate-400 group-hover:text-red-600 dark:text-zinc-500 dark:group-hover:text-red-400">
                     Análisis →

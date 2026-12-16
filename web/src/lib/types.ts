@@ -134,6 +134,9 @@ export interface QuantEntry {
   eval_speculative_mode?: string;
   hardware_profile?: HardwareProfile;
   eval_tasks_detail?: EvalTaskDetailItem[];
+  eval_tasks_completed?: number;
+  eval_tasks_total?: number;
+  is_partial?: boolean;
   gpu_measured: string;
   llama_cpp_build: string;
   measured_at: string;
@@ -204,6 +207,7 @@ export interface GeneratedDataset {
     total_quants: number;
     verified_models: number;
     vram_tiers_gb: number[];
+    expected_tasks_total?: number;
   };
   models: ModelRecord[];
   gpu_tiers: Record<string, GpuTierEntry[]>;
