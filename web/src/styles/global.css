@@ -1,73 +1,64 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 @import "./variantTypography.css";
 
 @layer base {
   :root {
-    --obsidian-canvas: #09090b;
-    --obsidian-webgl: #07070a;
-    --obsidian-band: #0b0b0e;
-    --crimson-primary: #dc2626;
-    --crimson-hover: #b91c1c;
-    --crimson-deep: #991b1b;
-    --crimson-bright: #ef4444;
-    --ember-orange: #f97316;
+    --portal-canvas: #f8fafc;
+    --portal-surface: #ffffff;
+    --portal-surface-muted: #f1f5f9;
+    --portal-border: #e2e8f0;
+    --portal-border-strong: #cbd5e1;
+    --portal-ink: #0f172a;
+    --portal-ink-muted: #64748b;
+    --portal-crimson: #dc2626;
+    --portal-crimson-soft: #fef2f2;
+    --portal-emerald: #059669;
+    color-scheme: light;
+  }
+
+  html.dark {
+    --portal-canvas: #09090b;
+    --portal-surface: #111114;
+    --portal-surface-muted: #18181b;
+    --portal-border: #27272a;
+    --portal-border-strong: #3f3f46;
+    --portal-ink: #f4f4f5;
+    --portal-ink-muted: #a1a1aa;
+    --portal-crimson: #ef4444;
+    --portal-crimson-soft: #281014;
+    --portal-emerald: #10b981;
+    color-scheme: dark;
   }
 
   html {
-    background-color: #09090b;
-    color: #f4f4f5;
+    background-color: var(--portal-canvas);
+    color: var(--portal-ink);
     scroll-behavior: smooth;
   }
 
   body {
-    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-    background-color: #09090b;
-    color: #e4e4e7;
-    min-height: 100vh;
-  }
-
-  code, pre {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-
-  ::selection {
-    background-color: #dc2626;
-    color: #ffffff;
+    font-family: "Poppins", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background-color: var(--portal-canvas);
+    color: var(--portal-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
   }
 }
 
-.chamfer-card {
-  clip-path: polygon(
-    0 0,
-    calc(100% - 22px) 0,
-    100% 22px,
-    100% 100%,
-    22px 100%,
-    0 calc(100% - 22px)
-  );
+.aa-card {
+  background-color: var(--portal-surface);
+  border: 1px solid var(--portal-border);
+  border-radius: 12px;
 }
 
-.chamfer-pill {
-  clip-path: polygon(
-    0 0,
-    calc(100% - 12px) 0,
-    100% 12px,
-    100% 100%,
-    12px 100%,
-    0 calc(100% - 12px)
-  );
+.aa-card-muted {
+  background-color: var(--portal-surface-muted);
+  border: 1px solid var(--portal-border);
+  border-radius: 12px;
 }
 
-.obsidian-hero-glow {
-  background-image:
-    radial-gradient(circle at 72% 28%, rgba(220, 38, 38, 0.22), transparent 55%),
-    radial-gradient(circle at 18% 12%, rgba(239, 68, 68, 0.09), transparent 42%);
-}
-
-.crimson-showcase {
-  background: linear-gradient(135deg, #140b0e 0%, #0c0c10 52%, #09090b 100%);
-}
-
-.metric-pill {
+.tabular-nums {
   font-variant-numeric: tabular-nums;
 }

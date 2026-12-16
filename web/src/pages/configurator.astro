@@ -14,21 +14,21 @@ const dataset = rawDataset as unknown as GeneratedDataset;
   description="Calcula exactamente qué cuantización GGUF cabe en tu GPU y exporta los comandos y archivos .conf exactos para ai-cli y llama-server."
   canonicalPath="/configurator/"
 >
-  <section class="obsidian-hero-glow border-b border-white/10 bg-[#09090B]">
+  <section class="border-b border-slate-200 bg-white dark:border-zinc-800 dark:bg-[#09090B]">
     <div class="mx-auto max-w-[1380px] px-4 py-10 sm:px-8">
-      <span class="inline-block border border-red-500/35 bg-red-500/10 px-3 py-1 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
-        HARDWARE FIT CALCULATOR // PLUG &amp; PLAY
+      <span class="inline-block rounded-md border border-red-200 bg-red-50 px-3 py-1 font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-red-700 dark:border-red-500/35 dark:bg-red-500/10 dark:text-red-400">
+        Hardware Fit Calculator · Plug &amp; Play
       </span>
-      <h1 class="mt-3 font-syne text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+      <h1 class="mt-3 font-syne text-3xl font-bold tracking-tight text-slate-950 sm:text-5xl dark:text-white">
         Calculadora VRAM &amp; Configurador Exacto
       </h1>
-      <p class="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-300 sm:text-base">
-        Ajusta tu GPU/APU, ventana de contexto y cuantización de caché KV (<code class="text-red-300">f16 / q8_0 / q4_0</code>) para calcular capas GPU (<code class="text-emerald-300">-ngl</code>) y descargar tu configuración lista.
+      <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-zinc-300">
+        Ajusta tu GPU/APU, ventana de contexto y cuantización de caché KV (<code class="font-mono-tech text-red-600 dark:text-red-400">f16 / q8_0 / q4_0</code>) para calcular capas GPU (<code class="font-mono-tech text-emerald-700 dark:text-emerald-400">-ngl</code>), velocidad por bandwidth y descargar tu configuración lista.
       </p>
     </div>
   </section>
 
-  <section class="border-b border-white/10 bg-[#0B0B0E]">
+  <section class="border-b border-slate-200 bg-[#F8FAFC] dark:border-zinc-800 dark:bg-[#0B0B0E]">
     <div class="mx-auto max-w-[1380px] space-y-10 px-4 py-10 sm:px-8">
       <PlugAndPlayConfigurator client:load models={dataset.models} allowModelSwitch={true} />
       <GpuBandwidthEstimator client:visible models={dataset.models} gpuCatalog={dataset.gpu_catalog} />

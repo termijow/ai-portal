@@ -1,188 +1,166 @@
-import { useMemo, useState } from 'react';
-import { CHAMFER_CARD, CHAMFER_PILL } from '../lib/obsidianTheme';
+import { useMemo } from 'react';
+import type { ModelRecord, QuantEntry } from '../lib/types';
 import { useLiveModels } from '../lib/useLiveBenchmarks';
-import type { ModelRecord } from '../lib/types';
 
-interface HeroTelemetryConsoleProps {
-  models: ModelRecord[];
+interface Props {
+  models?: ModelRecord[];
+  initialModels?: ModelRecord[];
 }
 
-export function HeroTelemetryConsole({ models: initialModels }: HeroTelemetryConsoleProps) {
-  const { models, isLive } = useLiveModels(initialModels);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const current = models[activeIndex] || models[0];
-  const sweetQuant = useMemo(
-    () =>
-      current
-        ? current.quants.find((q) => q.quant_name === current.sweet_spot_quant) || current.quants[0]
-        : undefined,
-    [current]
+interface ChangelogItem {
+  model: ModelRecord;
+  quant: QuantEntry;
+  timestampMs: number;
+  dateLabel: string;
+}
+
+function formatShortDate(iso: string): string {
+  const parsed = Date.parse(iso);
+  if (Number.isNaN(parsed)) return iso.slice(0, 10) || 'Reciente';
+  try {
+    return new Intl.DateTimeFormat('es-ES', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(parsed));
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
+export function HeroTelemetryConsole({ models: propModels, initialModels }: Props) {
+  const { models, isLive } = useLiveModels(initialModels ?? propModels ?? []);
+
+  const items = useMemo<ChangelogItem[]>(() => {
+    const flattened: ChangelogItem[] = [];
+    for (const model of models) {
+      for (const quant of model.quants) {
+        const rawDate = quant.measured_at || model.updated_at || '';
+        const timestampMs = Date.parse(rawDate) || 0;
+        flattened.push({
+          model,
+          quant,
+          timestampMs,
+          dateLabel: formatShortDate(rawDate),
+        });
+      }
+    }
+    return flattened.sort((a, b) => b.timestampMs - a.timestampMs).slice(0, 6);
+  }, [models]);
+
+  const totalQuants = useMemo(
+    () => models.reduce((acc, m) => acc + m.quants.length, 0),
+    [models],
   );
 
-  if (!current || !sweetQuant) {
-    return (
-      <div
-        style={{ clipPath: CHAMFER_CARD }}
-        className="border border-red-500/35 bg-zinc-950/85 p-6 shadow-[0_24px_70px_-20px_rgba(220,38,38,0.4)] backdrop-blur-2xl"
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
-          <div>
-            <span className="font-mono-tech text-[10px] uppercase tracking-widest text-red-400">
-              TELEMETRY NODE // STANDBY
-            </span>
-            <h2 className="mt-0.5 font-syne text-base font-bold text-white">
-              Listo para tu primer benchmark
-            </h2>
-          </div>
-          <span className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 font-mono-tech text-[11px] font-bold text-emerald-300">
-            {isLive ? '● API ACTIVA' : '● STANDBY'}
-          </span>
-        </div>
-
-        <p className="mt-4 text-xs leading-relaxed text-zinc-300">
-          El catálogo está completamente limpio (0 modelos placeholder). Ejecuta tu primera evaluación en <strong className="text-white">Google Colab</strong> o con <strong className="text-white">ai-cli</strong> y aparecerá aquí automáticamente.
-        </p>
-
-        <pre className="mt-4 overflow-x-auto rounded-xl border border-white/10 bg-black/70 p-3.5 font-mono-tech text-[11px] text-emerald-300">
-          ai arena --suite vals --model Nanbeige --push-portal
-        </pre>
-
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-3 font-mono-tech text-[11px]">
-          <span className="text-zinc-400">POST /api/benchmarks/submit</span>
-          <a
-            href="/intelligence/"
-            style={{ clipPath: CHAMFER_PILL }}
-            className="bg-[#DC2626] px-3.5 py-1.5 font-bold uppercase text-white transition hover:bg-[#b91c1c]"
-          >
-            Abrir Vals Index →
-          </a>
-        </div>
-      </div>
-    );
-  }
-
-  const isVerified = current.measurement_source !== 'seed_demo_calibrated';
-
   return (
-    <div
-      style={{ clipPath: CHAMFER_CARD }}
-      className="border border-white/15 bg-zinc-950/85 p-6 shadow-[0_24px_70px_-20px_rgba(220,38,38,0.4)] backdrop-blur-2xl"
-    >
-      {/* Console Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+    <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111114]">
+      <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3.5 dark:border-zinc-800">
         <div>
-          <span className="font-mono-tech text-[10px] uppercase tracking-widest text-red-400">
-            TELEMETRY NODE // {current.slug.toUpperCase()}
-          </span>
-          <h2 className="mt-0.5 font-syne text-sm font-bold text-white sm:text-base">
-            {current.name} ({current.architecture.params_b}B)
+          <h2 className="font-syne text-base font-bold text-slate-900 dark:text-white">
+            Changelog de Benchmarks
           </h2>
+          <p className="text-xs text-slate-500 dark:text-zinc-400">
+            Últimas evaluaciones verificadas en hardware local y Colab
+          </p>
         </div>
 
-        <span
-          className={`rounded-lg border px-3 py-1.5 font-mono-tech text-[11px] font-bold ${
-            isVerified
-              ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300'
-              : 'border-amber-500/60 bg-amber-500/15 text-amber-300'
-          }`}
-        >
-          {isVerified ? '● COLAB CUDA LIVE' : '◐ SEED CALIBRATED'}
-        </span>
-      </div>
-
-      {/* Interactive Node Tabs */}
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {models.map((m, idx) => {
-          const active = idx === activeIndex;
-          return (
-            <button
-              key={m.slug}
-              type="button"
-              onClick={() => setActiveIndex(idx)}
-              style={{ clipPath: CHAMFER_PILL }}
-              className={`border px-2.5 py-1 font-mono-tech text-[10px] uppercase tracking-wider transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
-                active
-                  ? 'border-red-500 bg-[#DC2626] font-bold text-white shadow-[0_0_20px_-6px_rgba(239,68,68,0.7)]'
-                  : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:border-white/25 hover:text-white'
-              }`}
-            >
-              {m.name}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* KPI Grid (2 columns) */}
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-          <div className="font-mono-tech text-[10px] uppercase tracking-wider text-zinc-400">
-            Sweet Spot GGUF
-          </div>
-          <div className="mt-1 truncate font-mono-tech text-lg font-extrabold text-white xl:text-xl">
-            {sweetQuant.quant_name}
-          </div>
-          <div className="mt-0.5 text-[11px] text-red-300">
-            {sweetQuant.bpw.toFixed(2)} bpw · {sweetQuant.file_size_gb} GB{sweetQuant.quantizer ? ` · ${sweetQuant.quantizer}` : ''}
-          </div>
-        </div>
-
-        <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-          <div className="font-mono-tech text-[10px] uppercase tracking-wider text-zinc-400">
-            Retención Calidad
-          </div>
-          <div className="mt-1 font-mono-tech text-lg font-extrabold text-emerald-300 xl:text-xl">
-            {sweetQuant.quality_score}%
-          </div>
-          <div className="mt-0.5 text-[11px] text-zinc-400">
-            KL-Div {sweetQuant.kl_divergence !== null ? sweetQuant.kl_divergence.toFixed(3) : 'N/A'}
-          </div>
-        </div>
-
-        <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-          <div className="font-mono-tech text-[10px] uppercase tracking-wider text-zinc-400">
-            Generación (tg128)
-          </div>
-          <div className="mt-1 font-mono-tech text-lg font-extrabold text-white xl:text-xl">
-            {sweetQuant.tg128_tps} <span className="text-xs font-normal text-zinc-400">tok/s</span>
-          </div>
-          <div className="mt-0.5 text-[11px] text-zinc-400">Prefill {sweetQuant.pp512_tps} t/s</div>
-        </div>
-
-        <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-          <div className="font-mono-tech text-[10px] uppercase tracking-wider text-zinc-400">
-            VRAM 8K Real Est.
-          </div>
-          <div className="mt-1 font-mono-tech text-lg font-extrabold text-amber-300 xl:text-xl">
-            {(sweetQuant.vram_total_8k_mib / 1024).toFixed(2)} GB
-          </div>
-          <div className="mt-0.5 text-[11px] text-zinc-400">
-            KV {sweetQuant.runtime_config.cache_type_k}/{sweetQuant.runtime_config.cache_type_v} · ngl {sweetQuant.runtime_config.ngl}
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom Telemetry Log */}
-      <div className="mt-4 space-y-2 rounded-xl border border-white/10 bg-black/50 p-4 font-mono-tech text-xs">
-        <div className="flex justify-between gap-2">
-          <span className="text-zinc-500">HF_REPO</span>
-          <span className="truncate text-zinc-200">{current.hf_gguf_repo}</span>
-        </div>
-        <div className="flex justify-between gap-2">
-          <span className="text-zinc-500">ARCH_SPEC</span>
-          <span className="text-zinc-200">
-            {current.architecture.num_layers}L · {current.architecture.num_kv_heads}KVH · {(current.architecture.context_limit / 1024).toFixed(0)}K MAX
+        <div className="flex items-center gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono-tech text-[11px] font-medium ${
+              isLive
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300'
+                : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400'
+            }`}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+            {isLive ? 'En vivo' : 'Cache'}
           </span>
         </div>
-        <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-2.5">
-          <span className="text-[11px] text-red-400">PRESET PLUG &amp; PLAY LISTO</span>
-          <a
-            href={`/models/${current.slug}/`}
-            style={{ clipPath: CHAMFER_PILL }}
-            className="bg-white px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-black transition hover:bg-zinc-200"
-          >
-            Abrir Análisis →
-          </a>
+      </div>
+
+      {items.length > 0 ? (
+        <div className="mt-3 divide-y divide-slate-100 dark:divide-zinc-800/80">
+          {items.map((item) => {
+            const intel = item.quant.intelligence_index ?? item.quant.quality_score;
+            const overall = item.quant.overall_score ?? item.quant.quality_score;
+            const tps =
+              item.quant.avg_eval_tps && item.quant.avg_eval_tps > 0
+                ? item.quant.avg_eval_tps
+                : item.quant.tg128_tps;
+            const quantizer = item.quant.quantizer || 'upstream';
+            const gpuShort = item.quant.hardware_profile?.gpu_name || item.quant.gpu_measured || 'Local';
+            const href = `/models/?slug=${encodeURIComponent(item.model.slug)}&quant=${encodeURIComponent(
+              item.quant.variant_id || item.quant.quant_name,
+            )}`;
+
+            return (
+              <a
+                key={`${item.model.slug}::${item.quant.variant_id || item.quant.quant_name}`}
+                href={href}
+                className="group flex flex-col gap-1.5 py-2.5 transition hover:bg-slate-50/80 sm:px-2 dark:hover:bg-zinc-900/60"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono-tech text-[11px] text-slate-400 dark:text-zinc-500">
+                      {item.dateLabel}
+                    </span>
+                    <span className="text-sm font-semibold text-slate-900 group-hover:text-red-600 dark:text-white dark:group-hover:text-red-400">
+                      {item.model.name}
+                    </span>
+                    <span className="rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono-tech text-[10px] font-semibold text-slate-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                      {item.quant.quant_name}
+                    </span>
+                    <span className="font-mono-tech text-[10px] text-slate-500 dark:text-zinc-400">
+                      {quantizer}
+                    </span>
+                  </div>
+                  <span className="font-mono-tech text-[11px] text-slate-400 group-hover:text-red-600 dark:text-zinc-500 dark:group-hover:text-red-400">
+                    Análisis →
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono-tech text-[11px] text-slate-600 dark:text-zinc-400">
+                  <span>
+                    Vals Index:{' '}
+                    <strong className="text-slate-900 dark:text-white">{intel.toFixed(1)}</strong>
+                  </span>
+                  <span>
+                    General:{' '}
+                    <strong className="text-red-600 dark:text-red-400">{overall.toFixed(1)}/100</strong>
+                  </span>
+                  <span>
+                    Vel:{' '}
+                    <strong className="text-emerald-700 dark:text-emerald-400">{tps.toFixed(1)} tok/s</strong>
+                  </span>
+                  <span className="truncate text-slate-500 dark:text-zinc-500">{gpuShort}</span>
+                </div>
+              </a>
+            );
+          })}
         </div>
+      ) : (
+        <div className="mt-4 rounded-lg border border-dashed border-slate-200 bg-slate-50 p-5 text-xs text-slate-600 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-400">
+          <div className="font-semibold text-slate-900 dark:text-white">
+            Historial listo para tu primera ejecución
+          </div>
+          <p className="mt-1 leading-relaxed">
+            Ejecuta el runner en Google Colab o desde <code className="text-red-600 dark:text-red-400">ai-cli</code> para registrar resultados aquí automáticamente en tiempo real.
+          </p>
+        </div>
+      )}
+
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 font-mono-tech text-[11px] text-slate-500 dark:border-zinc-800 dark:text-zinc-400">
+        <span>
+          {models.length} modelos · {totalQuants} evaluaciones · Techo ≤ 32 GB
+        </span>
+        <a
+          href="/intelligence/"
+          className="font-semibold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-white"
+        >
+          Ver gráficas completas →
+        </a>
       </div>
     </div>
   );

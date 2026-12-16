@@ -1,5 +1,4 @@
 import { SITE_CONFIG } from '../config/site.config';
-import { CHAMFER_CARD } from '../lib/obsidianTheme';
 
 interface AdSlotProps {
   slotKey: keyof typeof SITE_CONFIG.ads.slots;
@@ -14,8 +13,7 @@ export function AdSlot({ slotKey, label = 'Espacio Publicitario / Patrocinio', f
   if (ads.enabled) {
     return (
       <div
-        style={{ clipPath: CHAMFER_CARD }}
-        className={`my-6 flex w-full items-center justify-center border border-white/10 bg-[#0B0B0E] p-3 ${minHeight}`}
+        className={`my-6 flex w-full items-center justify-center rounded-xl border border-slate-200 bg-white p-3 dark:border-zinc-800 dark:bg-[#111114] ${minHeight}`}
       >
         <ins
           className="adsbygoogle block w-full"
@@ -36,15 +34,14 @@ export function AdSlot({ slotKey, label = 'Espacio Publicitario / Patrocinio', f
   return (
     <aside
       aria-label={label}
-      style={{ clipPath: CHAMFER_CARD }}
-      className={`my-6 flex flex-col items-center justify-center border border-white/10 bg-[#0B0B0E] px-5 py-4 text-center ${minHeight}`}
+      className={`my-6 flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-4 text-center dark:border-zinc-800 dark:bg-[#111114] ${minHeight}`}
     >
-      <span className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.2em] text-red-400">
-        ADSENSE PRE-WIRED SLOT // {slotKey}
+      <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
+        Espacio Patrocinado // {slotKey}
       </span>
-      <p className="mt-1.5 text-xs text-zinc-400">
-        Activa tu <code className="text-zinc-200">ca-pub-...</code> en{' '}
-        <code className="text-red-300">src/config/site.config.ts</code> para monetizar sin degradar CLS.
+      <p className="mt-1.5 text-xs text-slate-600 dark:text-zinc-400">
+        Activa tu <code className="font-mono-tech text-slate-900 dark:text-zinc-200">ca-pub-...</code> en{' '}
+        <code className="font-mono-tech text-red-600 dark:text-red-300">src/config/site.config.ts</code> para monetizar sin degradar CLS.
       </p>
     </aside>
   );

@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { CHAMFER_CARD, CHAMFER_PILL } from '../lib/obsidianTheme';
 import { useLiveModels } from '../lib/useLiveBenchmarks';
 import type { ModelRecord, QuantEntry } from '../lib/types';
 
@@ -106,29 +105,29 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
   return (
     <div>
       {totalModels === 0 ? (
-        <div className="mb-6 rounded-xl border border-red-500/40 bg-red-950/20 px-4 py-3 font-mono-tech text-xs text-red-200">
+        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-mono-tech text-xs text-red-800 dark:border-red-500/40 dark:bg-red-950/20 dark:text-red-200">
           <strong>[CATÁLOGO LIMPIO — LISTO PARA PRIMER BENCHMARK]</strong>{' '}
           {isLive
             ? 'Aún no se han recibido mediciones en /api/benchmarks.'
             : 'Sincronizando con el servidor... o catálogo vacío.'}{' '}
-          Ejecuta <code className="text-white">runner/quant_benchmark.ipynb</code> en Google Colab o{' '}
-          <code className="text-emerald-300">ai arena --suite vals --push-portal</code> para publicar tu primera medición real.
+          Ejecuta <code className="font-semibold text-slate-950 dark:text-white">runner/quant_benchmark.ipynb</code> en Google Colab o{' '}
+          <code className="text-emerald-700 dark:text-emerald-300">ai arena --suite vals --push-portal</code> para publicar tu primera medición real.
         </div>
       ) : verifiedModels === 0 ? (
-        <div className="mb-6 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-3 font-mono-tech text-xs text-amber-300">
+        <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-mono-tech text-xs text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300">
           <strong>[TELEMETRÍA DEMO CALIBRADA]</strong> El catálogo actual usa registros{' '}
-          <code className="text-white">seed_demo_calibrated</code>. Ejecuta{' '}
-          <code className="text-white">runner/quant_benchmark.ipynb</code> en Google Colab Pro para añadir mediciones CUDA reales (<code className="text-emerald-300">colab_cuda_verified</code>).
+          <code className="font-semibold text-slate-950 dark:text-white">seed_demo_calibrated</code>. Ejecuta{' '}
+          <code className="font-semibold text-slate-950 dark:text-white">runner/quant_benchmark.ipynb</code> en Google Colab Pro para añadir mediciones CUDA reales (<code className="text-emerald-700 dark:text-emerald-300">colab_cuda_verified</code>).
         </div>
       ) : null}
 
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
+          <span className="font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
             BENCHMARK INDEX // {totalModels} {totalModels === 1 ? 'MODELO' : 'MODELOS'} · {totalQuants} QUANTS
             {isLive ? ' · LIVE' : ''}
           </span>
-          <h2 className="mt-2 font-syne text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+          <h2 className="mt-2 font-syne text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
             Leaderboard GGUF
           </h2>
         </div>
@@ -139,22 +138,22 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
         )}
       </div>
 
-      <div style={{ clipPath: CHAMFER_CARD }} className="border border-white/15 bg-zinc-950 p-5 sm:p-7">
-        <div className="mb-6 flex flex-col gap-4 border-b border-white/10 pb-5 xl:flex-row xl:items-center xl:justify-between">
+      <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="mb-6 flex flex-col gap-4 border-b border-slate-200 pb-5 xl:flex-row xl:items-center xl:justify-between dark:border-zinc-800">
           <div className="flex flex-wrap items-center gap-3">
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar Qwen, Gemma, Q8_0, unsloth..."
-              className="w-64 rounded-lg border border-white/15 bg-black/70 px-3.5 py-2 font-mono-tech text-xs text-white placeholder:text-zinc-500 focus:border-red-500 focus:outline-none"
+              className="w-64 rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono-tech text-xs text-slate-900 placeholder:text-slate-400 focus:border-red-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500"
             />
 
             <select
               value={vramFilter}
               onChange={(e) => setVramFilter(e.target.value)}
               aria-label="Filtrar por VRAM disponible"
-              className="rounded-lg border border-white/15 bg-black/70 px-3.5 py-2 font-mono-tech text-xs text-zinc-200 focus:border-red-500 focus:outline-none"
+              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono-tech text-xs text-slate-900 focus:border-red-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
             >
               <option value="all">Todas las GPUs ({viewMode === 'all_quants' ? 'Todas las quants' : 'Sweet Spot'})</option>
               <option value="4">Cabe en 4 GB VRAM</option>
@@ -166,12 +165,12 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
               <option value="48">Cabe en 48 GB VRAM</option>
             </select>
 
-            <div className="inline-flex rounded-lg border border-white/15 bg-black/70 p-0.5 font-mono-tech text-[11px]">
+            <div className="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5 font-mono-tech text-[11px] dark:border-zinc-700 dark:bg-zinc-950">
               <button
                 type="button"
                 onClick={() => setViewMode('all_quants')}
                 className={`rounded-md px-3 py-1.5 transition ${
-                  viewMode === 'all_quants' ? 'bg-[#DC2626] font-bold text-white' : 'text-zinc-400 hover:text-white'
+                  viewMode === 'all_quants' ? 'bg-[#DC2626] font-bold text-white' : 'text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white'
                 }`}
               >
                 Todas las Quants ({totalQuants})
@@ -180,7 +179,7 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
                 type="button"
                 onClick={() => setViewMode('sweet_spot')}
                 className={`rounded-md px-3 py-1.5 transition ${
-                  viewMode === 'sweet_spot' ? 'bg-white/15 font-bold text-white' : 'text-zinc-400 hover:text-white'
+                  viewMode === 'sweet_spot' ? 'bg-slate-900 font-bold text-white dark:bg-white/15 dark:text-white' : 'text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white'
                 }`}
               >
                 Sweet Spot (1×Modelo)
@@ -189,7 +188,7 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 font-mono-tech text-[11px] uppercase tracking-wider">
-            <span className="mr-1 text-zinc-500">Ordenar:</span>
+            <span className="mr-1 text-slate-500 dark:text-zinc-500">Ordenar:</span>
             {(
               [
                 ['overall', 'Puntaje General'],
@@ -203,11 +202,10 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
                 key={field}
                 type="button"
                 onClick={() => setSortBy(field)}
-                style={{ clipPath: CHAMFER_PILL }}
-                className={`border px-3 py-1.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
+                className={`rounded-lg border px-3 py-1.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
                   sortBy === field
-                    ? 'border-red-500 bg-[#DC2626] font-bold text-white shadow-[0_0_20px_-6px_rgba(220,38,38,0.65)]'
-                    : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:border-white/25 hover:text-white'
+                    ? 'border-[#DC2626] bg-[#DC2626] font-bold text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-slate-950 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-white'
                 }`}
               >
                 {label}
@@ -219,10 +217,10 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-white/10 font-mono-tech text-[10px] uppercase tracking-[0.18em] text-zinc-400">
+              <tr className="border-b border-slate-200 font-mono-tech text-[10px] uppercase tracking-wider text-slate-500 dark:border-zinc-800 dark:text-zinc-400">
                 <th className="py-3 pr-4">Modelo Hugging Face</th>
                 <th className="px-3 py-3">{viewMode === 'all_quants' ? 'Cuantización (GGUF)' : 'Quant Óptima'}</th>
-                <th className="px-3 py-3 text-red-400">Puntaje General</th>
+                <th className="px-3 py-3 text-red-600 dark:text-red-400">Puntaje General</th>
                 <th className="px-3 py-3">Retención Calidad</th>
                 <th className="px-3 py-3">KL-Div</th>
                 <th className="px-3 py-3">Generación (tg128)</th>
@@ -237,27 +235,27 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
                 return (
                   <tr
                     key={`${model.slug}::${quant.quant_name}::${quant.quantizer || 'std'}`}
-                    className="transition hover:bg-red-950/20"
+                    className="transition hover:bg-slate-50 dark:hover:bg-zinc-900/60"
                   >
                     <td className="py-4 pr-4">
                       <div className="flex flex-wrap items-center gap-2">
                         <a
                           href={modelQuantUrl}
-                          className="font-syne text-base font-bold text-white transition hover:text-red-300"
+                          className="font-syne text-base font-bold text-slate-950 transition hover:text-red-600 dark:text-white dark:hover:text-red-300"
                         >
                           {model.name}
                         </a>
                         <span
                           className={`rounded border px-2 py-0.5 font-mono-tech text-[10px] font-bold uppercase ${
                             isVerified
-                              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                              : 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                              ? 'rounded border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
+                              : 'rounded border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300'
                           }`}
                         >
                           {isVerified ? 'Colab CUDA' : 'Seed Demo'}
                         </span>
                       </div>
-                      <div className="mt-1 font-mono-tech text-[11px] text-zinc-400">
+                      <div className="mt-1 font-mono-tech text-[11px] text-slate-500 dark:text-zinc-400">
                         {model.creator} · {model.architecture.params_b}B
                         {model.architecture.is_moe ? ` (${model.architecture.active_params_b}B activos)` : ''} ·{' '}
                         {model.quants.length} quants
@@ -265,17 +263,17 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
                     </td>
                     <td className="px-3 py-4">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-block border border-red-500/35 bg-red-500/10 px-2.5 py-1 font-mono-tech text-xs font-bold text-red-300">
+                        <span className="inline-block rounded border border-red-200 bg-red-50 px-2.5 py-1 font-mono-tech text-xs font-bold text-red-700 dark:border-red-500/35 dark:bg-red-500/10 dark:text-red-300">
                           {quant.quant_name}
                         </span>
                         {quant.quantizer && (
-                          <span className="border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono-tech text-[10px] text-zinc-300">
+                          <span className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono-tech text-[10px] text-slate-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
                             {quant.quantizer}
                           </span>
                         )}
                         {isSweetSpot && (
                           <span
-                            className="border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 font-mono-tech text-[10px] font-bold text-amber-300"
+                            className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono-tech text-[10px] font-bold text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300"
                             title="Mejor equilibrio calidad/VRAM para este modelo"
                           >
                             ★ SWEET SPOT
@@ -289,45 +287,43 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
                     <td className="px-3 py-4">
                       <a
                         href="/intelligence/"
-                        className="inline-flex items-baseline gap-1 font-mono-tech text-sm font-black text-red-400 transition hover:text-white"
+                        className="inline-flex items-baseline gap-1 font-mono-tech text-sm font-black text-red-600 transition hover:text-red-700 dark:text-red-400 dark:hover:text-white"
                         title="Ver desglose multi-dominio Vals Index"
                       >
                         <span>{(quant.overall_score ?? quant.quality_score).toFixed(1)}</span>
                         <span className="text-[10px] font-normal text-zinc-500">/100</span>
                       </a>
                     </td>
-                    <td className="px-3 py-4 font-mono-tech text-sm font-bold text-emerald-300">
+                    <td className="px-3 py-4 font-mono-tech text-sm font-bold text-emerald-700 dark:text-emerald-300">
                       {quant.quality_score}%
                     </td>
-                    <td className="px-3 py-4 font-mono-tech text-xs text-zinc-300">
+                    <td className="px-3 py-4 font-mono-tech text-xs text-slate-700 dark:text-zinc-300">
                       {quant.kl_divergence !== null ? quant.kl_divergence.toFixed(3) : 'N/A'}
                     </td>
-                    <td className="px-3 py-4 font-mono-tech text-sm font-bold text-white">
+                    <td className="px-3 py-4 font-mono-tech text-sm font-bold text-slate-950 dark:text-white">
                       <div>
-                        {quant.tg128_tps} <span className="text-xs font-normal text-zinc-400">tok/s</span>
+                        {quant.tg128_tps} <span className="text-xs font-normal text-slate-500 dark:text-zinc-400">tok/s</span>
                       </div>
                       {quant.avg_eval_tps && quant.avg_eval_tps > 0 && quant.eval_speculative_mode && quant.eval_speculative_mode !== 'none' && (
-                        <div className="mt-0.5 text-[10px] font-normal text-emerald-300">
+                        <div className="mt-0.5 text-[10px] font-normal text-emerald-700 dark:text-emerald-300">
                           c/MTP ({quant.eval_speculative_mode}): {quant.avg_eval_tps.toFixed(1)} t/s
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-4 font-mono-tech text-xs font-semibold text-amber-300">
+                    <td className="px-3 py-4 font-mono-tech text-xs font-semibold text-amber-700 dark:text-amber-300">
                       {(quant.vram_total_8k_mib / 1024).toFixed(2)} GB
                     </td>
                     <td className="pl-3 py-4 text-right">
                       <div className="inline-flex gap-2">
                         <a
                           href={`${modelQuantUrl}#plug-and-play`}
-                          style={{ clipPath: CHAMFER_PILL }}
-                          className="bg-white px-3 py-1.5 font-mono-tech text-[11px] font-extrabold uppercase tracking-wider text-black transition hover:bg-zinc-200"
+                          className="rounded-lg bg-slate-900 px-3 py-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
                         >
                           Preset ↗
                         </a>
                         <a
                           href={modelQuantUrl}
-                          style={{ clipPath: CHAMFER_PILL }}
-                          className="border border-white/15 bg-white/5 px-3 py-1.5 font-mono-tech text-[11px] text-zinc-200 transition hover:border-red-400/50 hover:bg-white/10"
+                          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono-tech text-[11px] text-slate-700 transition hover:border-red-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
                         >
                           Pareto
                         </a>
@@ -339,12 +335,12 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
             </tbody>
           </table>
           {rows.length === 0 && (
-            <p className="py-8 text-center text-sm text-zinc-400">
+            <p className="py-8 text-center text-sm text-slate-600 dark:text-zinc-400">
               {models.length === 0 ? (
                 <>
                   Catálogo limpio esperando tu primer benchmark real. Ejecuta{' '}
-                  <code className="text-emerald-300">ai arena --suite vals --push-portal</code> o lanza{' '}
-                  <a href="/intelligence/" className="font-semibold text-red-400 underline hover:text-white">
+                  <code className="text-emerald-700 dark:text-emerald-300">ai arena --suite vals --push-portal</code> o lanza{' '}
+                  <a href="/intelligence/" className="font-semibold text-red-600 underline hover:text-red-700 dark:text-red-400 dark:hover:text-white">
                     Colab Runner
                   </a>
                   .
@@ -352,7 +348,7 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
               ) : (
                 <>
                   Ningún modelo cabe completo en {vramFilter} GB VRAM. Prueba el{' '}
-                  <a href="/configurator/" className="font-semibold text-red-400 underline hover:text-white">
+                  <a href="/configurator/" className="font-semibold text-red-600 underline hover:text-red-700 dark:text-red-400 dark:hover:text-white">
                     Configurador Híbrido GPU+RAM
                   </a>{' '}
                   o un tier superior.

@@ -7,7 +7,7 @@ export interface AffiliatePartnerConfig {
 
 export const SITE_CONFIG = {
   brandName: 'AI-Portal',
-  shortMark: 'QUANT // LAB',
+  shortMark: '',
   tagline: 'Hugging Face GGUF Quantization Benchmarks, KL-Divergence Analysis & Plug-and-Play Presets',
   description:
     'Independent CUDA quantization benchmarks for Hugging Face open-weights models: speed (tok/s), KL-Divergence quality retention, real VRAM usage, and exact one-click ai-cli & llama.cpp configs.',

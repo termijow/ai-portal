@@ -1,124 +1,142 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { CHAMFER_CARD, CHAMFER_PILL } from '../lib/obsidianTheme';
 ---
 
 <BaseLayout
-  title="Metodología Técnica, Simulador de Capital & Comparativa Artificial Analysis"
+  title="Metodología Técnica, Simulador de Capital & Comparativa"
   description="Explicación detallada de los 7 benchmarks locales (<=32GB RAM/VRAM), simulación de economía $1/$5 y $500 Capital Sim, estimador por Bandwidth y comparativa con Artificial Analysis."
   canonicalPath="/methodology/"
 >
-  <section class="obsidian-hero-glow border-b border-white/10 bg-[#09090B]">
+  <section class="border-b border-slate-200 bg-[#F8FAFC] dark:border-zinc-800 dark:bg-[#09090B]">
     <div class="mx-auto max-w-[1380px] space-y-8 px-4 py-12 sm:px-8">
-      <article style={`clip-path: ${CHAMFER_CARD};`} class="border border-white/15 bg-zinc-950 p-6 sm:p-10">
+      <article class="rounded-xl border border-slate-200 bg-white p-6 sm:p-10 dark:border-zinc-800 dark:bg-[#111114]">
         <div class="flex flex-wrap items-center justify-between gap-4">
-          <span class="inline-block border border-red-500/35 bg-red-500/10 px-3 py-1 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
-            ESPECIFICACIÓN TÉCNICA // VALS LOCAL INDEX &amp; QUANT STUDIO
+          <span class="inline-block rounded-md border border-red-200 bg-red-50 px-3 py-1 font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-red-700 dark:border-red-500/35 dark:bg-red-500/10 dark:text-red-400">
+            Especificación Técnica · Vals Local Index
           </span>
           <a
             href="/intelligence/"
-            style={`clip-path: ${CHAMFER_PILL};`}
-            class="bg-[#DC2626] px-4 py-2 font-mono-tech text-xs font-bold uppercase text-white transition hover:bg-[#b91c1c]"
+            class="rounded-lg bg-[#DC2626] px-4 py-2 font-mono-tech text-xs font-semibold uppercase text-white transition hover:bg-[#b91c1c]"
           >
             Ir al Vals Local Index →
           </a>
         </div>
 
-        <h1 class="mt-4 font-syne text-3xl font-extrabold text-white sm:text-5xl">
+        <h1 class="mt-4 font-syne text-3xl font-bold text-slate-950 sm:text-5xl dark:text-white">
           Metodología &amp; Comparativa con Artificial Analysis
         </h1>
-        <p class="mt-4 max-w-4xl text-sm leading-relaxed text-zinc-300 sm:text-base">
-          Evaluamos exclusivamente modelos y cuantizaciones GGUF ejecutables en hardware doméstico o Colab dentro del techo realista de <strong class="text-white">≤ 32 GB de RAM + VRAM</strong>, midiendo no solo velocidad y fidelidad frente al modelo base (<code class="text-emerald-300">KL-Divergence</code> + <code class="text-white">WikiText-2 PPL</code>), sino capacidad real en 7 dominios funcionales, diferenciación por <strong class="text-red-300">cuantizador</strong> (<code class="text-white">unsloth</code> vs <code class="text-white">bartowski</code> vs origen) y economía simulada <code class="text-emerald-300">$1 / $5 por 1M tokens</code>.
+        <p class="mt-4 max-w-4xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-zinc-300">
+          Evaluamos exclusivamente modelos y cuantizaciones GGUF ejecutables en hardware doméstico o Colab dentro del techo realista de <strong class="text-slate-950 dark:text-white">≤ 32 GB de RAM + VRAM</strong>, midiendo no solo velocidad y fidelidad frente al modelo base (<code class="font-mono-tech text-emerald-700 dark:text-emerald-400">KL-Divergence</code> + <code class="font-mono-tech text-slate-900 dark:text-white">WikiText-2 PPL</code>), sino capacidad real en 7 dominios funcionales, diferenciación por <strong class="text-red-600 dark:text-red-400">cuantizador</strong> (<code class="font-mono-tech">unsloth</code> vs <code class="font-mono-tech">bartowski</code> vs origen) y economía simulada <code class="font-mono-tech text-emerald-700 dark:text-emerald-400">$1 / $5 por 1M tokens</code>.
         </p>
 
         {/* 7 Benchmarks Grid */}
-        <h2 class="mt-10 font-syne text-2xl font-bold text-white">Los 7 Dominios del Vals Local Index (25 Pruebas Reproducibles)</h2>
+        <h2 class="mt-10 font-syne text-2xl font-bold text-slate-950 dark:text-white">
+          Los 7 Dominios del Vals Local Index (27 Pruebas Reproducibles)
+        </h2>
         <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div class="rounded-xl border border-red-500/30 bg-red-950/15 p-5">
-            <div class="font-mono-tech text-[10px] uppercase text-red-300">1. COMMERCE · PESO 14%</div>
-            <h3 class="mt-1 font-syne text-base font-bold text-white">Simulador Económico Vending ($500 → $)</h3>
-            <p class="mt-2 text-xs leading-relaxed text-zinc-300">
-              Inspirado en <strong>Vending-Bench</strong>: el modelo opera un quiosco durante 8 días simulados con <code class="text-amber-300">$500.00 USD</code> iniciales, renta de $18/día, perecederos a 2 días, descuentos por volumen (&ge;20 uds), elasticidad de precios y promociones, maximizando <strong>Patrimonio Neto y ROI %</strong>.
+          <div class="rounded-xl border border-red-200 bg-red-50/60 p-5 dark:border-red-500/30 dark:bg-red-950/15">
+            <div class="font-mono-tech text-[10px] font-semibold uppercase text-red-700 dark:text-red-300">
+              1. COMMERCE · PESO 14%
+            </div>
+            <h3 class="mt-1 font-syne text-base font-bold text-slate-950 dark:text-white">
+              Simulador Económico Vending ($500 → $)
+            </h3>
+            <p class="mt-2 text-xs leading-relaxed text-slate-600 dark:text-zinc-300">
+              Inspirado en <strong>Vending-Bench</strong>: el modelo opera un quiosco durante 8 días simulados con <code class="font-mono-tech font-semibold text-amber-700 dark:text-amber-300">$500.00 USD</code> iniciales, renta de $18/día, perecederos a 2 días, descuentos por volumen (&ge;20 uds), elasticidad de precios y promociones, maximizando <strong>Patrimonio Neto y ROI %</strong>.
             </p>
           </div>
 
-          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-            <div class="font-mono-tech text-[10px] uppercase text-orange-300">2. CODE · PESO 22%</div>
-            <h3 class="mt-1 font-syne text-base font-bold text-white">Código Ejecutable Python &amp; SQLite</h3>
-            <p class="mt-2 text-xs leading-relaxed text-zinc-300">
-              3 algoritmos Python ejecutados en subproceso aislado (<code class="text-white">python -I</code>) con baterías de <code class="text-emerald-300">assert</code> reales + 1 consulta SQL ejecutada en una base <code class="text-white">sqlite3</code> en memoria (bloqueando sentencias destructivas).
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+            <div class="font-mono-tech text-[10px] font-semibold uppercase text-red-600 dark:text-orange-300">
+              2. CODE · PESO 22%
+            </div>
+            <h3 class="mt-1 font-syne text-base font-bold text-slate-950 dark:text-white">
+              Código Ejecutable Python, SQLite &amp; App Arena
+            </h3>
+            <p class="mt-2 text-xs leading-relaxed text-slate-600 dark:text-zinc-300">
+              Algoritmos Python aislados (<code class="font-mono-tech text-slate-900 dark:text-white">python -I</code>) con baterías de <code class="font-mono-tech text-emerald-700 dark:text-emerald-300">assert</code> reales, consulta SQL en <code class="font-mono-tech text-slate-900 dark:text-white">sqlite3</code> y prueba DOM interactiva Snake Arena ejecutada en headless browser.
             </p>
           </div>
 
-          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-            <div class="font-mono-tech text-[10px] uppercase text-zinc-400">3. MATH · PESO 16%</div>
-            <h3 class="mt-1 font-syne text-base font-bold text-white">Matemáticas Aplicadas</h3>
-            <p class="mt-2 text-xs leading-relaxed text-zinc-300">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+            <div class="font-mono-tech text-[10px] font-semibold uppercase text-slate-500 dark:text-zinc-400">
+              3. MATH · PESO 16%
+            </div>
+            <h3 class="mt-1 font-syne text-base font-bold text-slate-950 dark:text-white">Matemáticas Aplicadas</h3>
+            <p class="mt-2 text-xs leading-relaxed text-slate-600 dark:text-zinc-300">
               Cálculo de presupuesto VRAM/KV, ecuaciones de latencia en batching, probabilidad condicional y combinatoria validados con parser tolerante a fracciones y notación numérica.
             </p>
           </div>
 
-          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-            <div class="font-mono-tech text-[10px] uppercase text-zinc-400">4. REASONING · PESO 16%</div>
-            <h3 class="mt-1 font-syne text-base font-bold text-white">Razonamiento y Traza de Estado</h3>
-            <p class="mt-2 text-xs leading-relaxed text-zinc-300">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+            <div class="font-mono-tech text-[10px] font-semibold uppercase text-slate-500 dark:text-zinc-400">
+              4. REASONING · PESO 16%
+            </div>
+            <h3 class="mt-1 font-syne text-base font-bold text-slate-950 dark:text-white">Razonamiento y Traza de Estado</h3>
+            <p class="mt-2 text-xs leading-relaxed text-slate-600 dark:text-zinc-300">
               Deducción lógica multi-premisa, ordenamiento estricto por restricciones y seguimiento exacto de variables tras iteraciones secuenciales.
             </p>
           </div>
 
-          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-            <div class="font-mono-tech text-[10px] uppercase text-zinc-400">5. WRITING · PESO 12%</div>
-            <h3 class="mt-1 font-syne text-base font-bold text-white">Redacción Fiel IFEval (ES / EN)</h3>
-            <p class="mt-2 text-xs leading-relaxed text-zinc-300">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+            <div class="font-mono-tech text-[10px] font-semibold uppercase text-slate-500 dark:text-zinc-400">
+              5. WRITING · PESO 12%
+            </div>
+            <h3 class="mt-1 font-syne text-base font-bold text-slate-950 dark:text-white">Redacción Fiel IFEval (ES / EN)</h3>
+            <p class="mt-2 text-xs leading-relaxed text-slate-600 dark:text-zinc-300">
               Verificación programática de número exacto de viñetas/párrafos, rango de palabras, palabras clave obligatorias y detección de frases prohibidas/relleno sin necesidad de LLM juez.
             </p>
           </div>
 
-          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-            <div class="font-mono-tech text-[10px] uppercase text-zinc-400">6 &amp; 7. KNOWLEDGE (10%) + AGENTIC (10%)</div>
-            <h3 class="mt-1 font-syne text-base font-bold text-white">Sistemas + Extracción JSON Estricta</h3>
-            <p class="mt-2 text-xs leading-relaxed text-zinc-300">
-              Sistemas operativos, GQA, Docker/Traefik y validación estricta de esquemas JSON, tool calls exactos y planes multi-paso verificando tipos primitivos (<code class="text-white">int</code> vs <code class="text-white">bool</code>).
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+            <div class="font-mono-tech text-[10px] font-semibold uppercase text-slate-500 dark:text-zinc-400">
+              6 &amp; 7. KNOWLEDGE (10%) + AGENTIC (10%)
+            </div>
+            <h3 class="mt-1 font-syne text-base font-bold text-slate-950 dark:text-white">Sistemas + Extracción JSON Estricta</h3>
+            <p class="mt-2 text-xs leading-relaxed text-slate-600 dark:text-zinc-300">
+              Sistemas operativos, GQA, Docker/Traefik y validación estricta de esquemas JSON, tool calls exactos y planes multi-paso verificando tipos primitivos (<code class="font-mono-tech">int</code> vs <code class="font-mono-tech">bool</code>).
             </p>
           </div>
         </div>
 
         {/* Comparison Table vs Artificial Analysis */}
-        <h2 class="mt-10 font-syne text-2xl font-bold text-white">Comparativa vs Artificial Analysis (AA v4) &amp; Vending-Bench</h2>
-        <div class="mt-4 overflow-x-auto rounded-xl border border-white/10 bg-black/50">
+        <h2 class="mt-10 font-syne text-2xl font-bold text-slate-950 dark:text-white">
+          Comparativa vs Artificial Analysis (AA v4) &amp; Vending-Bench
+        </h2>
+        <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
           <table class="w-full min-w-[760px] border-collapse text-left text-xs">
             <thead>
-              <tr class="border-b border-white/10 font-mono-tech text-[10px] uppercase tracking-wider text-zinc-400">
+              <tr class="border-b border-slate-200 bg-slate-50 font-mono-tech text-[10px] uppercase tracking-wider text-slate-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
                 <th class="p-3.5">Criterio</th>
-                <th class="p-3.5 text-zinc-300">Artificial Analysis + Vending-Bench</th>
-                <th class="p-3.5 text-red-400">AI-Portal &amp; AI-CLI Vals Local Index</th>
+                <th class="p-3.5 text-slate-700 dark:text-zinc-300">Artificial Analysis + Vending-Bench</th>
+                <th class="p-3.5 text-red-600 dark:text-red-400">AI-Portal &amp; AI-CLI Vals Local Index</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-white/10 text-zinc-300">
+            <tbody class="divide-y divide-slate-200 text-slate-600 dark:divide-zinc-800 dark:text-zinc-300">
               <tr>
-                <td class="p-3.5 font-semibold text-white">Alcance de Modelos</td>
+                <td class="p-3.5 font-semibold text-slate-950 dark:text-white">Alcance de Modelos</td>
                 <td class="p-3.5">Modelos frontier propietarios/cloud en BF16/FP8 sin restricción de memoria.</td>
                 <td class="p-3.5">Modelos open-weights GGUF optimizados para correr en <strong>≤ 32 GB RAM+VRAM</strong> (local y Colab).</td>
               </tr>
               <tr>
-                <td class="p-3.5 font-semibold text-white">Simulación Financiera</td>
+                <td class="p-3.5 font-semibold text-slate-950 dark:text-white">Simulación Financiera</td>
                 <td class="p-3.5">Vending-Bench largo (horizonte mensual vía APIs comerciales).</td>
-                <td class="p-3.5"><strong>Obsidian Kiosk ($500 USD / 8 días):</strong> inventario perecedero, bulk discounts, renta y ROI evaluado localmente.</td>
+                <td class="p-3.5"><strong>Kiosco ($500 USD / 8 días):</strong> inventario perecedero, bulk discounts, renta y ROI evaluado localmente.</td>
               </tr>
               <tr>
-                <td class="p-3.5 font-semibold text-white">Economía de Tokens</td>
+                <td class="p-3.5 font-semibold text-slate-950 dark:text-white">Economía de Tokens</td>
                 <td class="p-3.5">Precio real por proveedor API ($/1M in/out).</td>
                 <td class="p-3.5">Registra tokens exactos Entrada / Salida / Thinking y simula costo API <strong>$1 / $5 por 1M tokens</strong> por tarea y total.</td>
               </tr>
               <tr>
-                <td class="p-3.5 font-semibold text-white">Cuantizador y Fidelidad</td>
+                <td class="p-3.5 font-semibold text-slate-950 dark:text-white">Cuantizador y Fidelidad</td>
                 <td class="p-3.5">No mide degradación entre cuantizaciones ni autores.</td>
-                <td class="p-3.5">Compara <strong>unsloth vs bartowski vs origen</strong> con <code class="text-emerald-300">KL-Divergence</code>, <code class="text-white">ΔPPL</code> y caída por dominio.</td>
+                <td class="p-3.5">Compara <strong>unsloth vs bartowski vs origen</strong> con <code class="font-mono-tech text-emerald-700 dark:text-emerald-300">KL-Divergence</code>, <code class="font-mono-tech text-slate-900 dark:text-white">ΔPPL</code> y caída por dominio.</td>
               </tr>
               <tr>
-                <td class="p-3.5 font-semibold text-white">Telemetría de Hardware</td>
+                <td class="p-3.5 font-semibold text-slate-950 dark:text-white">Telemetría de Hardware</td>
                 <td class="p-3.5">Infraestructura cloud opaca del proveedor.</td>
-                <td class="p-3.5">Instancia exacta (Colab <strong>T4 / L4 / A100 / H100</strong> o iGPU/RX/RTX), <strong>Ancho de Banda GB/s</strong> y calculadora roofline de <code class="text-red-300">tok/s</code>.</td>
+                <td class="p-3.5">Instancia exacta (Colab <strong>T4 / L4 / A100 / H100</strong> o iGPU/RX/RTX), <strong>Ancho de Banda GB/s</strong> y calculadora roofline de <code class="font-mono-tech text-red-600 dark:text-red-300">tok/s</code>.</td>
               </tr>
             </tbody>
           </table>

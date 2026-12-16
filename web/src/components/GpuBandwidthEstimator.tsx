@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { CHAMFER_CARD, CHAMFER_PILL } from '../lib/obsidianTheme';
 import { useLiveModels } from '../lib/useLiveBenchmarks';
 import type { GpuCatalogEntry, ModelRecord, QuantEntry } from '../lib/types';
 
@@ -158,28 +157,27 @@ export function GpuBandwidthEstimator({ models: initialModels, gpuCatalog }: Gpu
   }, [models, bandwidthGbps, vramGb, systemRamGb, ramBandwidthGbps, ctxSize, enforce32Gb, modelSlugFilter]);
 
   return (
-    <div style={{ clipPath: CHAMFER_CARD }} className="border border-white/15 bg-zinc-950 p-5 sm:p-7">
-      <div className="mb-6 flex flex-col gap-3 border-b border-white/10 pb-5 lg:flex-row lg:items-end lg:justify-between">
+    <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-zinc-800 dark:bg-[#111114]">
+      <div className="mb-6 flex flex-col gap-3 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between dark:border-zinc-800">
         <div>
-          <span className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-red-400">
-            ROOFLINE BANDWIDTH CALCULATOR // ESTIMA TOK/S REALES POR GPU &amp; RAM (≤ 32 GB)
+          <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
+            Roofline Bandwidth Calculator · Estima tok/s reales por GPU &amp; RAM (≤ 32 GB)
           </span>
-          <h3 className="mt-1 font-syne text-2xl font-extrabold text-white">
+          <h3 className="mt-1 font-syne text-2xl font-bold text-slate-950 dark:text-white">
             Simulador de Rendimiento por Ancho de Banda y VRAM/RAM
           </h3>
-          <p className="mt-1 max-w-3xl text-xs text-zinc-400">
-            El decode de un LLM depende directamente de cuántos bytes de pesos activos + KV cache leen tus GPUs por segundo (<code className="text-red-300">tok/s ≈ BW_GBps / PesoActivo_GB</code>). Selecciona tu GPU o instancia Colab y ajusta VRAM/RAM.
+          <p className="mt-1 max-w-3xl text-xs text-slate-600 dark:text-zinc-400">
+            El decode de un LLM depende directamente de cuántos bytes de pesos activos + KV cache leen tus GPUs por segundo (<code className="font-mono-tech text-red-600 dark:text-red-300">tok/s ≈ BW_GBps / PesoActivo_GB</code>). Selecciona tu GPU o instancia Colab y ajusta VRAM/RAM.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setEnforce32Gb((v) => !v)}
-          style={{ clipPath: CHAMFER_PILL }}
-          className={`border px-3.5 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider transition ${
+          className={`rounded-lg border px-3.5 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider transition ${
             enforce32Gb
-              ? 'border-red-500 bg-[#DC2626] text-white'
-              : 'border-white/15 bg-white/5 text-zinc-300'
+              ? 'border-[#DC2626] bg-[#DC2626] text-white'
+              : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
           }`}
         >
           {enforce32Gb ? '✓ Techo Local ≤ 32 GB Activo' : 'Sin límite 32 GB'}
@@ -187,13 +185,15 @@ export function GpuBandwidthEstimator({ models: initialModels, gpuCatalog }: Gpu
       </div>
 
       {/* Controls */}
-      <div className="mb-6 grid gap-4 rounded-xl border border-white/10 bg-black/60 p-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-6 grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-5 dark:border-zinc-800 dark:bg-zinc-900/60">
         <label className="block">
-          <span className="font-mono-tech text-[10px] uppercase tracking-wider text-zinc-400">GPU / Colab Preset</span>
+          <span className="font-mono-tech text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+            GPU / Colab Preset
+          </span>
           <select
             value={selectedGpuId}
             onChange={(e) => handleSelectGpu(e.target.value)}
-            className="mt-1.5 w-full rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 font-mono-tech text-xs text-white focus:border-red-500 focus:outline-none"
+            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono-tech text-xs text-slate-900 focus:border-red-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
           >
             {mergedPresets.map((g) => (
               <option key={g.id} value={g.id}>
@@ -204,9 +204,9 @@ export function GpuBandwidthEstimator({ models: initialModels, gpuCatalog }: Gpu
         </label>
 
         <label className="block">
-          <span className="flex justify-between font-mono-tech text-[10px] uppercase tracking-wider text-zinc-400">
+          <span className="flex justify-between font-mono-tech text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
             <span>Bandwidth GPU</span>
-            <strong className="text-red-300">{bandwidthGbps} GB/s</strong>
+            <strong className="text-red-600 dark:text-red-300">{bandwidthGbps} GB/s</strong>
           </span>
           <input
             type="range"
@@ -223,9 +223,9 @@ export function GpuBandwidthEstimator({ models: initialModels, gpuCatalog }: Gpu
         </label>
 
         <label className="block">
-          <span className="flex justify-between font-mono-tech text-[10px] uppercase tracking-wider text-zinc-400">
+          <span className="flex justify-between font-mono-tech text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
             <span>VRAM GPU</span>
-            <strong className="text-emerald-300">{vramGb} GB</strong>
+            <strong className="text-emerald-700 dark:text-emerald-300">{vramGb} GB</strong>
           </span>
           <input
             type="range"
@@ -242,9 +242,9 @@ export function GpuBandwidthEstimator({ models: initialModels, gpuCatalog }: Gpu
         </label>
 
         <label className="block">
-          <span className="flex justify-between font-mono-tech text-[10px] uppercase tracking-wider text-zinc-400">
+          <span className="flex justify-between font-mono-tech text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
             <span>RAM Sistema (Offload)</span>
-            <strong className="text-amber-300">{systemRamGb} GB</strong>
+            <strong className="text-amber-700 dark:text-amber-300">{systemRamGb} GB</strong>
           </span>
           <input
             type="range"
@@ -262,11 +262,13 @@ export function GpuBandwidthEstimator({ models: initialModels, gpuCatalog }: Gpu
 
         <div className="grid grid-cols-2 gap-2">
           <label className="block">
-            <span className="font-mono-tech text-[10px] uppercase tracking-wider text-zinc-400">Contexto</span>
+            <span className="font-mono-tech text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+              Contexto
+            </span>
             <select
               value={ctxSize}
               onChange={(e) => setCtxSize(Number(e.target.value))}
-              className="mt-1.5 w-full rounded-lg border border-white/15 bg-zinc-950 px-2.5 py-2 font-mono-tech text-xs text-white focus:border-red-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono-tech text-xs text-slate-900 focus:border-red-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
             >
               <option value={4096}>4K</option>
               <option value={8192}>8K</option>
@@ -275,11 +277,13 @@ export function GpuBandwidthEstimator({ models: initialModels, gpuCatalog }: Gpu
             </select>
           </label>
           <label className="block">
-            <span className="font-mono-tech text-[10px] uppercase tracking-wider text-zinc-400">Modelo</span>
+            <span className="font-mono-tech text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+              Modelo
+            </span>
             <select
               value={modelSlugFilter}
               onChange={(e) => setModelSlugFilter(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-white/15 bg-zinc-950 px-2.5 py-2 font-mono-tech text-xs text-white focus:border-red-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono-tech text-xs text-slate-900 focus:border-red-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
             >
               <option value="all">Todos</option>
               {models.map((m) => (
@@ -296,52 +300,52 @@ export function GpuBandwidthEstimator({ models: initialModels, gpuCatalog }: Gpu
       <div className="overflow-x-auto">
         <table className="w-full min-w-[820px] border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-white/10 font-mono-tech text-[10px] uppercase tracking-wider text-zinc-400">
+            <tr className="border-b border-slate-200 font-mono-tech text-[10px] uppercase tracking-wider text-slate-500 dark:border-zinc-800 dark:text-zinc-400">
               <th className="py-2.5 pr-4">Modelo &amp; Quant (Cuantizador)</th>
               <th className="px-3 py-2.5">Memoria Req. ({ctxSize / 1024}K)</th>
               <th className="px-3 py-2.5">Estrategia GPU/RAM</th>
-              <th className="px-3 py-2.5 text-red-400">Estimado tok/s</th>
+              <th className="px-3 py-2.5 text-red-600 dark:text-red-400">Estimado tok/s</th>
               <th className="px-3 py-2.5">Tiempo 1K tok</th>
               <th className="px-3 py-2.5">Base Medida</th>
               <th className="px-3 py-2.5 text-right">Puntaje General</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/10">
+          <tbody className="divide-y divide-slate-200 dark:divide-zinc-800">
             {rows.slice(0, 14).map((r) => {
               const badgeCls =
                 r.modeTone === 'green'
-                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
                   : r.modeTone === 'amber'
-                    ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
-                    : 'border-red-500/40 bg-red-500/15 text-red-300';
+                    ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300'
+                    : 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-300';
               return (
-                <tr key={`${r.model.slug}::${r.quant.variant_id || r.quant.quant_name}`} className="transition hover:bg-red-950/15">
+                <tr key={`${r.model.slug}::${r.quant.variant_id || r.quant.quant_name}`} className="transition hover:bg-slate-50 dark:hover:bg-zinc-900/60">
                   <td className="py-3 pr-4">
-                    <div className="font-syne text-sm font-bold text-white">
+                    <div className="font-syne text-sm font-bold text-slate-950 dark:text-white">
                       {r.model.name}{' '}
-                      <span className="font-mono-tech text-xs text-red-300">{r.quant.quant_name}</span>
+                      <span className="font-mono-tech text-xs text-red-600 dark:text-red-300">{r.quant.quant_name}</span>
                     </div>
-                    <div className="font-mono-tech text-[10px] text-zinc-500">
+                    <div className="font-mono-tech text-[10px] text-slate-500 dark:text-zinc-500">
                       {r.quant.quantizer || 'upstream'} · {r.model.architecture.params_b}B
                       {r.model.architecture.is_moe ? ` (${r.model.architecture.active_params_b}B activos)` : ''} · {r.quant.file_size_gb} GB disco
                     </div>
                   </td>
-                  <td className="px-3 py-3 font-mono-tech text-zinc-200">{r.requiredTotalGb.toFixed(2)} GB</td>
+                  <td className="px-3 py-3 font-mono-tech text-slate-700 dark:text-zinc-200">{r.requiredTotalGb.toFixed(2)} GB</td>
                   <td className="px-3 py-3">
                     <span className={`inline-block rounded border px-2 py-0.5 font-mono-tech text-[10px] font-bold ${badgeCls}`}>
                       {r.modeLabel}
                     </span>
                   </td>
-                  <td className="px-3 py-3 font-mono-tech text-sm font-black text-white">
+                  <td className="px-3 py-3 font-mono-tech text-sm font-bold text-slate-950 dark:text-white">
                     {r.fitsTargetEnvelope ? `${r.estTps.toFixed(1)} tok/s` : '—'}
                   </td>
-                  <td className="px-3 py-3 font-mono-tech text-zinc-400">
+                  <td className="px-3 py-3 font-mono-tech text-slate-500 dark:text-zinc-400">
                     {r.secPer1kTokens > 0 ? `${r.secPer1kTokens.toFixed(1)}s` : '—'}
                   </td>
-                  <td className="px-3 py-3 font-mono-tech text-[11px] text-zinc-400">
+                  <td className="px-3 py-3 font-mono-tech text-[11px] text-slate-500 dark:text-zinc-400">
                     {r.quant.tg128_tps} tok/s ({r.quant.hardware_profile?.memory_bandwidth_gbps ?? 300} GB/s)
                   </td>
-                  <td className="px-3 py-3 text-right font-mono-tech font-bold text-red-400">
+                  <td className="px-3 py-3 text-right font-mono-tech font-bold text-red-600 dark:text-red-400">
                     {(r.quant.overall_score ?? r.quant.quality_score).toFixed(1)}
                   </td>
                 </tr>
@@ -350,7 +354,7 @@ export function GpuBandwidthEstimator({ models: initialModels, gpuCatalog }: Gpu
           </tbody>
         </table>
         {rows.length === 0 && (
-          <div className="py-6 text-center font-mono-tech text-xs text-zinc-500">
+          <div className="py-6 text-center font-mono-tech text-xs text-slate-500 dark:text-zinc-500">
             Cuando registres modelos en el portal, aquí verás los tok/s estimados para {bandwidthGbps} GB/s · {vramGb} GB VRAM + {systemRamGb} GB RAM.
           </div>
         )}

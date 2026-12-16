@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { SITE_CONFIG } from '../config/site.config';
-import { CHAMFER_CARD, CHAMFER_PILL } from '../lib/obsidianTheme';
 import { useLiveModels } from '../lib/useLiveBenchmarks';
 import type { GpuTierEntry, ModelRecord, QuantEntry } from '../lib/types';
 
@@ -80,8 +79,8 @@ export function GpuTierBoard({ vramGb, initialEntries, initialModels }: GpuTierB
 
   if (rows.length === 0) {
     return (
-      <div style={{ clipPath: CHAMFER_CARD }} className="border border-white/15 bg-zinc-950 p-8 text-center">
-        <p className="text-sm text-zinc-300">
+      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-[#111114]">
+        <p className="text-sm text-slate-600 dark:text-zinc-300">
           {isLive
             ? `Aún no hay modelos medidos en el catálogo actual que entren al 100% en ${vramGb} GB VRAM.`
             : `Sincronizando catálogo o sin modelos que entren al 100% en ${vramGb} GB VRAM.`}
@@ -90,8 +89,7 @@ export function GpuTierBoard({ vramGb, initialEntries, initialModels }: GpuTierB
           href={SITE_CONFIG.affiliates.runpod.urlTemplate}
           target="_blank"
           rel="noopener noreferrer sponsored"
-          style={{ clipPath: CHAMFER_PILL }}
-          className="mt-5 inline-block bg-[#DC2626] px-5 py-2.5 font-mono-tech text-xs font-bold uppercase tracking-wider text-white hover:bg-[#b91c1c]"
+          className="mt-5 inline-block rounded-lg bg-[#DC2626] px-5 py-2.5 font-mono-tech text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#b91c1c]"
         >
           Probar modelos más grandes en RunPod GPU →
         </a>
@@ -100,10 +98,10 @@ export function GpuTierBoard({ vramGb, initialEntries, initialModels }: GpuTierB
   }
 
   return (
-    <div style={{ clipPath: CHAMFER_CARD }} className="overflow-x-auto border border-white/15 bg-zinc-950 p-5 sm:p-7">
+    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-zinc-800 dark:bg-[#111114]">
       <table className="w-full min-w-[700px] border-collapse text-left text-sm">
         <thead>
-          <tr className="border-b border-white/10 font-mono-tech text-[10px] uppercase tracking-[0.18em] text-zinc-400">
+          <tr className="border-b border-slate-200 font-mono-tech text-[10px] uppercase tracking-wider text-slate-500 dark:border-zinc-800 dark:text-zinc-400">
             <th className="py-3 pr-4">Modelo</th>
             <th className="px-3 py-3">Quant</th>
             <th className="px-3 py-3">General / Calidad</th>
@@ -112,51 +110,50 @@ export function GpuTierBoard({ vramGb, initialEntries, initialModels }: GpuTierB
             <th className="pl-3 py-3 text-right">Config / Preset</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/10">
+        <tbody className="divide-y divide-slate-200 dark:divide-zinc-800">
           {rows.map((entry) => (
             <tr
               key={`${entry.model_slug}::${entry.quant_name}::${entry.quantizer || 'u'}`}
-              className="transition hover:bg-red-950/20"
+              className="transition hover:bg-slate-50 dark:hover:bg-zinc-900/60"
             >
               <td className="py-4 pr-4">
                 <a
-                  href={`/models/${entry.model_slug}/?quant=${encodeURIComponent(entry.quant_name)}`}
-                  className="font-syne text-base font-bold text-white hover:text-red-300"
+                  href={`/models/?slug=${encodeURIComponent(entry.model_slug)}&quant=${encodeURIComponent(entry.quant_name)}`}
+                  className="font-syne text-base font-bold text-slate-950 hover:text-red-600 dark:text-white dark:hover:text-red-300"
                 >
                   {entry.model_name}
                 </a>
-                <div className="mt-0.5 font-mono-tech text-[11px] text-zinc-400">
+                <div className="mt-0.5 font-mono-tech text-[11px] text-slate-500 dark:text-zinc-400">
                   {entry.creator} · {entry.params_b}B
                 </div>
               </td>
               <td className="px-3 py-4">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="border border-red-500/35 bg-red-500/10 px-2.5 py-1 font-mono-tech text-xs font-bold text-red-300">
+                  <span className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1 font-mono-tech text-xs font-bold text-red-700 dark:border-red-500/35 dark:bg-red-500/10 dark:text-red-300">
                     {entry.quant_name}
                   </span>
                   {entry.quantizer && (
-                    <span className="border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono-tech text-[10px] text-zinc-300">
+                    <span className="rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono-tech text-[10px] text-slate-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
                       {entry.quantizer}
                     </span>
                   )}
                   {entry.is_sweet_spot && (
-                    <span className="border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 font-mono-tech text-[10px] text-amber-300">
+                    <span className="rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono-tech text-[10px] font-medium text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
                       ★ Sweet Spot
                     </span>
                   )}
                 </div>
               </td>
-              <td className="px-3 py-4 font-mono-tech font-bold text-emerald-300">
+              <td className="px-3 py-4 font-mono-tech font-bold text-emerald-700 dark:text-emerald-300">
                 {typeof entry.overall_score === 'number' ? `${entry.overall_score.toFixed(1)} · ` : ''}
                 {entry.quality_score}%
               </td>
-              <td className="px-3 py-4 font-mono-tech font-semibold text-white">{entry.tg128_tps} tok/s</td>
-              <td className="px-3 py-4 font-mono-tech text-amber-300">{entry.vram_8k_gb} GB</td>
+              <td className="px-3 py-4 font-mono-tech font-semibold text-slate-950 dark:text-white">{entry.tg128_tps} tok/s</td>
+              <td className="px-3 py-4 font-mono-tech text-amber-700 dark:text-amber-300">{entry.vram_8k_gb} GB</td>
               <td className="pl-3 py-4 text-right">
                 <a
-                  href={`/models/${entry.model_slug}/?quant=${encodeURIComponent(entry.quant_name)}#plug-and-play`}
-                  style={{ clipPath: CHAMFER_PILL }}
-                  className="inline-block bg-white px-3.5 py-1.5 font-mono-tech text-[11px] font-extrabold uppercase tracking-wider text-black hover:bg-zinc-200"
+                  href={`/models/?slug=${encodeURIComponent(entry.model_slug)}&quant=${encodeURIComponent(entry.quant_name)}#plug-and-play`}
+                  className="inline-block rounded-lg bg-slate-900 px-3.5 py-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-zinc-200"
                 >
                   Abrir Preset →
                 </a>

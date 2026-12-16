@@ -2,9 +2,9 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { AdSlot } from '../components/AdSlot';
 import { HeroTelemetryConsole } from '../components/HeroTelemetryConsole';
+import { BenchmarkBarCharts } from '../components/BenchmarkBarCharts';
 import { LeaderboardExplorer } from '../components/LeaderboardExplorer';
 import { PlugAndPlayConfigurator } from '../components/PlugAndPlayConfigurator';
-import { CHAMFER_PILL } from '../lib/obsidianTheme';
 import rawDataset from '../data/generated.json';
 import type { GeneratedDataset } from '../lib/types';
 
@@ -13,41 +13,35 @@ const vramTiers = dataset.summary.vram_tiers_gb;
 ---
 
 <BaseLayout title="AI-Portal" canonicalPath="/">
-  {/* Band 1: Obsidian Crimson Hero + Interactive Node Console Card */}
-  <section class="obsidian-hero-glow border-b border-white/10 bg-[#09090B]">
+  {/* Band 1: Hero + Benchmark Changelog */}
+  <section class="border-b border-slate-200 bg-white dark:border-zinc-800 dark:bg-[#09090B]">
     <div class="mx-auto max-w-[1380px] px-4 py-12 sm:px-8 sm:py-16">
-      <div class="grid items-center gap-10 lg:grid-cols-12">
-        <div class="lg:col-span-7">
-          <div class="inline-block border border-red-500/35 bg-red-500/10 px-3 py-1 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
-            CUDA QUANTIZATION BENCHMARK // HUGGING FACE GGUF
-          </div>
-
-          <h1 class="mt-4 font-syne text-4xl font-extrabold leading-[0.98] tracking-tight text-white sm:text-6xl xl:text-[66px]">
-            Cuantización GGUF<br />
-            <span class="bg-gradient-to-r from-[#EF4444] via-[#F97316] to-white bg-clip-text text-transparent">
-              Precisión sin Exceso de VRAM.
+      <div class="grid items-start gap-10 lg:grid-cols-12">
+        <div class="lg:col-span-6">
+          <h1 class="font-syne text-4xl font-bold leading-[1.05] tracking-tight text-slate-950 sm:text-5xl xl:text-[54px] dark:text-white">
+            Análisis Independiente de{' '}
+            <span class="text-[#DC2626] dark:text-[#EF4444]">
+              Modelos Locales GGUF
             </span>
           </h1>
 
-          <p class="mt-5 max-w-2xl text-sm leading-relaxed text-zinc-300 sm:text-lg">
-            Medimos <strong class="text-white">KL-Divergence</strong>, <strong class="text-white">Perplexity</strong>,{' '}
-            <strong class="text-white">velocidad CUDA (tok/s)</strong> y <strong class="text-white">VRAM real</strong> para darte el comando y preset exacto (<code class="text-red-300">.conf</code> / <code class="text-white">ai-cli</code> / <code class="text-emerald-300">llama.cpp</code>) que cabe en tu gráfica.
+          <p class="mt-5 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-zinc-300">
+            Evaluamos inteligencia multi-área (<strong class="font-semibold text-slate-900 dark:text-white">Vals Local Index</strong>), fidelidad{' '}
+            <strong class="font-semibold text-slate-900 dark:text-white">KL-Divergence</strong>, velocidad real (<code class="font-mono-tech text-red-600 dark:text-red-400">tok/s</code>), consumo VRAM y costo simulado API (<code class="font-mono-tech text-slate-900 dark:text-white">$1/$5</code>) para desplegar modelos óptimos de hasta 32 GB con configuración Plug &amp; Play.
           </p>
 
-          <div class="mt-7 flex flex-wrap items-center gap-3.5">
+          <div class="mt-7 flex flex-wrap items-center gap-3">
             <a
               href="/intelligence/"
-              style={`clip-path: ${CHAMFER_PILL};`}
-              class="inline-flex items-center gap-3 bg-gradient-to-r from-[#DC2626] to-[#EF4444] px-7 py-4 font-syne text-sm font-bold text-white shadow-[0_14px_34px_-10px_rgba(220,38,38,0.65)] transition hover:-translate-y-0.5"
+              class="inline-flex items-center gap-2 rounded-lg bg-[#DC2626] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#b91c1c]"
             >
-              <span>Vals Local Index &amp; Puntaje General</span>
+              <span>Vals Local Index &amp; Gráficas</span>
               <span aria-hidden="true">→</span>
             </a>
 
             <a
               href="/configurator/"
-              style={`clip-path: ${CHAMFER_PILL};`}
-              class="inline-flex items-center gap-2 bg-white px-6 py-4 font-mono-tech text-xs font-extrabold uppercase tracking-wider text-black transition hover:bg-zinc-200"
+              class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
             >
               <span>Configurador Plug &amp; Play</span>
               <span aria-hidden="true">↗</span>
@@ -55,20 +49,18 @@ const vramTiers = dataset.summary.vram_tiers_gb;
 
             <a
               href="/gpu/8gb/"
-              style={`clip-path: ${CHAMFER_PILL};`}
-              class="inline-flex items-center gap-2 border border-white/15 bg-white/5 px-6 py-4 font-mono-tech text-xs text-zinc-200 backdrop-blur-md transition hover:border-red-400/50 hover:bg-white/10"
+              class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-4 py-3 text-xs font-semibold text-slate-700 transition hover:border-slate-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700"
             >
               <span>Rankings 8GB</span>
             </a>
           </div>
 
-          <div class="mt-8 flex flex-wrap items-center gap-2 border-t border-white/10 pt-5 font-mono-tech text-[11px]">
-            <span class="mr-1 uppercase tracking-wider text-zinc-500">GPU Tiers:</span>
+          <div class="mt-8 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-5 font-mono-tech text-[11px] dark:border-zinc-800">
+            <span class="mr-1 uppercase tracking-wider text-slate-500 dark:text-zinc-400">GPU Tiers:</span>
             {vramTiers.map((gb) => (
               <a
                 href={`/gpu/${gb}gb/`}
-                style={`clip-path: ${CHAMFER_PILL};`}
-                class="border border-white/10 bg-white/[0.03] px-3 py-1.5 text-zinc-300 transition hover:border-red-500/45 hover:bg-red-950/25 hover:text-white"
+                class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-slate-700 transition hover:border-red-500 hover:text-red-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-red-500/60 dark:hover:text-white"
               >
                 {gb} GB
               </a>
@@ -76,18 +68,24 @@ const vramTiers = dataset.summary.vram_tiers_gb;
           </div>
         </div>
 
-        <div class="lg:col-span-5">
+        <div class="lg:col-span-6">
           <HeroTelemetryConsole client:load models={dataset.models} />
         </div>
       </div>
     </div>
   </section>
 
-  {/* Band 2: Alternate Console Band — Leaderboard */}
-  <section class="border-b border-white/10 bg-[#0B0B0E]">
-    <div class="mx-auto max-w-[1380px] px-4 py-12 sm:px-8">
+  {/* Band 2: Artificial Analysis Style Bar Charts */}
+  <section class="border-b border-slate-200 bg-[#F8FAFC] dark:border-zinc-800 dark:bg-[#0B0B0E]">
+    <div class="mx-auto max-w-[1380px] space-y-8 px-4 py-12 sm:px-8">
       <AdSlot slotKey="topLeaderboard" format="banner" />
+      <BenchmarkBarCharts client:load initialModels={dataset.models} compact={true} />
+    </div>
+  </section>
 
+  {/* Band 3: Full Interactive Leaderboard */}
+  <section class="border-b border-slate-200 bg-white dark:border-zinc-800 dark:bg-[#09090B]">
+    <div class="mx-auto max-w-[1380px] px-4 py-12 sm:px-8">
       <LeaderboardExplorer
         client:load
         models={dataset.models}
@@ -96,8 +94,8 @@ const vramTiers = dataset.summary.vram_tiers_gb;
     </div>
   </section>
 
-  {/* Band 3: Showcase Plug & Play Verificator */}
-  <section class="border-b border-white/10 bg-[#09090B]">
+  {/* Band 4: Showcase Plug & Play Verificator */}
+  <section class="border-b border-slate-200 bg-[#F8FAFC] dark:border-zinc-800 dark:bg-[#0B0B0E]">
     <div class="mx-auto max-w-[1380px] px-4 py-12 sm:px-8">
       <PlugAndPlayConfigurator client:visible models={dataset.models} allowModelSwitch={true} />
     </div>

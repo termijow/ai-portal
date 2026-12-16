@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE_CONFIG } from '../config/site.config';
-import { CHAMFER_CARD } from '../lib/obsidianTheme';
 ---
 
 <BaseLayout
@@ -9,23 +8,22 @@ import { CHAMFER_CARD } from '../lib/obsidianTheme';
   description={`Solicita nuevos benchmarks GGUF o contáctanos en ${SITE_CONFIG.brandName}.`}
   canonicalPath="/contact/"
 >
-  <section class="obsidian-hero-glow border-b border-white/10 bg-[#09090B]">
+  <section class="border-b border-slate-200 bg-[#F8FAFC] dark:border-zinc-800 dark:bg-[#09090B]">
     <div class="mx-auto max-w-[1380px] px-4 py-12 sm:px-8">
-      <article
-        style={`clip-path: ${CHAMFER_CARD};`}
-        class="max-w-3xl space-y-4 border border-white/15 bg-zinc-950 p-6 text-sm leading-relaxed text-zinc-300 sm:p-10"
-      >
-        <span class="inline-block border border-red-500/35 bg-red-500/10 px-3 py-1 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
-          CANAL DIRECTO // MODEL REQUESTS
+      <article class="max-w-3xl space-y-4 rounded-xl border border-slate-200 bg-white p-6 text-sm leading-relaxed text-slate-600 sm:p-10 dark:border-zinc-800 dark:bg-[#111114] dark:text-zinc-300">
+        <span class="inline-block rounded-md border border-red-200 bg-red-50 px-3 py-1 font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-red-700 dark:border-red-500/35 dark:bg-red-500/10 dark:text-red-400">
+          Canal Directo · Model Requests
         </span>
-        <h1 class="font-syne text-3xl font-extrabold text-white sm:text-4xl">Contacto y Envío de Benchmarks</h1>
+        <h1 class="font-syne text-3xl font-bold text-slate-950 sm:text-4xl dark:text-white">
+          Contacto y Envío de Benchmarks
+        </h1>
         <p>
-          ¿Quieres sugerir un modelo nuevo de Hugging Face para la cola CUDA en Google Colab Pro, reportar datos de VRAM o proponer patrocinio técnico?
+          ¿Quieres sugerir un modelo nuevo de Hugging Face para la cola CUDA en Google Colab, reportar datos de VRAM o proponer patrocinio técnico?
         </p>
         <ul class="list-disc space-y-2.5 pl-5">
           <li>
             Correo:{' '}
-            <a href={`mailto:${SITE_CONFIG.contactEmail}`} class="text-red-300 underline hover:text-white">
+            <a href={`mailto:${SITE_CONFIG.contactEmail}`} class="text-red-600 underline hover:text-red-700 dark:text-red-300 dark:hover:text-white">
               {SITE_CONFIG.contactEmail}
             </a>
           </li>
@@ -35,14 +33,14 @@ import { CHAMFER_CARD } from '../lib/obsidianTheme';
               href={SITE_CONFIG.githubRepoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              class="text-red-300 underline hover:text-white"
+              class="text-red-600 underline hover:text-red-700 dark:text-red-300 dark:hover:text-white"
             >
               {SITE_CONFIG.githubRepoUrl}
             </a>
           </li>
           <li>
             Genera una plantilla compatible para Colab con{' '}
-            <code class="text-emerald-300">python tools/new_model_template.py</code>.
+            <code class="font-mono-tech text-emerald-700 dark:text-emerald-300">python tools/new_model_template.py</code>.
           </li>
         </ul>
       </article>
