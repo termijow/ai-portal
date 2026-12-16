@@ -9,16 +9,20 @@ import tempfile
 import unittest
 
 from runner.colab_quant_bench import (
+    diff_pending_eval_tasks,
     evaluate_single_task,
     evaluate_task_detailed,
     infer_bpw,
     infer_quant_name,
     parse_llama_bench_json,
     parse_perplexity_output,
+    run_eval_suite,
+    submit_benchmark_record,
 )
 from runner.colab_run_and_push import (
     check_existing_benchmark_on_portal,
     find_matching_variants,
+    inspect_job_resume_plan,
     prompt_existing_benchmark,
 )
 from runner.presets_export import (
@@ -774,6 +778,171 @@ class KVStore:
         finally:
             srv.shutdown()
             srv.server_close()
+
+    def test_incremental_task_merge_and_modular_resume(self) -> None:
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        import threading
+        from server.app import create_server
+
+        mini_tasks = [
+            {
+                "id": "t-json-1",
+                "category": "agentic",
+                "check_type": "json_keys",
+                "prompt": "Return JSON with ok=true",
+                "expected": {"ok": True},
+                "required_keys": ["ok"],
+            },
+            {
+                "id": "t-math-2",
+                "category": "math",
+                "check_type": "integer_match",
+                "prompt": "2+2?",
+                "expected_int": 4,
+            },
+            {
+                "id": "t-new-3",
+                "category": "knowledge",
+                "check_type": "integer_match",
+                "prompt": "3+5?",
+                "expected_int": 8,
+            },
+        ]
+
+        # 1. Completed pass/REPEAT_LOOP are preserved; TIMEOUT & newly added tasks remain pending
+        prior_partial = [
+            {
+                "id": "t-json-1",
+                "category": "agentic",
+                "check_type": "json_schema",
+                "passed": True,
+                "score": 100.0,
+                "input_tokens": 20,
+                "output_tokens": 10,
+                "reasoning_tokens": 0,
+                "cost_usd_1_5": 0.00007,
+                "latency_s": 0.5,
+                "ttft_ms": 20.0,
+                "gen_tps": 90.0,
+            },
+            {
+                "id": "t-math-2",
+                "category": "math",
+                "check_type": "integer_match",
+                "passed": False,
+                "score": 0.0,
+                "input_tokens": 15,
+                "output_tokens": 0,
+                "cost_usd_1_5": 0.000015,
+                "latency_s": 900.0,
+                "error": "TIMEOUT(900s)",
+            },
+        ]
+        diff = diff_pending_eval_tasks(mini_tasks, prior_partial, include_vending_sim=False)
+        self.assertEqual([t["id"] for t in diff["pending_tasks"]], ["t-math-2", "t-new-3"])
+        self.assertEqual(diff["done_count"], 1)
+        self.assertEqual(diff["total_count"], 3)
+
+        # 2. run_eval_suite skips t-json-1, executes ONLY t-math-2 and t-new-3, and fires on_task_done per task
+        prompts_hit: list[str] = []
+        checkpoint_counts: list[int] = []
+
+        class _MockEvalHandler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                length = int(self.headers.get("Content-Length", "0") or 0)
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                user_msg = body["messages"][-1]["content"]
+                prompts_hit.append(user_msg)
+                ans = "4" if "2+2" in user_msg else "8"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                for ev in [
+                    {"choices": [{"delta": {"content": ans}}]},
+                    {"usage": {"prompt_tokens": 12, "completion_tokens": 4}, "timings": {"predicted_per_second": 110.0}},
+                ]:
+                    self.wfile.write(f"data: {json.dumps(ev)}\n\n".encode("utf-8"))
+                self.wfile.write(b"data: [DONE]\n\n")
+                self.wfile.flush()
+
+            def log_message(self, _fmt: str, *_args: object) -> None:
+                return
+
+        llm_srv = HTTPServer(("127.0.0.1", 0), _MockEvalHandler)
+        llm_thread = threading.Thread(target=llm_srv.serve_forever, daemon=True)
+        llm_thread.start()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            bdir = tpath / "benchmarks"
+            pdir = tpath / "presets"
+            ddir = tpath / "dist"
+            ddir.mkdir(parents=True)
+            (ddir / "index.html").write_text("<html>ok</html>", encoding="utf-8")
+            httpd, _state = create_server(
+                host="127.0.0.1",
+                port=0,
+                benchmarks_dir=bdir,
+                generated_json=tpath / "generated.json",
+                presets_dir=pdir,
+                dist_dir=ddir,
+                site_url=f"http://127.0.0.1",
+            )
+            portal_url = f"http://127.0.0.1:{httpd.server_address[1]}"
+            portal_thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            portal_thread.start()
+            try:
+                base_rec = json.loads((FIXTURES_DIR / "qwen3.5-9b.json").read_text(encoding="utf-8"))
+                base_rec["slug"] = "modular-test-model"
+                base_rec["quants"] = [dict(base_rec["quants"][0], eval_tasks_detail=[prior_partial[0]], domain_scores={"agentic": 100.0}, intelligence_index=100.0)]
+                job_spec = {
+                    "slug": "modular-test-model",
+                    "hf_gguf_repo": base_rec["hf_gguf_repo"],
+                    "quants": [{"gguf_file": base_rec["quants"][0]["gguf_file"], "quantizer": base_rec["quants"][0]["quantizer"]}],
+                }
+
+                # Upload initial 1/3 partial benchmark
+                submit_benchmark_record(base_rec, portal_url)
+                existing = check_existing_benchmark_on_portal(portal_url, "modular-test-model")
+                plan_mid = inspect_job_resume_plan(existing, job_spec, mini_tasks, include_vending_sim=False)
+                self.assertFalse(plan_mid["all_complete"])
+                self.assertTrue(plan_mid["any_incomplete"])
+
+                # Run eval suite resuming from server tasks & pushing each new task independently with merge_tasks=True
+                def _on_task(summary: dict[str, Any]) -> None:
+                    checkpoint_counts.append(len(summary["eval_tasks_detail"]))
+                    patch_rec = json.loads(json.dumps(base_rec))
+                    patch_rec["quants"][0]["eval_tasks_detail"] = [summary["eval_tasks_detail"][-1]]
+                    patch_rec["quants"][0]["pp512_tps"] = 0.0  # verify merge preserves existing speed telemetry
+                    patch_rec["quants"][0]["tg128_tps"] = 0.0
+                    submit_benchmark_record(patch_rec, portal_url, merge_tasks=True)
+
+                final_summary = run_eval_suite(
+                    f"http://127.0.0.1:{llm_srv.server_address[1]}",
+                    mini_tasks,
+                    stream_tokens=False,
+                    include_vending_sim=False,
+                    existing_tasks_detail=existing["quants"][0]["eval_tasks_detail"],
+                    on_task_done=_on_task,
+                )
+                self.assertEqual(prompts_hit, ["2+2?", "3+5?"])
+                self.assertEqual(checkpoint_counts, [2, 3])
+                self.assertEqual(final_summary["eval_pass_rate"], 1.0)
+
+                existing_after = check_existing_benchmark_on_portal(portal_url, "modular-test-model")
+                self.assertIsNotNone(existing_after)
+                q_after = existing_after["quants"][0]
+                self.assertEqual([t["id"] for t in q_after["eval_tasks_detail"]], ["t-json-1", "t-math-2", "t-new-3"])
+                self.assertEqual(q_after["pp512_tps"], base_rec["quants"][0]["pp512_tps"])
+                self.assertEqual(q_after["eval_pass_rate"], 1.0)
+                plan_done = inspect_job_resume_plan(existing_after, job_spec, mini_tasks, include_vending_sim=False)
+                self.assertTrue(plan_done["all_complete"])
+                self.assertFalse(plan_done["any_incomplete"])
+            finally:
+                llm_srv.shutdown()
+                llm_srv.server_close()
+                httpd.shutdown()
+                httpd.server_close()
 
 
 if __name__ == "__main__":

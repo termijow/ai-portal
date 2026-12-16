@@ -546,6 +546,179 @@ def compute_32gb_envelope_info(quant: QuantBenchmark) -> dict[str, Any]:
     return {"fits_32gb_envelope": fits_32, "offload_strategy": strategy, "vram_gb_8k": vram_gb_8k}
 
 
+_TRANSIENT_TASK_ERRORS = (
+    "TIMEOUT",
+    "URLERROR",
+    "OSERROR",
+    "CONNECTION",
+    "REMOTEDISCONNECTED",
+    "BROKENPIPE",
+    "HTTPERROR",
+)
+
+
+def is_task_result_complete(item: dict[str, Any] | None) -> bool:
+    """Return True if a stored task result is a final model outcome (not a transient crash/timeout)."""
+    if not isinstance(item, dict) or not str(item.get("id") or "").strip():
+        return False
+    err = str(item.get("error") or "").strip().upper()
+    if not err:
+        return True
+    return not err.startswith(_TRANSIENT_TASK_ERRORS)
+
+
+def summarize_eval_tasks_detail(tasks_detail: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute canonical domain scores, Intelligence Index, token totals, and speeds from tasks_detail."""
+    passed = 0
+    json_total = 0
+    json_passed = 0
+    code_total = 0
+    code_passed = 0
+    per_domain_scores: dict[str, list[float]] = {}
+    total_in = 0
+    total_out = 0
+    total_reason = 0
+    total_cost = 0.0
+    total_dur = 0.0
+    ttfts: list[float] = []
+    speeds: list[float] = []
+    vending_nw: float | None = None
+    vending_roi: float | None = None
+
+    for item in tasks_detail:
+        cat = str(item.get("category", "other"))
+        ok = bool(item.get("passed"))
+        score = float(item.get("score", 100.0 if ok else 0.0))
+        per_domain_scores.setdefault(cat, []).append(score)
+        if ok:
+            passed += 1
+        if cat in ("json", "agentic"):
+            json_total += 1
+            if ok:
+                json_passed += 1
+        elif cat == "code":
+            code_total += 1
+            if ok:
+                code_passed += 1
+
+        total_in += int(item.get("input_tokens", 0) or 0)
+        total_out += int(item.get("output_tokens", 0) or 0)
+        total_reason += int(item.get("reasoning_tokens", 0) or 0)
+        total_cost += float(item.get("cost_usd_1_5", 0.0) or 0.0)
+        total_dur += float(item.get("latency_s", 0.0) or 0.0)
+
+        ttft_val = float(item.get("ttft_ms", 0.0) or 0.0)
+        if ttft_val > 0:
+            ttfts.append(ttft_val)
+        err = str(item.get("error") or "")
+        gen_tps = float(item.get("gen_tps", 0.0) or 0.0)
+        if gen_tps > 0 and (not err or err.startswith("UNCLOSED_THINK")):
+            speeds.append(gen_tps)
+
+        if item.get("check_type") == "vending_sim" or cat == "commerce":
+            if item.get("final_net_worth_usd") is not None:
+                vending_nw = float(item["final_net_worth_usd"])
+            if item.get("roi_pct") is not None:
+                vending_roi = float(item["roi_pct"])
+
+    domain_scores = {
+        cat: round(sum(scores_list) / len(scores_list), 1)
+        for cat, scores_list in per_domain_scores.items()
+        if scores_list
+    }
+    weighted_sum = 0.0
+    weight_tot = 0.0
+    for dom, weight in DOMAIN_WEIGHTS.items():
+        if dom in domain_scores:
+            weighted_sum += domain_scores[dom] * weight
+            weight_tot += weight
+    total_tasks = len(tasks_detail)
+    intel_idx = (
+        round(weighted_sum / weight_tot, 1)
+        if weight_tot > 0
+        else round((passed / total_tasks) * 100.0, 1)
+        if total_tasks
+        else 0.0
+    )
+
+    return {
+        "eval_pass_rate": round(passed / total_tasks, 4) if total_tasks else None,
+        "eval_json_valid_rate": round(json_passed / json_total, 4) if json_total else None,
+        "eval_code_pass_rate": round(code_passed / code_total, 4) if code_total else None,
+        "domain_scores": domain_scores,
+        "intelligence_index": intel_idx,
+        "eval_tasks_detail": list(tasks_detail),
+        "total_input_tokens": total_in,
+        "total_output_tokens": total_out,
+        "total_reasoning_tokens": total_reason,
+        "simulated_cost_usd_1_5": round(total_cost, 6) if total_cost > 0 else compute_simulated_api_cost_usd(total_in, total_out),
+        "total_eval_duration_s": round(total_dur, 2),
+        "avg_eval_ttft_ms": round(sum(ttfts) / len(ttfts), 1) if ttfts else 0.0,
+        "avg_eval_tps": round(sum(speeds) / len(speeds), 2) if speeds else 0.0,
+        "vending_net_worth_usd": vending_nw,
+        "vending_roi_pct": vending_roi,
+    }
+
+
+def merge_quant_benchmarks(existing: QuantBenchmark, incoming: QuantBenchmark) -> QuantBenchmark:
+    """Merge task-level results and non-zero baseline telemetry from incoming into existing QuantBenchmark."""
+    merged_tasks: list[dict[str, Any]] = []
+    idx_by_id: dict[str, int] = {}
+    for task_item in existing.eval_tasks_detail:
+        tid = str(task_item.get("id") or "")
+        if tid and is_task_result_complete(task_item):
+            idx_by_id[tid] = len(merged_tasks)
+            merged_tasks.append(dict(task_item))
+    for task_item in incoming.eval_tasks_detail:
+        tid = str(task_item.get("id") or "")
+        if not tid:
+            continue
+        if tid in idx_by_id:
+            merged_tasks[idx_by_id[tid]] = dict(task_item)
+        else:
+            idx_by_id[tid] = len(merged_tasks)
+            merged_tasks.append(dict(task_item))
+
+    use_incoming_speed = incoming.pp512_tps > 0 and incoming.tg128_tps > 0
+    base = QuantBenchmark.from_dict(asdict(incoming))
+    if not use_incoming_speed and existing.pp512_tps > 0 and existing.tg128_tps > 0:
+        base.pp512_tps = existing.pp512_tps
+        base.tg128_tps = existing.tg128_tps
+        base.ttft_ms = existing.ttft_ms
+    if base.vram_total_8k_mib <= 0 and existing.vram_total_8k_mib > 0:
+        base.vram_weights_mib = existing.vram_weights_mib
+        base.vram_kv_8k_mib = existing.vram_kv_8k_mib
+        base.vram_kv_32k_mib = existing.vram_kv_32k_mib
+        base.vram_total_8k_mib = existing.vram_total_8k_mib
+        base.vram_total_32k_mib = existing.vram_total_32k_mib
+    if base.ppl_wikitext2 is None and existing.ppl_wikitext2 is not None:
+        base.ppl_wikitext2 = existing.ppl_wikitext2
+        base.ppl_delta_vs_ref = existing.ppl_delta_vs_ref
+    if base.kl_divergence is None and existing.kl_divergence is not None:
+        base.kl_divergence = existing.kl_divergence
+
+    if merged_tasks:
+        agg = summarize_eval_tasks_detail(merged_tasks)
+        base.eval_tasks_detail = agg["eval_tasks_detail"]
+        base.eval_pass_rate = agg["eval_pass_rate"]
+        base.eval_json_valid_rate = agg["eval_json_valid_rate"]
+        base.eval_code_pass_rate = agg["eval_code_pass_rate"]
+        base.domain_scores = agg["domain_scores"]
+        base.total_input_tokens = agg["total_input_tokens"]
+        base.total_output_tokens = agg["total_output_tokens"]
+        base.total_reasoning_tokens = agg["total_reasoning_tokens"]
+        base.simulated_cost_usd_1_5 = agg["simulated_cost_usd_1_5"]
+        base.total_eval_duration_s = agg["total_eval_duration_s"]
+        base.vending_net_worth_usd = agg["vending_net_worth_usd"]
+        base.vending_roi_pct = agg["vending_roi_pct"]
+        base.avg_eval_tps = agg["avg_eval_tps"] or base.avg_eval_tps
+        base.intelligence_index = float(agg["intelligence_index"])
+    else:
+        base.intelligence_index = compute_intelligence_index(base)
+    base.overall_score = compute_overall_score(base)
+    return base
+
+
 def load_benchmark_file(path: Path) -> ModelBenchmarkRecord:
     """Load and validate a single model benchmark JSON file."""
     raw = json.loads(path.read_text(encoding="utf-8"))

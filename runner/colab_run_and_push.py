@@ -27,6 +27,7 @@ from typing import Any
 from .colab_quant_bench import (
     detect_colab_hardware_profile,
     detect_nvidia_gpu,
+    diff_pending_eval_tasks,
     ensure_wikitext_corpus,
     fetch_hf_release_date,
     infer_quant_name,
@@ -425,6 +426,65 @@ def prompt_existing_benchmark(
     return "skip"
 
 
+def inspect_job_resume_plan(
+    existing: dict[str, Any] | None,
+    job: dict[str, Any],
+    eval_tasks: list[dict[str, Any]],
+    *,
+    quantizer_override: str = "",
+    include_vending_sim: bool = True,
+) -> dict[str, Any]:
+    """Compare all queued quants against server record to decide skip vs task-level resume."""
+    existing_by_key: dict[tuple[str, str], dict[str, Any]] = {}
+    for eq in (existing or {}).get("quants") or []:
+        qn = str(eq.get("quant_name", "")).lower()
+        qq = str(eq.get("quantizer") or infer_quantizer(str(eq.get("hf_repo", "")), str(eq.get("gguf_file", "")))).lower()
+        if qn:
+            existing_by_key[(qn, qq)] = eq
+
+    per_quant: dict[tuple[str, str], dict[str, Any]] = {}
+    default_repo = str(job.get("hf_gguf_repo", ""))
+    for q in job.get("quants", []):
+        gfile = str(q.get("gguf_file", ""))
+        repo = str(q.get("hf_repo", default_repo))
+        qn = infer_quant_name(gfile).lower()
+        qq = (quantizer_override or str(q.get("quantizer") or infer_quantizer(repo, gfile))).lower()
+        eq = existing_by_key.get((qn, qq))
+        diff = diff_pending_eval_tasks(
+            eval_tasks,
+            (eq or {}).get("eval_tasks_detail") or [],
+            include_vending_sim=include_vending_sim,
+        )
+        has_baseline = bool(
+            eq
+            and float(eq.get("pp512_tps", 0) or 0) > 0
+            and float(eq.get("tg128_tps", 0) or 0) > 0
+            and float(eq.get("vram_total_8k_mib", 0) or 0) > 0
+        )
+        is_complete = bool(eq is not None and has_baseline and not diff["pending_tasks"] and not diff["need_vending_sim"])
+        per_quant[(qn, qq)] = {
+            "existing_q": eq,
+            "diff": diff,
+            "has_baseline": has_baseline,
+            "is_complete": is_complete,
+        }
+
+    all_complete = bool(existing is not None and per_quant and all(entry["is_complete"] for entry in per_quant.values()))
+    return {
+        "all_complete": all_complete,
+        "any_incomplete": bool(existing is not None and not all_complete),
+        "per_quant": per_quant,
+    }
+
+
+def _quant_lookup_key(job: dict[str, Any], q: dict[str, Any], quantizer_override: str = "") -> tuple[str, str]:
+    gfile = str(q.get("gguf_file", ""))
+    repo = str(q.get("hf_repo", job.get("hf_gguf_repo", "")))
+    qn = infer_quant_name(gfile).lower()
+    qq = (quantizer_override or str(q.get("quantizer") or infer_quantizer(repo, gfile))).lower()
+    return (qn, qq)
+
+
 def _run_single_job(
     job: dict[str, Any],
     *,
@@ -436,11 +496,18 @@ def _run_single_job(
 ) -> tuple[str, Path | None]:
     slug = slugify(job["slug"])
     on_exists = "overwrite" if getattr(args, "force", False) else getattr(args, "on_exists", "ask")
+    qzr_override = getattr(args, "quantizer", "") or ""
+    out_path = (args.out.parent / f"{slug}.json") if args.queue else args.out
 
-    if not args.no_push and args.server_url and on_exists != "overwrite":
+    existing: dict[str, Any] | None = None
+    if not args.no_push and args.server_url:
         existing = check_existing_benchmark_on_portal(args.server_url, slug)
-        if existing is not None:
-            matches = find_matching_variants(existing, job, quantizer_override=getattr(args, "quantizer", ""))
+
+    plan = inspect_job_resume_plan(existing, job, eval_tasks, quantizer_override=qzr_override)
+    resume_mode = False
+    if on_exists != "overwrite" and existing is not None:
+        if plan["all_complete"]:
+            matches = find_matching_variants(existing, job, quantizer_override=qzr_override)
             decision = prompt_existing_benchmark(
                 slug=slug,
                 existing=existing,
@@ -450,18 +517,94 @@ def _run_single_job(
             )
             if decision != "run":
                 return decision, None
+        elif on_exists == "skip":
+            print(f"[SKIP] '{slug}' ya existe en AI-Portal (--on-exists skip); saltando al siguiente modelo.")
+            return "skip", None
+        else:
+            resume_mode = True
+            for q in job.get("quants", []):
+                info = plan["per_quant"][_quant_lookup_key(job, q, qzr_override)]
+                diff = info["diff"]
+                pending_n = len(diff["pending_tasks"]) + (1 if diff["need_vending_sim"] else 0)
+                print(
+                    f"♻️  [RESUME] '{job['name']}' ({q['gguf_file']}): "
+                    f"{diff['done_count']}/{diff['total_count']} pruebas ya guardadas en portal; "
+                    f"faltan {pending_n} -> continuando automáticamente."
+                )
 
     arch = ModelArchitecture.from_dict(job["architecture"])
     if not arch.release_date:
         arch.release_date = args.release_date or fetch_hf_release_date(job.get("hf_base_repo", ""))
 
     logits_file = cache_dir / f"{slug}_ref.logits"
-    quants_results: list[QuantBenchmark] = []
+    by_vid: dict[str, QuantBenchmark] = {}
     ref_ppl: float | None = None
     quant_specs = sorted(job["quants"], key=lambda q: not bool(q.get("is_reference", False)))
+    first_push_for_quant = True
+
+    def _save_and_push(q_snap: QuantBenchmark, *, is_final: bool = False) -> None:
+        nonlocal first_push_for_quant, ref_ppl
+        if q_snap.is_reference and q_snap.ppl_wikitext2 is not None:
+            ref_ppl = q_snap.ppl_wikitext2
+        elif ref_ppl is not None and q_snap.ppl_wikitext2 is not None:
+            q_snap.ppl_delta_vs_ref = round(q_snap.ppl_wikitext2 - ref_ppl, 4)
+
+        by_vid[q_snap.variant_id] = q_snap
+        cur_record = ModelBenchmarkRecord(
+            slug=slug,
+            name=job["name"],
+            creator=job.get("creator", "Community"),
+            hf_base_repo=job["hf_base_repo"],
+            hf_gguf_repo=job["hf_gguf_repo"],
+            measurement_source="colab_cuda_verified",
+            description=job.get("description", ""),
+            architecture=arch,
+            quants=list(by_vid.values()),
+            tags=job.get("tags", []),
+            updated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        )
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(cur_record.to_dict(), indent=2), encoding="utf-8")
+
+        if args.presets_dir:
+            args.presets_dir.mkdir(parents=True, exist_ok=True)
+            adapted = build_adapted_runtime_config(cur_record, q_snap)
+            conf_text = render_aicli_conf(cur_record, q_snap, adapted)
+            (args.presets_dir / f"{q_snap.file_stem}.conf").write_text(conf_text, encoding="utf-8")
+
+        if not args.no_push and args.server_url:
+            use_merge = not (first_push_for_quant and not resume_mode)
+            first_push_for_quant = False
+            try:
+                resp = submit_benchmark_record(
+                    cur_record.to_dict(),
+                    args.server_url,
+                    args.api_key,
+                    merge_tasks=use_merge,
+                )
+                done_n = len(q_snap.eval_tasks_detail)
+                tot_n = len(eval_tasks) + 1
+                lbl = "FINAL" if is_final else f"{done_n}/{tot_n} pruebas"
+                print(
+                    f"    [SYNC ↑] {slug} ({q_snap.quant_name}): {lbl} guardadas -> {resp.get('model_url', '')}",
+                    flush=True,
+                )
+            except Exception as exc:
+                print(f"    [WARN] Checkpoint HTTP falló ({exc}); se reintentará en la siguiente prueba.", flush=True)
 
     try:
         for q in quant_specs:
+            q_info = plan["per_quant"][_quant_lookup_key(job, q, qzr_override)] if resume_mode else None
+            if q_info and q_info["is_complete"]:
+                eq = QuantBenchmark.from_dict(q_info["existing_q"])
+                if eq.is_reference and eq.ppl_wikitext2 is not None:
+                    ref_ppl = eq.ppl_wikitext2
+                by_vid[eq.variant_id] = eq
+                tot_n = len(eval_tasks) + 1
+                print(f"\n==> [{job['name']}] {q['gguf_file']}: ✅ {tot_n}/{tot_n} pruebas completas en portal — saltando.")
+                continue
+
+            first_push_for_quant = True
             rt = RuntimeConfig.from_dict(q.get("runtime_config", job.get("default_runtime_config", {})))
             print(f"\n==> [{job['name']}] Benchmarking {q['gguf_file']} ...")
             res = measure_quant_cuda(
@@ -476,17 +619,15 @@ def _run_single_job(
                 logits_file=logits_file,
                 runtime_cfg=rt,
                 ppl_chunks=args.ppl_chunks,
-                quantizer=args.quantizer or str(q.get("quantizer", "")),
+                quantizer=qzr_override or str(q.get("quantizer", "")),
                 stream_tokens=not args.no_stream,
                 artifacts_dir=args.presets_dir,
+                existing_quant_data=(q_info["existing_q"] if q_info else None),
+                on_checkpoint=(lambda snap: _save_and_push(snap, is_final=False)),
             )
-            if res.is_reference and res.ppl_wikitext2 is not None:
-                ref_ppl = res.ppl_wikitext2
-            elif ref_ppl is not None and res.ppl_wikitext2 is not None:
-                res.ppl_delta_vs_ref = round(res.ppl_wikitext2 - ref_ppl, 4)
             res.intelligence_index = compute_intelligence_index(res)
             res.overall_score = compute_overall_score(res)
-            quants_results.append(res)
+            _save_and_push(res, is_final=True)
             print(
                 f"    [OK] {res.quant_name} ({res.quantizer}): sin_MTP={res.tg128_tps:.1f} tok/s | "
                 f"con_MTP({res.eval_speculative_mode})={res.avg_eval_tps or 0.0:.1f} tok/s | TTFT={res.ttft_ms:.0f}ms | "
@@ -498,38 +639,7 @@ def _run_single_job(
         if logits_file.exists():
             logits_file.unlink(missing_ok=True)
 
-    record = ModelBenchmarkRecord(
-        slug=slug,
-        name=job["name"],
-        creator=job.get("creator", "Community"),
-        hf_base_repo=job["hf_base_repo"],
-        hf_gguf_repo=job["hf_gguf_repo"],
-        measurement_source="colab_cuda_verified",
-        description=job.get("description", ""),
-        architecture=arch,
-        quants=quants_results,
-        tags=job.get("tags", []),
-        updated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
-    )
-
-    out_path = (args.out.parent / f"{slug}.json") if args.queue else args.out
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(record.to_dict(), indent=2), encoding="utf-8")
-
-    if args.presets_dir:
-        args.presets_dir.mkdir(parents=True, exist_ok=True)
-        for q_res in record.quants:
-            adapted = build_adapted_runtime_config(record, q_res)
-            conf_text = render_aicli_conf(record, q_res, adapted)
-            (args.presets_dir / f"{q_res.file_stem}.conf").write_text(conf_text, encoding="utf-8")
-
     print(f"\nSaved record -> {out_path}")
-
-    if not args.no_push and args.server_url:
-        print(f"Pushing {slug} to {args.server_url.rstrip('/')}/api/benchmarks/submit ...")
-        resp = submit_benchmark_record(record.to_dict(), args.server_url, args.api_key)
-        print(f"Server response: {json.dumps(resp, ensure_ascii=False)}")
-
     return "done", out_path
 
 

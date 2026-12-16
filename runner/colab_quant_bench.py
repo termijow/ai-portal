@@ -26,7 +26,7 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
-from typing import Any
+from typing import Any, Callable
 
 from .presets_export import build_adapted_runtime_config, render_aicli_conf
 from .schema import (
@@ -41,8 +41,10 @@ from .schema import (
     compute_simulated_api_cost_usd,
     estimate_vram_breakdown,
     infer_quantizer,
+    is_task_result_complete,
     match_gpu_catalog,
     slugify,
+    summarize_eval_tasks_detail,
 )
 from .snake_verifier import evaluate_snake_html, extract_html_code
 from .vending_sim import run_vending_simulation, stream_chat_completion
@@ -581,6 +583,34 @@ def fetch_hf_release_date(hf_base_repo: str) -> str:
     return ""
 
 
+def diff_pending_eval_tasks(
+    eval_tasks: list[dict[str, Any]],
+    existing_tasks_detail: list[dict[str, Any]] | None,
+    *,
+    include_vending_sim: bool = True,
+) -> dict[str, Any]:
+    """Compare existing tasks_detail against canonical eval_tasks and identify pending work."""
+    completed_by_id: dict[str, dict[str, Any]] = {}
+    for item in existing_tasks_detail or []:
+        if is_task_result_complete(item):
+            completed_by_id[str(item["id"])] = dict(item)
+
+    pending_tasks = [t for t in eval_tasks if str(t.get("id", "")) not in completed_by_id]
+    vending_id = "commerce-vending-capital-sim-25"
+    need_vending_sim = include_vending_sim and (vending_id not in completed_by_id)
+    total_count = len(eval_tasks) + (1 if include_vending_sim else 0)
+    done_count = (len(eval_tasks) - len(pending_tasks)) + (
+        1 if (include_vending_sim and not need_vending_sim) else 0
+    )
+    return {
+        "completed_by_id": completed_by_id,
+        "pending_tasks": pending_tasks,
+        "need_vending_sim": need_vending_sim,
+        "done_count": done_count,
+        "total_count": total_count,
+    }
+
+
 def run_eval_suite(
     server_url: str,
     tasks: list[dict[str, Any]],
@@ -598,23 +628,25 @@ def run_eval_suite(
     request_timeout: int = 900,
     artifacts_dir: Path | None = None,
     artifact_prefix: str = "",
+    existing_tasks_detail: list[dict[str, Any]] | None = None,
+    on_task_done: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
-    """Execute multi-domain Vals eval_tasks (incl. Snake Coding Arena) + Vending Capital Sim."""
-    total_tasks_len = len(tasks) + (1 if include_vending_sim else 0)
-    passed = 0
-    json_total = 0
-    json_passed = 0
-    code_total = 0
-    code_passed = 0
-    per_domain_scores: dict[str, list[float]] = {}
-    tasks_detail: list[dict[str, Any]] = []
-    total_in = 0
-    total_out = 0
-    total_reason = 0
-    total_cost = 0.0
-    ttfts: list[float] = []
-    speeds: list[float] = []
-    suite_t0 = time.time()
+    """Execute multi-domain Vals eval_tasks (incl. Snake Arena) + Vending Sim with resume & per-task callback."""
+    diff = diff_pending_eval_tasks(tasks, existing_tasks_detail, include_vending_sim=include_vending_sim)
+    done_by_id: dict[str, dict[str, Any]] = diff["completed_by_id"]
+    total_tasks_len = diff["total_count"]
+    canonical_ids = [str(t.get("id", f"task-{i}")) for i, t in enumerate(tasks, 1)]
+    if include_vending_sim:
+        canonical_ids.append("commerce-vending-capital-sim-25")
+
+    def _ordered_tasks_snapshot() -> list[dict[str, Any]]:
+        seen = set(canonical_ids)
+        ordered = [done_by_id[k] for k in canonical_ids if k in done_by_id]
+        ordered.extend(v for k, v in done_by_id.items() if k not in seen)
+        return ordered
+
+    def _current_summary() -> dict[str, Any]:
+        return summarize_eval_tasks_detail(_ordered_tasks_snapshot())
 
     def _printer_factory() -> Any:
         state = {"reason": None}
@@ -638,11 +670,12 @@ def run_eval_suite(
     for idx, task in enumerate(tasks, 1):
         tid = str(task.get("id", f"task-{idx}"))
         category = str(task.get("category", "other"))
-        per_domain_scores.setdefault(category, [])
-        if category in ("json", "agentic"):
-            json_total += 1
-        elif category == "code":
-            code_total += 1
+        if tid in done_by_id:
+            if stream_tokens:
+                prev = done_by_id[tid]
+                prev_status = "PASS" if prev.get("passed") else (prev.get("error") or "FAIL")
+                print(f"[{idx:02d}/{total_tasks_len:02d}] SKIP (guardada en portal) | {tid} -> {prev_status}")
+            continue
 
         if stream_tokens:
             print(f"\n[{idx:02d}/{total_tasks_len:02d}] {category.upper()} | {tid}")
@@ -687,16 +720,6 @@ def run_eval_suite(
 
         ok = bool(eval_res["passed"])
         task_score = float(eval_res.get("score", 100.0 if ok else 0.0))
-        per_domain_scores[category].append(task_score)
-
-        total_in += res.input_tokens
-        total_out += res.output_tokens
-        total_reason += res.reasoning_tokens
-        total_cost += res.cost_usd_1_5
-        if res.ttft_ms > 0:
-            ttfts.append(res.ttft_ms)
-        if res.gen_tps > 0 and (not res.error or res.unclosed_thinking):
-            speeds.append(res.gen_tps)
 
         if artifacts_dir and eval_res.get("artifact_html"):
             artifacts_dir.mkdir(parents=True, exist_ok=True)
@@ -723,7 +746,7 @@ def run_eval_suite(
             detail_item["failed_checks"] = eval_res["failed_checks"]
         if res.error:
             detail_item["error"] = res.error
-        tasks_detail.append(detail_item)
+
         if stream_tokens:
             score_note = f" ({task_score:.0f}/100)" if task.get("check_type") in ("snake_arena_html", "python_suite_exec") else ""
             status_lbl = ("PASS" if ok else (res.error or "FAIL")) + score_note
@@ -736,81 +759,53 @@ def run_eval_suite(
                     print(f"     [OK]   {pc}")
                 for fc in (eval_res.get("failed_checks") or [])[:6]:
                     print(f"     [FAIL] {fc}")
-        if ok:
-            passed += 1
-            if category in ("json", "agentic"):
-                json_passed += 1
-            elif category == "code":
-                code_passed += 1
 
-    domain_scores = {
-        cat: round(sum(scores_list) / len(scores_list), 1) if scores_list else 0.0
-        for cat, scores_list in per_domain_scores.items()
-    }
+        if is_task_result_complete(detail_item):
+            done_by_id[tid] = detail_item
+            if on_task_done is not None:
+                on_task_done(_current_summary())
+        elif stream_tokens:
+            print(f"     [WARN] Fallo transitorio ({res.error}); no se guarda como terminada para permitir reintento.")
 
-    vending_nw: float | None = None
-    vending_roi: float | None = None
     if include_vending_sim:
-        if stream_tokens:
-            print(f"\n[{total_tasks_len:02d}/{total_tasks_len:02d}] COMMERCE | Vending Capital Sim ($500 -> Net Worth)")
-        v_res = run_vending_simulation(
-            server_url,
-            request_timeout=request_timeout,
-            max_tokens=max_tokens,
-            temperature=temperature,
-            top_p=top_p,
-            top_k=top_k,
-            min_p=min_p,
-            presence_penalty=presence_penalty,
-            repeat_penalty=repeat_penalty,
-            seed=seed,
-            on_token=_printer_factory() if stream_tokens else None,
-        )
-        domain_scores["commerce"] = round(float(v_res["score"]), 1)
-        vending_nw = float(v_res["final_net_worth_usd"])
-        vending_roi = float(v_res["roi_pct"])
-        total_in += int(v_res["input_tokens"])
-        total_out += int(v_res["output_tokens"])
-        total_reason += int(v_res["reasoning_tokens"])
-        total_cost += float(v_res["cost_usd_1_5"])
-        if v_res.get("ttft_ms", 0) > 0:
-            ttfts.append(float(v_res["ttft_ms"]))
-        if v_res.get("gen_tps", 0) > 0:
-            speeds.append(float(v_res["gen_tps"]))
-        tasks_detail.append(v_res)
-        if stream_tokens:
-            print(
-                f"\n  -> Capital Final: ${vending_nw:.2f} (ROI {vending_roi:+.1f}%, Score {domain_scores['commerce']}) "
-                f"| In:{v_res['input_tokens']} Out:{v_res['output_tokens']} | ${v_res['cost_usd_1_5']:.5f}"
+        vending_id = "commerce-vending-capital-sim-25"
+        if vending_id in done_by_id:
+            if stream_tokens:
+                prev_v = done_by_id[vending_id]
+                print(
+                    f"[{total_tasks_len:02d}/{total_tasks_len:02d}] SKIP (guardada en portal) | "
+                    f"{vending_id} -> ${prev_v.get('final_net_worth_usd', 0):.2f} (Score {prev_v.get('score', 0)})"
+                )
+        else:
+            if stream_tokens:
+                print(f"\n[{total_tasks_len:02d}/{total_tasks_len:02d}] COMMERCE | Vending Capital Sim ($500 -> Net Worth)")
+            v_res = run_vending_simulation(
+                server_url,
+                request_timeout=request_timeout,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                top_p=top_p,
+                top_k=top_k,
+                min_p=min_p,
+                presence_penalty=presence_penalty,
+                repeat_penalty=repeat_penalty,
+                seed=seed,
+                on_token=_printer_factory() if stream_tokens else None,
             )
-        if v_res["passed"]:
-            passed += 1
+            if stream_tokens:
+                print(
+                    f"\n  -> Capital Final: ${float(v_res['final_net_worth_usd']):.2f} "
+                    f"(ROI {float(v_res['roi_pct']):+.1f}%, Score {float(v_res['score']):.1f}) "
+                    f"| In:{v_res['input_tokens']} Out:{v_res['output_tokens']} | ${v_res['cost_usd_1_5']:.5f}"
+                )
+            if is_task_result_complete(v_res):
+                done_by_id[vending_id] = v_res
+                if on_task_done is not None:
+                    on_task_done(_current_summary())
+            elif stream_tokens:
+                print(f"     [WARN] Fallo transitorio en VendingSim ({v_res.get('error')}); se reintentará al reanudar.")
 
-    weighted_sum = 0.0
-    weight_tot = 0.0
-    for dom, weight in DOMAIN_WEIGHTS.items():
-        if dom in domain_scores:
-            weighted_sum += domain_scores[dom] * weight
-            weight_tot += weight
-    intel_idx = round(weighted_sum / weight_tot, 1) if weight_tot > 0 else round((passed / total_tasks_len) * 100.0, 1) if total_tasks_len else 0.0
-
-    return {
-        "eval_pass_rate": round(passed / total_tasks_len, 4) if total_tasks_len else 0.0,
-        "eval_json_valid_rate": round(json_passed / json_total, 4) if json_total else 0.0,
-        "eval_code_pass_rate": round(code_passed / code_total, 4) if code_total else 0.0,
-        "domain_scores": domain_scores,
-        "intelligence_index": intel_idx,
-        "eval_tasks_detail": tasks_detail,
-        "total_input_tokens": total_in,
-        "total_output_tokens": total_out,
-        "total_reasoning_tokens": total_reason,
-        "simulated_cost_usd_1_5": round(total_cost, 6) if total_cost > 0 else compute_simulated_api_cost_usd(total_in, total_out),
-        "total_eval_duration_s": round(time.time() - suite_t0, 2),
-        "avg_eval_ttft_ms": round(sum(ttfts) / len(ttfts), 1) if ttfts else 0.0,
-        "avg_eval_tps": round(sum(speeds) / len(speeds), 2) if speeds else 0.0,
-        "vending_net_worth_usd": vending_nw,
-        "vending_roi_pct": vending_roi,
-    }
+    return _current_summary()
 
 
 def _find_binary(llama_bin_dir: Path | None, name: str) -> str:
@@ -869,6 +864,100 @@ def download_gguf_for_quant(hf_repo: str, gguf_file: str, shard_files: list[str]
     return primary_path
 
 
+def _build_quant_benchmark(
+    *,
+    arch: ModelArchitecture,
+    quant_name: str,
+    resolved_quantizer: str,
+    gguf_file: str,
+    hf_repo: str,
+    bpw: float,
+    file_size_gb: float,
+    is_reference: bool,
+    speed: dict[str, float],
+    vram_total_8k: float,
+    ppl_metrics: dict[str, float | None],
+    eval_metrics: dict[str, Any],
+    gpu_info: dict[str, Any],
+    hw_profile: HardwareProfile,
+    shard_files: list[str],
+    runtime_cfg: RuntimeConfig,
+    actual_spec_mode: str,
+) -> QuantBenchmark:
+    """Assemble a schema-validated QuantBenchmark snapshot from telemetry and eval aggregates."""
+    placeholder = QuantBenchmark(
+        quant_name=quant_name,
+        gguf_file=gguf_file,
+        hf_repo=hf_repo,
+        bpw=bpw,
+        file_size_gb=file_size_gb,
+        is_reference=is_reference,
+        pp512_tps=speed["pp512_tps"],
+        tg128_tps=speed["tg128_tps"],
+        ttft_ms=speed["ttft_ms"],
+        vram_weights_mib=round(file_size_gb * 1024.0 * 1.03, 1),
+        vram_kv_8k_mib=0.0,
+        vram_kv_32k_mib=0.0,
+        vram_total_8k_mib=0.0,
+        vram_total_32k_mib=0.0,
+    )
+    est_8k = estimate_vram_breakdown(arch, placeholder, 8192, runtime_cfg.cache_type_k, runtime_cfg.cache_type_v)
+    placeholder.vram_weights_mib = est_8k["weights_mib"]
+    est_32k = estimate_vram_breakdown(arch, placeholder, 32768, runtime_cfg.cache_type_k, runtime_cfg.cache_type_v)
+    measured_8k = vram_total_8k if vram_total_8k > est_8k["weights_mib"] else est_8k["total_mib"]
+    measured_32k = round(measured_8k + (est_32k["kv_mib"] - est_8k["kv_mib"]), 1)
+
+    quant_obj = QuantBenchmark(
+        quant_name=quant_name,
+        quantizer=resolved_quantizer,
+        gguf_file=gguf_file,
+        hf_repo=hf_repo,
+        bpw=bpw,
+        file_size_gb=file_size_gb,
+        is_reference=is_reference,
+        pp512_tps=speed["pp512_tps"],
+        tg128_tps=speed["tg128_tps"],
+        ttft_ms=speed["ttft_ms"],
+        vram_weights_mib=est_8k["weights_mib"],
+        vram_kv_8k_mib=est_8k["kv_mib"],
+        vram_kv_32k_mib=est_32k["kv_mib"],
+        vram_total_8k_mib=measured_8k,
+        vram_total_32k_mib=measured_32k,
+        ppl_wikitext2=ppl_metrics["ppl"],
+        ppl_delta_vs_ref=0.0 if is_reference else None,
+        kl_divergence=0.0 if is_reference else ppl_metrics["kl_divergence"],
+        eval_pass_rate=eval_metrics.get("eval_pass_rate"),
+        eval_json_valid_rate=eval_metrics.get("eval_json_valid_rate"),
+        eval_code_pass_rate=eval_metrics.get("eval_code_pass_rate"),
+        gpu_measured=str(gpu_info["name"]),
+        llama_cpp_build=os.environ.get("LLAMA_CPP_BUILD", "colab-cuda"),
+        measured_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        shard_files=shard_files,
+        runtime_config=runtime_cfg,
+        domain_scores=dict(eval_metrics.get("domain_scores", {})),
+        intelligence_index=float(eval_metrics.get("intelligence_index", 0.0) or 0.0),
+        eval_tasks_detail=list(eval_metrics.get("eval_tasks_detail", [])),
+        hardware_profile=hw_profile,
+        total_input_tokens=int(eval_metrics.get("total_input_tokens", 0) or 0),
+        total_output_tokens=int(eval_metrics.get("total_output_tokens", 0) or 0),
+        total_reasoning_tokens=int(eval_metrics.get("total_reasoning_tokens", 0) or 0),
+        simulated_cost_usd_1_5=float(eval_metrics.get("simulated_cost_usd_1_5", 0.0) or 0.0),
+        total_eval_duration_s=float(eval_metrics.get("total_eval_duration_s", 0.0) or 0.0),
+        vending_net_worth_usd=eval_metrics.get("vending_net_worth_usd"),
+        vending_roi_pct=eval_metrics.get("vending_roi_pct"),
+        avg_eval_tps=eval_metrics.get("avg_eval_tps") or None,
+        eval_speculative_mode=actual_spec_mode,
+        notes=(
+            f"Quantizer: {resolved_quantizer} | {hw_profile.environment} ({hw_profile.memory_bandwidth_gbps} GB/s)"
+            + (f" | Spec: {actual_spec_mode}" if actual_spec_mode != "none" else "")
+        ),
+    )
+    if not quant_obj.domain_scores and quant_obj.eval_pass_rate is None:
+        quant_obj.intelligence_index = compute_intelligence_index(quant_obj)
+    quant_obj.overall_score = compute_overall_score(quant_obj)
+    return quant_obj
+
+
 def measure_quant_cuda(
     *,
     arch: ModelArchitecture,
@@ -886,8 +975,10 @@ def measure_quant_cuda(
     quantizer: str = "",
     stream_tokens: bool = True,
     artifacts_dir: Path | None = None,
+    existing_quant_data: dict[str, Any] | None = None,
+    on_checkpoint: Callable[[QuantBenchmark], None] | None = None,
 ) -> QuantBenchmark:
-    """Run complete CUDA benchmark suite on a single HF GGUF quantization."""
+    """Run CUDA benchmark suite on a single HF GGUF quantization with resume & per-task checkpoints."""
     quant_t0 = time.time()
     gpu_info = detect_nvidia_gpu()
     quant_name = infer_quant_name(gguf_file)
@@ -895,6 +986,17 @@ def measure_quant_cuda(
     bench_bin = _find_binary(llama_bin_dir, "llama-bench")
     ppl_bin = _find_binary(llama_bin_dir, "llama-perplexity")
     server_bin = _find_binary(llama_bin_dir, "llama-server")
+
+    existing_tasks = list((existing_quant_data or {}).get("eval_tasks_detail") or [])
+    diff = diff_pending_eval_tasks(eval_tasks, existing_tasks, include_vending_sim=True)
+    prior_dur_s = float(((existing_quant_data or {}).get("hardware_profile") or {}).get("run_duration_s", 0.0) or 0.0)
+    existing_speed_ok = bool(
+        existing_quant_data
+        and float(existing_quant_data.get("pp512_tps", 0) or 0) > 0
+        and float(existing_quant_data.get("tg128_tps", 0) or 0) > 0
+    )
+    existing_ppl_ok = bool(existing_quant_data and existing_quant_data.get("ppl_wikitext2") is not None)
+    existing_vram_8k = float((existing_quant_data or {}).get("vram_total_8k_mib", 0.0) or 0.0)
 
     tmp_root = work_dir or Path(tempfile.mkdtemp(prefix="ai_portal_quant_"))
     model_path = download_gguf_for_quant(hf_repo, gguf_file, shard_files, tmp_root)
@@ -906,36 +1008,52 @@ def measure_quant_cuda(
         file_size_gb = round(total_bytes / (1024.0**3), 2)
         bpw = infer_bpw(quant_name, total_bytes, arch.params_b)
 
-        # 1. Speed sweep via llama-bench CUDA
-        bench_out = subprocess.check_output(
-            [
-                bench_bin,
-                "-m",
-                str(model_path),
-                "-ngl",
-                str(runtime_cfg.ngl),
-                "-b",
-                str(runtime_cfg.batch_size),
-                "-ub",
-                str(runtime_cfg.ubatch_size),
-                "-p",
-                "512",
-                "-n",
-                "128",
-                "-r",
-                "3",
-                "-o",
-                "json",
-            ],
-            text=True,
-            stderr=subprocess.DEVNULL,
-            timeout=600,
-        )
-        speed = parse_llama_bench_json(bench_out)
+        # 1. Speed sweep via llama-bench CUDA (reuse on resume if already measured)
+        if existing_speed_ok:
+            assert existing_quant_data is not None
+            speed = {
+                "pp512_tps": float(existing_quant_data["pp512_tps"]),
+                "tg128_tps": float(existing_quant_data["tg128_tps"]),
+                "ttft_ms": float(existing_quant_data.get("ttft_ms", 0.0) or 0.0),
+            }
+            print(f"    [RESUME] Reutilizando llama-bench guardado (pp512={speed['pp512_tps']:.1f}, tg128={speed['tg128_tps']:.1f} tok/s)")
+        else:
+            bench_out = subprocess.check_output(
+                [
+                    bench_bin,
+                    "-m",
+                    str(model_path),
+                    "-ngl",
+                    str(runtime_cfg.ngl),
+                    "-b",
+                    str(runtime_cfg.batch_size),
+                    "-ub",
+                    str(runtime_cfg.ubatch_size),
+                    "-p",
+                    "512",
+                    "-n",
+                    "128",
+                    "-r",
+                    "3",
+                    "-o",
+                    "json",
+                ],
+                text=True,
+                stderr=subprocess.DEVNULL,
+                timeout=600,
+            )
+            speed = parse_llama_bench_json(bench_out)
 
-        # 2. Perplexity & KL-Divergence (reference generates logits file; quants compare against it)
+        # 2. Perplexity & KL-Divergence (reuse on resume if already measured)
         ppl_metrics: dict[str, float | None] = {"ppl": None, "kl_divergence": None}
-        if ppl_chunks > 0:
+        if existing_ppl_ok and ppl_chunks > 0:
+            assert existing_quant_data is not None
+            ppl_metrics = {
+                "ppl": float(existing_quant_data["ppl_wikitext2"]),
+                "kl_divergence": existing_quant_data.get("kl_divergence"),
+            }
+            print(f"    [RESUME] Reutilizando PPL guardada (ppl={ppl_metrics['ppl']})")
+        elif ppl_chunks > 0:
             if (not is_reference) and logits_file.exists():
                 ppl_cmd = [
                     ppl_bin,
@@ -992,232 +1110,176 @@ def measure_quant_cuda(
                 fallback_m = parse_perplexity_output(std_proc.stdout + "\n" + std_proc.stderr)
                 ppl_metrics["ppl"] = fallback_m["ppl"]
 
-        # 3. Real VRAM measurement & deterministic multi-domain Vals eval suite via llama-server (with MTP/Draft when available)
-        eval_metrics: dict[str, Any] = {
-            "eval_pass_rate": 0.0,
-            "eval_json_valid_rate": 0.0,
-            "eval_code_pass_rate": 0.0,
-            "domain_scores": {},
-            "intelligence_index": 0.0,
-            "eval_tasks_detail": [],
-            "avg_eval_tps": 0.0,
-        }
-        draft_path: Path | None = None
-        if runtime_cfg.draft_repo and runtime_cfg.draft_file:
-            try:
-                draft_path = download_gguf_for_quant(
-                    runtime_cfg.draft_repo,
-                    runtime_cfg.draft_file,
-                    [],
-                    tmp_root / "_draft",
-                )
-            except Exception as exc:
-                print(f"[WARN] Could not fetch draft {runtime_cfg.draft_repo}/{runtime_cfg.draft_file}: {exc}")
-                draft_path = None
+        # 3. Real VRAM measurement & deterministic multi-domain Vals eval suite via llama-server
+        eval_metrics = summarize_eval_tasks_detail(list(diff["completed_by_id"].values()))
+        actual_spec_mode = str((existing_quant_data or {}).get("eval_speculative_mode") or "none")
+        vram_total_8k = existing_vram_8k
 
-        baseline_vram = query_nvidia_vram_used_mib()
-        vram_total_8k = 0.0
-        base_server_cmd = [
-            server_bin,
-            "-m",
-            str(model_path),
-            "--host",
-            "127.0.0.1",
-            "--port",
-            "8989",
-            "-n",
-            "-1",
-            "-ngl",
-            str(runtime_cfg.ngl),
-            "-c",
-            str(runtime_cfg.ctx_size),
-            "-b",
-            str(runtime_cfg.batch_size),
-            "-ub",
-            str(runtime_cfg.ubatch_size),
-            "-ctk",
-            runtime_cfg.cache_type_k,
-            "-ctv",
-            runtime_cfg.cache_type_v,
-            "--flash-attn",
-            runtime_cfg.flash_attn,
-            "--jinja",
-            "--temp",
-            str(runtime_cfg.temperature),
-            "--top-p",
-            str(runtime_cfg.top_p),
-            "--top-k",
-            str(runtime_cfg.top_k),
-            "--min-p",
-            str(runtime_cfg.min_p),
-            "--presence-penalty",
-            str(runtime_cfg.presence_penalty),
-            "--repeat-penalty",
-            "1.0",
-        ]
-        if runtime_cfg.fit == "on":
-            base_server_cmd.extend(["--fit", "on"])
-        if runtime_cfg.override_tensor:
-            base_server_cmd.extend(["-ot", runtime_cfg.override_tensor])
+        def _make_snapshot(cur_eval: dict[str, Any], cur_vram: float, cur_spec: str) -> QuantBenchmark:
+            hw = detect_colab_hardware_profile(gpu_info, run_duration_s=prior_dur_s + (time.time() - quant_t0))
+            return _build_quant_benchmark(
+                arch=arch,
+                quant_name=quant_name,
+                resolved_quantizer=resolved_quantizer,
+                gguf_file=gguf_file,
+                hf_repo=hf_repo,
+                bpw=bpw,
+                file_size_gb=file_size_gb,
+                is_reference=is_reference,
+                speed=speed,
+                vram_total_8k=cur_vram,
+                ppl_metrics=ppl_metrics,
+                eval_metrics=cur_eval,
+                gpu_info=gpu_info,
+                hw_profile=hw,
+                shard_files=shard_files,
+                runtime_cfg=runtime_cfg,
+                actual_spec_mode=cur_spec,
+            )
 
-        requested_spec = runtime_cfg.spec_type
-        if requested_spec in ("", "none") and runtime_cfg.mtp == "on":
-            requested_spec = "draft-mtp"
-        spec_flags: list[str] = []
-        if requested_spec not in ("", "none"):
-            if draft_path is not None:
-                spec_flags.extend(
-                    [
-                        "--spec-type",
-                        requested_spec,
-                        "--spec-draft-n-max",
-                        str(max(1, runtime_cfg.draft_n_max)),
-                        "--model-draft",
-                        str(draft_path),
-                        "-ngld",
-                        "99",
-                        "-ctkd",
-                        runtime_cfg.cache_type_k,
-                    ]
-                )
-            elif requested_spec == "ngram-cache":
-                spec_flags.extend(["--spec-type", "ngram-cache"])
-            elif requested_spec == "draft-mtp":
-                spec_flags.extend(
-                    [
-                        "--spec-type",
-                        "draft-mtp",
-                        "--spec-draft-n-max",
-                        str(max(1, runtime_cfg.draft_n_max)),
-                    ]
-                )
-
-        actual_spec_mode = requested_spec if spec_flags else "none"
-        server_proc, start_err = _start_llama_server([*base_server_cmd, *spec_flags])
-        if server_proc is None and spec_flags:
-            print(f"[WARN] Speculative/MTP ({actual_spec_mode}) unavailable ({start_err[:180]}); retrying standard llama-server...")
-            actual_spec_mode = "none"
-            server_proc, start_err = _start_llama_server(base_server_cmd)
-        if server_proc is None and start_err:
-            print(f"[WARN] llama-server failed to start: {start_err}")
-
-        try:
-            if server_proc is not None:
-                if stream_tokens:
-                    print(
-                        f"[Sampling] temp={runtime_cfg.temperature} top_p={runtime_cfg.top_p} "
-                        f"top_k={runtime_cfg.top_k} min_p={runtime_cfg.min_p} "
-                        f"presence_penalty={runtime_cfg.presence_penalty} repeat_penalty=1.0 spec={actual_spec_mode}"
-                    )
-                eval_metrics = run_eval_suite(
-                    "http://127.0.0.1:8989",
-                    eval_tasks,
-                    stream_tokens=stream_tokens,
-                    max_tokens=int(getattr(runtime_cfg, "max_tokens", -1) or -1),
-                    temperature=float(getattr(runtime_cfg, "temperature", 0.6)),
-                    top_p=float(getattr(runtime_cfg, "top_p", 0.95)),
-                    top_k=int(getattr(runtime_cfg, "top_k", 20)),
-                    min_p=float(getattr(runtime_cfg, "min_p", 0.0)),
-                    presence_penalty=float(getattr(runtime_cfg, "presence_penalty", 0.0)),
-                    repeat_penalty=1.0,
-                    seed=42,
-                    request_timeout=900,
-                    artifacts_dir=artifacts_dir,
-                    artifact_prefix=f"{slugify(quant_name)}_{slugify(resolved_quantizer)}",
-                )
-                vram_total_8k = max(0.0, round(query_nvidia_vram_used_mib() - baseline_vram, 1))
-        finally:
-            if server_proc is not None:
-                server_proc.terminate()
+        need_server = bool(diff["pending_tasks"] or diff["need_vending_sim"] or existing_vram_8k <= 0)
+        if need_server:
+            draft_path: Path | None = None
+            if runtime_cfg.draft_repo and runtime_cfg.draft_file:
                 try:
-                    server_proc.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    server_proc.kill()
+                    draft_path = download_gguf_for_quant(
+                        runtime_cfg.draft_repo,
+                        runtime_cfg.draft_file,
+                        [],
+                        tmp_root / "_draft",
+                    )
+                except Exception as exc:
+                    print(f"[WARN] Could not fetch draft {runtime_cfg.draft_repo}/{runtime_cfg.draft_file}: {exc}")
+                    draft_path = None
 
-        est_8k = estimate_vram_breakdown(arch, QuantBenchmark(
-            quant_name=quant_name,
-            gguf_file=gguf_file,
-            hf_repo=hf_repo,
-            bpw=bpw,
-            file_size_gb=file_size_gb,
-            is_reference=is_reference,
-            pp512_tps=speed["pp512_tps"],
-            tg128_tps=speed["tg128_tps"],
-            ttft_ms=speed["ttft_ms"],
-            vram_weights_mib=round(file_size_gb * 1024.0 * 1.03, 1),
-            vram_kv_8k_mib=0.0,
-            vram_kv_32k_mib=0.0,
-            vram_total_8k_mib=0.0,
-            vram_total_32k_mib=0.0,
-        ), 8192, runtime_cfg.cache_type_k, runtime_cfg.cache_type_v)
-        est_32k = estimate_vram_breakdown(arch, QuantBenchmark(
-            quant_name=quant_name,
-            gguf_file=gguf_file,
-            hf_repo=hf_repo,
-            bpw=bpw,
-            file_size_gb=file_size_gb,
-            is_reference=is_reference,
-            pp512_tps=speed["pp512_tps"],
-            tg128_tps=speed["tg128_tps"],
-            ttft_ms=speed["ttft_ms"],
-            vram_weights_mib=est_8k["weights_mib"],
-            vram_kv_8k_mib=0.0,
-            vram_kv_32k_mib=0.0,
-            vram_total_8k_mib=0.0,
-            vram_total_32k_mib=0.0,
-        ), 32768, runtime_cfg.cache_type_k, runtime_cfg.cache_type_v)
+            baseline_vram = query_nvidia_vram_used_mib()
+            base_server_cmd = [
+                server_bin,
+                "-m",
+                str(model_path),
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "8989",
+                "-n",
+                "-1",
+                "-ngl",
+                str(runtime_cfg.ngl),
+                "-c",
+                str(runtime_cfg.ctx_size),
+                "-b",
+                str(runtime_cfg.batch_size),
+                "-ub",
+                str(runtime_cfg.ubatch_size),
+                "-ctk",
+                runtime_cfg.cache_type_k,
+                "-ctv",
+                runtime_cfg.cache_type_v,
+                "--flash-attn",
+                runtime_cfg.flash_attn,
+                "--jinja",
+                "--temp",
+                str(runtime_cfg.temperature),
+                "--top-p",
+                str(runtime_cfg.top_p),
+                "--top-k",
+                str(runtime_cfg.top_k),
+                "--min-p",
+                str(runtime_cfg.min_p),
+                "--presence-penalty",
+                str(runtime_cfg.presence_penalty),
+                "--repeat-penalty",
+                "1.0",
+            ]
+            if runtime_cfg.fit == "on":
+                base_server_cmd.extend(["--fit", "on"])
+            if runtime_cfg.override_tensor:
+                base_server_cmd.extend(["-ot", runtime_cfg.override_tensor])
 
-        measured_8k = vram_total_8k if vram_total_8k > est_8k["weights_mib"] else est_8k["total_mib"]
-        measured_32k = round(measured_8k + (est_32k["kv_mib"] - est_8k["kv_mib"]), 1)
-        hw_profile = detect_colab_hardware_profile(gpu_info, run_duration_s=time.time() - quant_t0)
+            requested_spec = runtime_cfg.spec_type
+            if requested_spec in ("", "none") and runtime_cfg.mtp == "on":
+                requested_spec = "draft-mtp"
+            spec_flags: list[str] = []
+            if requested_spec not in ("", "none"):
+                if draft_path is not None:
+                    spec_flags.extend(
+                        [
+                            "--spec-type",
+                            requested_spec,
+                            "--spec-draft-n-max",
+                            str(max(1, runtime_cfg.draft_n_max)),
+                            "--model-draft",
+                            str(draft_path),
+                            "-ngld",
+                            "99",
+                            "-ctkd",
+                            runtime_cfg.cache_type_k,
+                        ]
+                    )
+                elif requested_spec == "ngram-cache":
+                    spec_flags.extend(["--spec-type", "ngram-cache"])
+                elif requested_spec == "draft-mtp":
+                    spec_flags.extend(
+                        [
+                            "--spec-type",
+                            "draft-mtp",
+                            "--spec-draft-n-max",
+                            str(max(1, runtime_cfg.draft_n_max)),
+                        ]
+                    )
 
-        quant_obj = QuantBenchmark(
-            quant_name=quant_name,
-            quantizer=resolved_quantizer,
-            gguf_file=gguf_file,
-            hf_repo=hf_repo,
-            bpw=bpw,
-            file_size_gb=file_size_gb,
-            is_reference=is_reference,
-            pp512_tps=speed["pp512_tps"],
-            tg128_tps=speed["tg128_tps"],
-            ttft_ms=speed["ttft_ms"],
-            vram_weights_mib=est_8k["weights_mib"],
-            vram_kv_8k_mib=est_8k["kv_mib"],
-            vram_kv_32k_mib=est_32k["kv_mib"],
-            vram_total_8k_mib=measured_8k,
-            vram_total_32k_mib=measured_32k,
-            ppl_wikitext2=ppl_metrics["ppl"],
-            ppl_delta_vs_ref=0.0 if is_reference else None,
-            kl_divergence=0.0 if is_reference else ppl_metrics["kl_divergence"],
-            eval_pass_rate=eval_metrics["eval_pass_rate"],
-            eval_json_valid_rate=eval_metrics["eval_json_valid_rate"],
-            eval_code_pass_rate=eval_metrics["eval_code_pass_rate"],
-            gpu_measured=str(gpu_info["name"]),
-            llama_cpp_build=os.environ.get("LLAMA_CPP_BUILD", "colab-cuda"),
-            measured_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            shard_files=shard_files,
-            runtime_config=runtime_cfg,
-            domain_scores=dict(eval_metrics.get("domain_scores", {})),
-            intelligence_index=float(eval_metrics.get("intelligence_index", 0.0)),
-            eval_tasks_detail=list(eval_metrics.get("eval_tasks_detail", [])),
-            hardware_profile=hw_profile,
-            total_input_tokens=int(eval_metrics.get("total_input_tokens", 0)),
-            total_output_tokens=int(eval_metrics.get("total_output_tokens", 0)),
-            total_reasoning_tokens=int(eval_metrics.get("total_reasoning_tokens", 0)),
-            simulated_cost_usd_1_5=float(eval_metrics.get("simulated_cost_usd_1_5", 0.0)),
-            total_eval_duration_s=float(eval_metrics.get("total_eval_duration_s", 0.0)),
-            vending_net_worth_usd=eval_metrics.get("vending_net_worth_usd"),
-            vending_roi_pct=eval_metrics.get("vending_roi_pct"),
-            avg_eval_tps=eval_metrics.get("avg_eval_tps") or None,
-            eval_speculative_mode=actual_spec_mode,
-            notes=(
-                f"Quantizer: {resolved_quantizer} | {hw_profile.environment} ({hw_profile.memory_bandwidth_gbps} GB/s)"
-                + (f" | Spec: {actual_spec_mode}" if actual_spec_mode != "none" else "")
-            ),
-        )
-        quant_obj.overall_score = compute_overall_score(quant_obj)
-        return quant_obj
+            actual_spec_mode = requested_spec if spec_flags else "none"
+            server_proc, start_err = _start_llama_server([*base_server_cmd, *spec_flags])
+            if server_proc is None and spec_flags:
+                print(f"[WARN] Speculative/MTP ({actual_spec_mode}) unavailable ({start_err[:180]}); retrying standard llama-server...")
+                actual_spec_mode = "none"
+                server_proc, start_err = _start_llama_server(base_server_cmd)
+            if server_proc is None and start_err:
+                print(f"[WARN] llama-server failed to start: {start_err}")
+
+            try:
+                if server_proc is not None:
+                    vram_total_8k = max(existing_vram_8k, max(0.0, round(query_nvidia_vram_used_mib() - baseline_vram, 1)))
+                    if on_checkpoint is not None and not existing_quant_data:
+                        on_checkpoint(_make_snapshot(eval_metrics, vram_total_8k, actual_spec_mode))
+                    if diff["pending_tasks"] or diff["need_vending_sim"]:
+                        if stream_tokens:
+                            print(
+                                f"[Sampling] temp={runtime_cfg.temperature} top_p={runtime_cfg.top_p} "
+                                f"top_k={runtime_cfg.top_k} min_p={runtime_cfg.min_p} "
+                                f"presence_penalty={runtime_cfg.presence_penalty} repeat_penalty=1.0 spec={actual_spec_mode}"
+                            )
+                        eval_metrics = run_eval_suite(
+                            "http://127.0.0.1:8989",
+                            eval_tasks,
+                            stream_tokens=stream_tokens,
+                            max_tokens=int(getattr(runtime_cfg, "max_tokens", -1) or -1),
+                            temperature=float(getattr(runtime_cfg, "temperature", 0.6)),
+                            top_p=float(getattr(runtime_cfg, "top_p", 0.95)),
+                            top_k=int(getattr(runtime_cfg, "top_k", 20)),
+                            min_p=float(getattr(runtime_cfg, "min_p", 0.0)),
+                            presence_penalty=float(getattr(runtime_cfg, "presence_penalty", 0.0)),
+                            repeat_penalty=1.0,
+                            seed=42,
+                            request_timeout=900,
+                            artifacts_dir=artifacts_dir,
+                            artifact_prefix=f"{slugify(quant_name)}_{slugify(resolved_quantizer)}",
+                            existing_tasks_detail=existing_tasks,
+                            on_task_done=(
+                                (lambda partial: on_checkpoint(_make_snapshot(partial, vram_total_8k, actual_spec_mode)))
+                                if on_checkpoint is not None
+                                else None
+                            ),
+                        )
+            finally:
+                if server_proc is not None:
+                    server_proc.terminate()
+                    try:
+                        server_proc.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        server_proc.kill()
+
+        return _make_snapshot(eval_metrics, vram_total_8k, actual_spec_mode)
     finally:
         if not work_dir and tmp_root.exists():
             shutil.rmtree(tmp_root, ignore_errors=True)
@@ -1233,9 +1295,12 @@ def submit_benchmark_record(
     server_url: str,
     api_key: str = "",
     timeout: int = 30,
+    merge_tasks: bool = False,
 ) -> dict[str, Any]:
     """POST a validated ModelBenchmarkRecord payload to the AI-Portal HTTP server."""
     endpoint = f"{server_url.rstrip('/')}/api/benchmarks/submit"
+    if merge_tasks:
+        endpoint += "?merge_tasks=1"
     headers = {"Content-Type": "application/json", "User-Agent": "ai-portal-colab-runner/1.0"}
     if api_key.strip():
         headers["Authorization"] = f"Bearer {api_key.strip()}"

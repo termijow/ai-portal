@@ -36,6 +36,7 @@ from runner.schema import (
     compute_intelligence_index,
     compute_overall_score,
     load_benchmark_file,
+    merge_quant_benchmarks,
 )
 from tools.ingest import ingest_all
 
@@ -92,7 +93,13 @@ class PortalState:
             self.dataset = compiled
             return compiled
 
-    def submit_benchmark(self, payload: dict[str, Any], *, replace: bool = False) -> tuple[int, dict[str, Any]]:
+    def submit_benchmark(
+        self,
+        payload: dict[str, Any],
+        *,
+        replace: bool = False,
+        merge_tasks: bool = False,
+    ) -> tuple[int, dict[str, Any]]:
         """Validate incoming ModelBenchmarkRecord, merge with existing slug if present, and re-ingest."""
         incoming = ModelBenchmarkRecord.from_dict(payload)
         for q in incoming.quants:
@@ -115,7 +122,10 @@ class PortalState:
                 existing = load_benchmark_file(target_path)
                 by_key: dict[str, QuantBenchmark] = {q.variant_id: q for q in existing.quants}
                 for q in incoming.quants:
-                    by_key[q.variant_id] = q
+                    if merge_tasks and q.variant_id in by_key:
+                        by_key[q.variant_id] = merge_quant_benchmarks(by_key[q.variant_id], q)
+                    else:
+                        by_key[q.variant_id] = q
 
                 source = (
                     incoming.measurement_source
@@ -427,8 +437,16 @@ def make_handler(state: PortalState) -> type[BaseHTTPRequestHandler]:
                 return
 
             replace = (query.get("replace") or ["0"])[0] in ("1", "true", "yes")
+            merge_tasks = (
+                (query.get("merge_tasks") or ["0"])[0] in ("1", "true", "yes")
+                or bool(payload.get("merge_tasks"))
+            )
             try:
-                status_code, resp_payload = state.submit_benchmark(payload, replace=replace)
+                status_code, resp_payload = state.submit_benchmark(
+                    payload,
+                    replace=replace,
+                    merge_tasks=merge_tasks,
+                )
             except (KeyError, ValueError, TypeError) as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": f"Schema validation error: {exc}"})
                 return
