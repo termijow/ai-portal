@@ -28,6 +28,7 @@ import urllib.request
 import zipfile
 from typing import Any, Callable
 
+from .tui import StickyBenchmarkHUD
 from .presets_export import build_adapted_runtime_config, render_aicli_conf
 from .schema import (
     DOMAIN_WEIGHTS,
@@ -630,6 +631,7 @@ def run_eval_suite(
     artifact_prefix: str = "",
     existing_tasks_detail: list[dict[str, Any]] | None = None,
     on_task_done: Callable[[dict[str, Any]], None] | None = None,
+    hud: StickyBenchmarkHUD | None = None,
 ) -> dict[str, Any]:
     """Execute multi-domain Vals eval_tasks (incl. Snake Arena) + Vending Sim with resume & per-task callback."""
     diff = diff_pending_eval_tasks(tasks, existing_tasks_detail, include_vending_sim=include_vending_sim)
@@ -638,6 +640,8 @@ def run_eval_suite(
     canonical_ids = [str(t.get("id", f"task-{i}")) for i, t in enumerate(tasks, 1)]
     if include_vending_sim:
         canonical_ids.append("commerce-vending-capital-sim-25")
+    if hud is not None and done_by_id:
+        hud.seed_completed(list(done_by_id.values()))
 
     def _ordered_tasks_snapshot() -> list[dict[str, Any]]:
         seen = set(canonical_ids)
@@ -667,17 +671,23 @@ def run_eval_suite(
 
         return _on_tok
 
+    tok_callback = (hud.on_token if hud is not None else _printer_factory()) if stream_tokens else None
+
     for idx, task in enumerate(tasks, 1):
         tid = str(task.get("id", f"task-{idx}"))
         category = str(task.get("category", "other"))
         if tid in done_by_id:
-            if stream_tokens:
-                prev = done_by_id[tid]
+            prev = done_by_id[tid]
+            if hud is not None:
+                hud.on_task_skipped(idx, tid, prev)
+            elif stream_tokens:
                 prev_status = "PASS" if prev.get("passed") else (prev.get("error") or "FAIL")
                 print(f"[{idx:02d}/{total_tasks_len:02d}] SKIP (guardada en portal) | {tid} -> {prev_status}")
             continue
 
-        if stream_tokens:
+        if hud is not None:
+            hud.on_task_start(idx, tid, category)
+        elif stream_tokens:
             print(f"\n[{idx:02d}/{total_tasks_len:02d}] {category.upper()} | {tid}")
 
         res = stream_chat_completion(
@@ -692,7 +702,7 @@ def run_eval_suite(
             repeat_penalty=repeat_penalty,
             seed=seed,
             timeout_s=request_timeout,
-            on_token=_printer_factory() if stream_tokens else None,
+            on_token=tok_callback,
         )
         if res.unclosed_thinking:
             eval_res: dict[str, Any] = {
@@ -747,7 +757,10 @@ def run_eval_suite(
         if res.error:
             detail_item["error"] = res.error
 
-        if stream_tokens:
+        complete = is_task_result_complete(detail_item)
+        if hud is not None:
+            hud.on_task_done(detail_item, keep_for_resume=complete)
+        elif stream_tokens:
             score_note = f" ({task_score:.0f}/100)" if task.get("check_type") in ("snake_arena_html", "python_suite_exec") else ""
             status_lbl = ("PASS" if ok else (res.error or "FAIL")) + score_note
             print(
@@ -760,7 +773,7 @@ def run_eval_suite(
                 for fc in (eval_res.get("failed_checks") or [])[:6]:
                     print(f"     [FAIL] {fc}")
 
-        if is_task_result_complete(detail_item):
+        if complete:
             done_by_id[tid] = detail_item
             if on_task_done is not None:
                 on_task_done(_current_summary())
@@ -770,14 +783,18 @@ def run_eval_suite(
     if include_vending_sim:
         vending_id = "commerce-vending-capital-sim-25"
         if vending_id in done_by_id:
-            if stream_tokens:
-                prev_v = done_by_id[vending_id]
+            prev_v = done_by_id[vending_id]
+            if hud is not None:
+                hud.on_task_skipped(total_tasks_len, vending_id, prev_v)
+            elif stream_tokens:
                 print(
                     f"[{total_tasks_len:02d}/{total_tasks_len:02d}] SKIP (guardada en portal) | "
                     f"{vending_id} -> ${prev_v.get('final_net_worth_usd', 0):.2f} (Score {prev_v.get('score', 0)})"
                 )
         else:
-            if stream_tokens:
+            if hud is not None:
+                hud.on_task_start(total_tasks_len, vending_id, "commerce")
+            elif stream_tokens:
                 print(f"\n[{total_tasks_len:02d}/{total_tasks_len:02d}] COMMERCE | Vending Capital Sim ($500 -> Net Worth)")
             v_res = run_vending_simulation(
                 server_url,
@@ -790,15 +807,18 @@ def run_eval_suite(
                 presence_penalty=presence_penalty,
                 repeat_penalty=repeat_penalty,
                 seed=seed,
-                on_token=_printer_factory() if stream_tokens else None,
+                on_token=tok_callback,
             )
-            if stream_tokens:
+            v_complete = is_task_result_complete(v_res)
+            if hud is not None:
+                hud.on_task_done(v_res, keep_for_resume=v_complete)
+            elif stream_tokens:
                 print(
                     f"\n  -> Capital Final: ${float(v_res['final_net_worth_usd']):.2f} "
                     f"(ROI {float(v_res['roi_pct']):+.1f}%, Score {float(v_res['score']):.1f}) "
                     f"| In:{v_res['input_tokens']} Out:{v_res['output_tokens']} | ${v_res['cost_usd_1_5']:.5f}"
                 )
-            if is_task_result_complete(v_res):
+            if v_complete:
                 done_by_id[vending_id] = v_res
                 if on_task_done is not None:
                     on_task_done(_current_summary())
@@ -977,6 +997,7 @@ def measure_quant_cuda(
     artifacts_dir: Path | None = None,
     existing_quant_data: dict[str, Any] | None = None,
     on_checkpoint: Callable[[QuantBenchmark], None] | None = None,
+    hud: StickyBenchmarkHUD | None = None,
 ) -> QuantBenchmark:
     """Run CUDA benchmark suite on a single HF GGUF quantization with resume & per-task checkpoints."""
     quant_t0 = time.time()
@@ -1043,6 +1064,8 @@ def measure_quant_cuda(
                 timeout=600,
             )
             speed = parse_llama_bench_json(bench_out)
+        if hud is not None:
+            hud.set_runtime_metrics(tg128_tps=speed["tg128_tps"])
 
         # 2. Perplexity & KL-Divergence (reuse on resume if already measured)
         ppl_metrics: dict[str, float | None] = {"ppl": None, "kl_divergence": None}
@@ -1240,6 +1263,8 @@ def measure_quant_cuda(
             try:
                 if server_proc is not None:
                     vram_total_8k = max(existing_vram_8k, max(0.0, round(query_nvidia_vram_used_mib() - baseline_vram, 1)))
+                    if hud is not None:
+                        hud.set_runtime_metrics(tg128_tps=speed["tg128_tps"], spec_mode=actual_spec_mode)
                     if on_checkpoint is not None and not existing_quant_data:
                         on_checkpoint(_make_snapshot(eval_metrics, vram_total_8k, actual_spec_mode))
                     if diff["pending_tasks"] or diff["need_vending_sim"]:
@@ -1270,6 +1295,7 @@ def measure_quant_cuda(
                                 if on_checkpoint is not None
                                 else None
                             ),
+                            hud=hud,
                         )
             finally:
                 if server_proc is not None:

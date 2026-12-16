@@ -944,6 +944,96 @@ class KVStore:
                 httpd.shutdown()
                 httpd.server_close()
 
+    def test_sticky_tui_hud_notebook_and_tty_modes(self) -> None:
+        from contextlib import redirect_stdout
+        import io
+        from runner.tui import StickyBenchmarkHUD
+
+        # 1. Notebook mode updates one pinned HTML DisplayHandle in place with exact cumulative stats
+        rendered_updates: list[str] = []
+
+        class _FakeHandle:
+            def update(self, val: str) -> None:
+                rendered_updates.append(val)
+
+        def _fake_display(val: str) -> _FakeHandle:
+            rendered_updates.append(val)
+            return _FakeHandle()
+
+        hud = StickyBenchmarkHUD(total_tasks=27, stream_tokens=True, mode="notebook", display_fn=_fake_display)
+        hud.start_model(
+            model_name="LFM3 1.7B",
+            quant_label="Q4_K_M · LiquidAI",
+            gpu_label="NVIDIA L4 · 300 GB/s",
+            queue_pos=(2, 3),
+            tg128_tps=112.4,
+            spec_mode="ngram-cache",
+            total_tasks=27,
+            existing_tasks=[
+                {
+                    "id": "agentic-json-strict-1",
+                    "category": "agentic",
+                    "passed": True,
+                    "input_tokens": 100,
+                    "output_tokens": 300,
+                    "reasoning_tokens": 120,
+                    "cost_usd_1_5": 0.0016,
+                    "gen_tps": 140.0,
+                }
+            ],
+        )
+        hud.on_task_start(2, "agentic-tool-call-2", "agentic")
+        hud.on_token("Thinking...", True)
+        hud.on_token('{"ok": true}', False)
+        hud.on_task_done(
+            {
+                "id": "agentic-tool-call-2",
+                "category": "agentic",
+                "passed": False,
+                "error": "REPEAT_LOOP (500 tok)",
+                "input_tokens": 80,
+                "output_tokens": 500,
+                "reasoning_tokens": 500,
+                "cost_usd_1_5": 0.00258,
+                "latency_s": 2.4,
+                "ttft_ms": 40.0,
+                "gen_tps": 205.0,
+            }
+        )
+        hud.on_sync("2/27 pruebas")
+        snap = hud.snapshot()
+        self.assertEqual(snap["passed"], 1)
+        self.assertEqual(snap["failed"], 1)
+        self.assertEqual(snap["loops"], 1)
+        self.assertEqual(snap["total_in"], 180)
+        self.assertEqual(snap["total_out"], 800)
+        self.assertAlmostEqual(snap["total_cost"], 0.00418, places=5)
+        self.assertEqual(snap["avg_eval_tps"], 140.0)  # REPEAT_LOOP excluded cleanly
+
+        latest_html = rendered_updates[-1]
+        self.assertIn("LFM3 1.7B", latest_html)
+        self.assertIn("QUEUE 2/3", latest_html)
+        self.assertIn("Bien: 1", latest_html)
+        self.assertIn("Mal: 1", latest_html)
+        self.assertIn("112.4 tok/s", latest_html)
+        self.assertIn("140.0 tok/s", latest_html)
+        self.assertIn("800", latest_html)
+        self.assertIn("$0.00418", latest_html)
+        hud.close()
+
+        # 2. TTY mode configures VT100 scroll region & restores on close
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            tty_hud = StickyBenchmarkHUD(total_tasks=4, stream_tokens=True, mode="tty")
+            tty_hud.start_model(model_name="MiniCPM5 2B", quant_label="Q4_K_M", tg128_tps=95.0, total_tasks=4)
+            tty_hud.on_task_start(1, "t1", "code")
+            tty_hud.close()
+        tty_out = buf.getvalue()
+        self.assertIn("\033[7;", tty_out)  # pinned 6-line header scroll region
+        self.assertIn("\0337", tty_out)    # cursor save
+        self.assertIn("\0338", tty_out)    # cursor restore
+        self.assertIn("\033[r", tty_out)   # reset scroll region cleanly on close
+
 
 if __name__ == "__main__":
     unittest.main()

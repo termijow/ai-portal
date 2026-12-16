@@ -36,6 +36,7 @@ from .colab_quant_bench import (
     submit_benchmark_record,
 )
 from .presets_export import build_adapted_runtime_config, render_aicli_conf
+from .tui import StickyBenchmarkHUD
 from .schema import (
     DOMAIN_WEIGHTS,
     ModelArchitecture,
@@ -257,7 +258,7 @@ def build_job_spec_from_args(args: argparse.Namespace, gpu_profile: dict[str, An
     }
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run AI-Portal Vals & Quant Benchmarks on Colab (T4/L4/A100/H100) and push to Homelab HTTP server"
     )
@@ -283,6 +284,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--quantizer", default="", help="Override quantizer org (e.g. unsloth, bartowski, upstream)")
     parser.add_argument("--supports-thinking", action="store_true")
     parser.add_argument("--no-stream", action="store_true", help="Disable live token-by-token streaming output")
+    parser.add_argument(
+        "--tui-mode",
+        choices=["auto", "notebook", "tty", "plain"],
+        default="auto",
+        help="Sticky HUD mode (auto uses pinned HTML HUD in Colab %run / VT100 in TTY)",
+    )
+    parser.add_argument("--full-stream", action="store_true", help="Also tee every raw token to stdout in notebook mode")
 
     parser.add_argument("--llama-dir", type=Path, default=Path("/content/llama.cpp"), help="llama.cpp source/build root")
     parser.add_argument("--llama-bin-dir", type=Path, default=None, help="Existing llama.cpp binary folder")
@@ -310,7 +318,10 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--force", action="store_true", help="Shortcut for --on-exists overwrite")
     parser.add_argument("--confirm-timeout", type=int, default=15, help="Seconds to wait to confirm re-run (default: 15)")
-    return parser.parse_args()
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if raw_argv and raw_argv[0] == "--":
+        raw_argv = raw_argv[1:]
+    return parser.parse_args(raw_argv)
 
 
 def check_existing_benchmark_on_portal(server_url: str, slug: str, timeout: int = 6) -> dict[str, Any] | None:
@@ -493,6 +504,9 @@ def _run_single_job(
     eval_tasks: list[dict[str, Any]],
     wikitext_path: Path,
     cache_dir: Path,
+    hud: StickyBenchmarkHUD | None = None,
+    queue_pos: tuple[int, int] | None = None,
+    gpu_label: str = "",
 ) -> tuple[str, Path | None]:
     slug = slugify(job["slug"])
     on_exists = "overwrite" if getattr(args, "force", False) else getattr(args, "on_exists", "ask")
@@ -585,6 +599,8 @@ def _run_single_job(
                 done_n = len(q_snap.eval_tasks_detail)
                 tot_n = len(eval_tasks) + 1
                 lbl = "FINAL" if is_final else f"{done_n}/{tot_n} pruebas"
+                if hud is not None:
+                    hud.on_sync(f"Sync OK ({lbl})")
                 print(
                     f"    [SYNC ↑] {slug} ({q_snap.quant_name}): {lbl} guardadas -> {resp.get('model_url', '')}",
                     flush=True,
@@ -606,6 +622,19 @@ def _run_single_job(
 
             first_push_for_quant = True
             rt = RuntimeConfig.from_dict(q.get("runtime_config", job.get("default_runtime_config", {})))
+            qzr_lbl = qzr_override or str(q.get("quantizer", "") or infer_quantizer(q.get("hf_repo", job["hf_gguf_repo"]), q["gguf_file"]))
+            if hud is not None:
+                eq_data = q_info["existing_q"] if q_info else None
+                hud.start_model(
+                    model_name=job["name"],
+                    quant_label=f"{infer_quant_name(q['gguf_file'])} · {qzr_lbl}",
+                    gpu_label=gpu_label,
+                    queue_pos=queue_pos,
+                    tg128_tps=float((eq_data or {}).get("tg128_tps", 0.0) or 0.0),
+                    spec_mode=str((eq_data or {}).get("eval_speculative_mode") or rt.spec_type or "none"),
+                    total_tasks=len(eval_tasks) + 1,
+                    existing_tasks=list((eq_data or {}).get("eval_tasks_detail") or []),
+                )
             print(f"\n==> [{job['name']}] Benchmarking {q['gguf_file']} ...")
             res = measure_quant_cuda(
                 arch=arch,
@@ -619,11 +648,12 @@ def _run_single_job(
                 logits_file=logits_file,
                 runtime_cfg=rt,
                 ppl_chunks=args.ppl_chunks,
-                quantizer=qzr_override or str(q.get("quantizer", "")),
+                quantizer=qzr_lbl,
                 stream_tokens=not args.no_stream,
                 artifacts_dir=args.presets_dir,
                 existing_quant_data=(q_info["existing_q"] if q_info else None),
                 on_checkpoint=(lambda snap: _save_and_push(snap, is_final=False)),
+                hud=hud,
             )
             res.intelligence_index = compute_intelligence_index(res)
             res.overall_score = compute_overall_score(res)
@@ -668,8 +698,35 @@ def reset_portal_data(server_url: str, api_key: str = "") -> dict[str, Any]:
         return json.loads(resp.read().decode("utf-8"))
 
 
-def main() -> int:
-    args = parse_args()
+def run_colab(
+    *,
+    queue: str = "",
+    config: str = "",
+    server_url: str = DEFAULT_PORTAL_URL,
+    force: bool = False,
+    full_stream: bool = False,
+    tui_mode: str = "notebook",
+    extra_args: list[str] | None = None,
+) -> int:
+    """Convenience Python entrypoint for Colab cells using sticky TUI HUD."""
+    argv: list[str] = ["--tui-mode", tui_mode]
+    if queue:
+        argv.extend(["--queue", queue])
+    if config:
+        argv.extend(["--config", config])
+    if server_url:
+        argv.extend(["--server-url", server_url])
+    if force:
+        argv.append("--force")
+    if full_stream:
+        argv.append("--full-stream")
+    if extra_args:
+        argv.extend(extra_args)
+    return main(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
     if args.reset_portal:
         if not args.server_url:
             raise SystemExit("--reset-portal requires --server-url")
@@ -717,28 +774,58 @@ def main() -> int:
     cache_dir = Path("/tmp/ai_portal_cache")
     wikitext_path = ensure_wikitext_corpus(cache_dir) if args.ppl_chunks > 0 else (cache_dir / "wikitext-unused.txt")
 
-    if args.queue:
-        raw_q = json.loads(Path(args.queue).read_text(encoding="utf-8"))
-        jobs = raw_q if isinstance(raw_q, list) else raw_q.get("models", [])
-        if not jobs:
-            raise SystemExit(f"Queue file {args.queue} contains no jobs")
-        print(f"[AI-Portal Colab] Multi-model queue loaded: {len(jobs)} models")
-        failures = 0
-        for idx, job in enumerate(jobs, 1):
-            print(f"\n==================== QUEUE [{idx}/{len(jobs)}]: {job.get('name', job.get('slug'))} ====================")
-            try:
-                status, _ = _run_single_job(job, args=args, bin_dir=bin_dir, eval_tasks=eval_tasks, wikitext_path=wikitext_path, cache_dir=cache_dir)
-                if status == "cancel":
-                    print("[AI-Portal Colab] Cola cancelada.")
-                    return 0
-            except Exception as exc:
-                failures += 1
-                print(f"[ERROR] Queue job {job.get('name')} failed: {exc}")
-        return 1 if failures == len(jobs) else 0
+    gpu_label = f"{gpu_profile['name']} · {hw.memory_bandwidth_gbps:.0f} GB/s"
+    hud = StickyBenchmarkHUD(
+        total_tasks=len(eval_tasks) + 1,
+        stream_tokens=not args.no_stream,
+        full_stdout_stream=True if args.full_stream else None,
+        mode=args.tui_mode,
+    )
+    try:
+        if args.queue:
+            raw_q = json.loads(Path(args.queue).read_text(encoding="utf-8"))
+            jobs = raw_q if isinstance(raw_q, list) else raw_q.get("models", [])
+            if not jobs:
+                raise SystemExit(f"Queue file {args.queue} contains no jobs")
+            print(f"[AI-Portal Colab] Multi-model queue loaded: {len(jobs)} models")
+            failures = 0
+            for idx, job in enumerate(jobs, 1):
+                print(f"\n==================== QUEUE [{idx}/{len(jobs)}]: {job.get('name', job.get('slug'))} ====================")
+                try:
+                    status, _ = _run_single_job(
+                        job,
+                        args=args,
+                        bin_dir=bin_dir,
+                        eval_tasks=eval_tasks,
+                        wikitext_path=wikitext_path,
+                        cache_dir=cache_dir,
+                        hud=hud,
+                        queue_pos=(idx, len(jobs)),
+                        gpu_label=gpu_label,
+                    )
+                    if status == "cancel":
+                        print("[AI-Portal Colab] Cola cancelada.")
+                        return 0
+                except Exception as exc:
+                    failures += 1
+                    print(f"[ERROR] Queue job {job.get('name')} failed: {exc}")
+            return 1 if failures == len(jobs) else 0
 
-    job = build_job_spec_from_args(args, gpu_profile)
-    status, _ = _run_single_job(job, args=args, bin_dir=bin_dir, eval_tasks=eval_tasks, wikitext_path=wikitext_path, cache_dir=cache_dir)
-    return 0
+        job = build_job_spec_from_args(args, gpu_profile)
+        _run_single_job(
+            job,
+            args=args,
+            bin_dir=bin_dir,
+            eval_tasks=eval_tasks,
+            wikitext_path=wikitext_path,
+            cache_dir=cache_dir,
+            hud=hud,
+            queue_pos=(1, 1),
+            gpu_label=gpu_label,
+        )
+        return 0
+    finally:
+        hud.close()
 
 
 if __name__ == "__main__":
