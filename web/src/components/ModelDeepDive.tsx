@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { SITE_CONFIG } from '../config/site.config';
-import type { ModelRecord } from '../lib/types';
+import type { ModelRecord, QuantEntry } from '../lib/types';
 import { useLiveModels } from '../lib/useLiveBenchmarks';
+import { CodeArenaPlayer } from './CodeArenaPlayer';
 import { ParetoChart } from './ParetoChart';
 import { PlugAndPlayConfigurator } from './PlugAndPlayConfigurator';
 
@@ -10,24 +11,34 @@ interface ModelDeepDiveProps {
   initialQuant?: string;
 }
 
+function findQuantMatch(quants: QuantEntry[], raw?: string): QuantEntry | undefined {
+  if (!raw) return undefined;
+  return quants.find((q) => (q.variant_id && q.variant_id === raw) || q.quant_name === raw);
+}
+
 export function ModelDeepDive({ model: initialModel, initialQuant }: ModelDeepDiveProps) {
   const { models } = useLiveModels([initialModel]);
   const model = models.find((m) => m.slug === initialModel.slug) || initialModel;
 
   const [selectedQuant, setSelectedQuant] = useState<string>(() => {
-    if (initialQuant && initialModel.quants.some((q) => q.quant_name === initialQuant)) {
-      return initialQuant;
-    }
+    const matched = findQuantMatch(initialModel.quants, initialQuant);
+    if (matched) return matched.quant_name;
     return initialModel.sweet_spot_quant || initialModel.quants[0]?.quant_name || '';
   });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const qParam = new URLSearchParams(window.location.search).get('quant');
-    if (qParam && model.quants.some((q) => q.quant_name === qParam)) {
-      setSelectedQuant(qParam);
+    const matched = findQuantMatch(model.quants, qParam || undefined);
+    if (matched) {
+      setSelectedQuant(matched.variant_id || matched.quant_name);
     }
   }, [model]);
+
+  const activeQuantObj =
+    findQuantMatch(model.quants, selectedQuant) ||
+    findQuantMatch(model.quants, model.sweet_spot_quant) ||
+    model.quants[0];
 
   const hasHighVramOnly = model.quants.every((q) => q.vram_total_8k_mib / 1024 > 8.5);
   const topSpotlightQuants = model.quants.slice(0, 4);
@@ -36,7 +47,7 @@ export function ModelDeepDive({ model: initialModel, initialQuant }: ModelDeepDi
     <div className="space-y-8">
       <ParetoChart
         quants={model.quants}
-        selectedQuant={selectedQuant}
+        selectedQuant={activeQuantObj?.quant_name || selectedQuant}
         onSelectQuant={(qName) => setSelectedQuant(qName)}
       />
 
@@ -45,18 +56,19 @@ export function ModelDeepDive({ model: initialModel, initialQuant }: ModelDeepDi
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-syne text-xl font-bold text-slate-950 dark:text-white">Selector Rápido de Cuantización</h2>
           <span className="font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
-            SELECCIONADA: {selectedQuant}
+            SELECCIONADA: {activeQuantObj?.quant_name || selectedQuant}
           </span>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {topSpotlightQuants.map((q) => {
-            const isSelected = q.quant_name === selectedQuant;
+            const qKey = q.variant_id || q.quant_name;
+            const isSelected = activeQuantObj ? (activeQuantObj.variant_id || activeQuantObj.quant_name) === qKey : q.quant_name === selectedQuant;
             return (
               <button
-                key={`${q.quant_name}-${q.quantizer || 'std'}`}
+                key={qKey}
                 type="button"
-                onClick={() => setSelectedQuant(q.quant_name)}
+                onClick={() => setSelectedQuant(qKey)}
                 className={`flex flex-col justify-between rounded-xl border p-5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
                   isSelected
                     ? 'border-[#DC2626] bg-red-50/70 dark:border-red-500 dark:bg-red-950/30'
@@ -146,11 +158,12 @@ export function ModelDeepDive({ model: initialModel, initialQuant }: ModelDeepDi
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-zinc-800">
               {model.quants.map((q) => {
-                const isSelected = q.quant_name === selectedQuant;
+                const qKey = q.variant_id || q.quant_name;
+                const isSelected = activeQuantObj ? (activeQuantObj.variant_id || activeQuantObj.quant_name) === qKey : q.quant_name === selectedQuant;
                 return (
                   <tr
-                    key={`${q.quant_name}-${q.quantizer || 'std'}`}
-                    onClick={() => setSelectedQuant(q.quant_name)}
+                    key={qKey}
+                    onClick={() => setSelectedQuant(qKey)}
                     className={`cursor-pointer transition ${
                       isSelected ? 'bg-red-50/70 dark:bg-red-950/35' : 'hover:bg-slate-50 dark:hover:bg-zinc-900/50'
                     }`}
@@ -221,6 +234,8 @@ export function ModelDeepDive({ model: initialModel, initialQuant }: ModelDeepDi
           </table>
         </div>
       </div>
+
+      {activeQuantObj && <CodeArenaPlayer model={model} quant={activeQuantObj} />}
 
       <PlugAndPlayConfigurator
         key={`${model.slug}-${selectedQuant}`}

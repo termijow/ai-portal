@@ -47,6 +47,9 @@ export interface EvalTaskDetailItem {
   passed_checks?: string[];
   failed_checks?: string[];
   error?: string;
+  artifact_html?: string;
+  artifact_html_url?: string;
+  artifact_code?: string;
 }
 
 export interface GpuCatalogEntry {

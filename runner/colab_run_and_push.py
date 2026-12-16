@@ -318,6 +318,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--force", action="store_true", help="Shortcut for --on-exists overwrite")
     parser.add_argument("--confirm-timeout", type=int, default=15, help="Seconds to wait to confirm re-run (default: 15)")
+    parser.add_argument(
+        "--rerun-task",
+        nargs="*",
+        default=[],
+        help="Force re-execution of specific task IDs (e.g. code-arena-snake-html-25) while keeping all other saved tasks",
+    )
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     if raw_argv and raw_argv[0] == "--":
         raw_argv = raw_argv[1:]
@@ -444,6 +450,7 @@ def inspect_job_resume_plan(
     *,
     quantizer_override: str = "",
     include_vending_sim: bool = True,
+    rerun_task_ids: set[str] | list[str] | None = None,
 ) -> dict[str, Any]:
     """Compare all queued quants against server record to decide skip vs task-level resume."""
     existing_by_key: dict[tuple[str, str], dict[str, Any]] = {}
@@ -465,6 +472,7 @@ def inspect_job_resume_plan(
             eval_tasks,
             (eq or {}).get("eval_tasks_detail") or [],
             include_vending_sim=include_vending_sim,
+            rerun_task_ids=rerun_task_ids,
         )
         has_baseline = bool(
             eq
@@ -517,7 +525,14 @@ def _run_single_job(
     if not args.no_push and args.server_url:
         existing = check_existing_benchmark_on_portal(args.server_url, slug)
 
-    plan = inspect_job_resume_plan(existing, job, eval_tasks, quantizer_override=qzr_override)
+    rerun_ids = {str(x).strip() for x in (getattr(args, "rerun_task", None) or []) if str(x).strip()}
+    plan = inspect_job_resume_plan(
+        existing,
+        job,
+        eval_tasks,
+        quantizer_override=qzr_override,
+        rerun_task_ids=rerun_ids,
+    )
     resume_mode = False
     if on_exists != "overwrite" and existing is not None:
         if plan["all_complete"]:
@@ -654,6 +669,7 @@ def _run_single_job(
                 existing_quant_data=(q_info["existing_q"] if q_info else None),
                 on_checkpoint=(lambda snap: _save_and_push(snap, is_final=False)),
                 hud=hud,
+                rerun_task_ids=rerun_ids,
             )
             res.intelligence_index = compute_intelligence_index(res)
             res.overall_score = compute_overall_score(res)

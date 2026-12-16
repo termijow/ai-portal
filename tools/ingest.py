@@ -36,6 +36,7 @@ from runner.schema import (
     infer_quantizer,
     is_task_result_complete,
     load_benchmark_file,
+    slugify,
 )
 
 
@@ -119,6 +120,19 @@ def enrich_model_record(
             (model_presets_dir / f"{q.file_stem}.conf").write_text(conf_text, encoding="utf-8")
             (model_presets_dir / f"{q.file_stem}.json").write_text(json_bundle_text, encoding="utf-8")
 
+        enriched_tasks_detail: list[dict[str, Any]] = []
+        for t_item in (q.eval_tasks_detail or []):
+            t_copy = dict(t_item)
+            raw_html = str(t_copy.get("artifact_html") or "").strip()
+            if raw_html and presets_public_dir is not None:
+                model_presets_dir = presets_public_dir / record.slug
+                model_presets_dir.mkdir(parents=True, exist_ok=True)
+                tid_slug = slugify(str(t_copy.get("id") or "artifact")) or "artifact"
+                html_fname = f"{q.file_stem}__{tid_slug}.html"
+                (model_presets_dir / html_fname).write_text(raw_html, encoding="utf-8")
+                t_copy["artifact_html_url"] = f"/presets/{record.slug}/{html_fname}"
+            enriched_tasks_detail.append(t_copy)
+
         q_dict = {
             "quant_name": q.quant_name,
             "quantizer": resolved_qzr,
@@ -166,7 +180,7 @@ def enrich_model_record(
             "avg_eval_tps": q.avg_eval_tps,
             "eval_speculative_mode": q.eval_speculative_mode,
             "hardware_profile": asdict(q.hardware_profile),
-            "eval_tasks_detail": q.eval_tasks_detail,
+            "eval_tasks_detail": enriched_tasks_detail,
             "eval_tasks_completed": completed_tasks,
             "eval_tasks_total": expected_tasks_total,
             "is_partial": is_partial,

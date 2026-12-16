@@ -1117,6 +1117,94 @@ class KVStore:
         self.assertFalse(by_q["Q8_0"]["is_partial"])
         self.assertEqual(by_q["Q8_0"]["eval_tasks_completed"], expected_total)
 
+    def test_artifact_html_ingest_and_rerun_task_diff(self) -> None:
+        from runner.colab_quant_bench import diff_pending_eval_tasks
+        from runner.schema import ModelArchitecture, ModelBenchmarkRecord, QuantBenchmark
+        from tools.ingest import ingest_all
+
+        sample_tasks = [
+            {"id": "code-arena-snake-html-25", "category": "code", "check_type": "snake_arena_html"},
+            {"id": "math-vram-sum-7", "category": "math", "check_type": "numeric"},
+        ]
+        existing_detail = [
+            {
+                "id": "code-arena-snake-html-25",
+                "category": "code",
+                "check_type": "snake_arena_html",
+                "passed": True,
+                "score": 90.0,
+                "artifact_html": "<!doctype html><html><canvas id='game'></canvas></html>",
+            },
+            {"id": "math-vram-sum-7", "category": "math", "check_type": "numeric", "passed": True, "score": 100.0},
+            {"id": "commerce-vending-capital-sim-25", "category": "commerce", "check_type": "vending_sim", "passed": True, "score": 80.0},
+        ]
+
+        diff = diff_pending_eval_tasks(
+            sample_tasks,
+            existing_detail,
+            include_vending_sim=True,
+            rerun_task_ids={"code-arena-snake-html-25"},
+        )
+        self.assertEqual([t["id"] for t in diff["pending_tasks"]], ["code-arena-snake-html-25"])
+        self.assertFalse(diff["need_vending_sim"])
+        self.assertIn("math-vram-sum-7", diff["completed_by_id"])
+
+        arch = ModelArchitecture(
+            params_b=1.73,
+            active_params_b=1.73,
+            is_moe=False,
+            num_layers=24,
+            num_kv_heads=8,
+            head_dim=64,
+            context_limit=32768,
+            license="LFM-1.0",
+            family="Liquid",
+        )
+        rec = ModelBenchmarkRecord(
+            slug="lfm3-test",
+            name="LFM3 Test",
+            creator="Liquid AI",
+            hf_base_repo="LiquidAI/LFM3-1.7B",
+            hf_gguf_repo="LiquidAI/LFM3-1.7B-GGUF",
+            measurement_source="colab_cuda_verified",
+            description="Artifact export test",
+            architecture=arch,
+            quants=[
+                QuantBenchmark(
+                    quant_name="Q4_K_M",
+                    gguf_file="LFM3-1.7B-Q4_K_M.gguf",
+                    hf_repo="LiquidAI/LFM3-1.7B-GGUF",
+                    bpw=4.85,
+                    file_size_gb=1.1,
+                    is_reference=False,
+                    pp512_tps=3000.0,
+                    tg128_tps=180.0,
+                    ttft_ms=50.0,
+                    vram_weights_mib=1100.0,
+                    vram_kv_8k_mib=256.0,
+                    vram_kv_32k_mib=1024.0,
+                    vram_total_8k_mib=1550.0,
+                    vram_total_32k_mib=2318.0,
+                    eval_tasks_detail=existing_detail,
+                ),
+            ],
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            bdir = tpath / "benchmarks"
+            pdir = tpath / "presets"
+            bdir.mkdir(parents=True)
+            (bdir / "lfm3-test.json").write_text(json.dumps(rec.to_dict()), encoding="utf-8")
+            compiled = ingest_all(bdir, tpath / "generated.json", pdir)
+            html_file = pdir / "lfm3-test" / "LFM3-1.7B-Q4_K_M__code-arena-snake-html-25.html"
+            self.assertTrue(html_file.exists())
+            self.assertIn("<canvas id='game'>", html_file.read_text(encoding="utf-8"))
+            task_out = compiled["models"][0]["quants"][0]["eval_tasks_detail"][0]
+            self.assertEqual(
+                task_out["artifact_html_url"],
+                "/presets/lfm3-test/LFM3-1.7B-Q4_K_M__code-arena-snake-html-25.html",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

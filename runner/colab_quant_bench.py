@@ -398,7 +398,7 @@ def evaluate_task_detailed(task: dict[str, Any], response_text: str) -> dict[str
                 bad_c = list(res_obj.get("bad", []))
                 sc = round((len(ok_c) / len(cases)) * 100.0, 1)
                 thresh = float(task.get("pass_threshold", 75.0))
-                return {"passed": sc >= thresh, "score": sc, "passed_checks": ok_c, "failed_checks": bad_c}
+                return {"passed": sc >= thresh, "score": sc, "passed_checks": ok_c, "failed_checks": bad_c, "artifact_code": cleaned}
         except Exception as exc:
             return {"passed": False, "score": 0.0, "passed_checks": [], "failed_checks": [str(exc)]}
         return {"passed": False, "score": 0.0, "passed_checks": [], "failed_checks": ["Syntax or runtime error"]}
@@ -589,12 +589,17 @@ def diff_pending_eval_tasks(
     existing_tasks_detail: list[dict[str, Any]] | None,
     *,
     include_vending_sim: bool = True,
+    rerun_task_ids: set[str] | list[str] | None = None,
 ) -> dict[str, Any]:
     """Compare existing tasks_detail against canonical eval_tasks and identify pending work."""
+    rerun_set = {str(x).strip() for x in (rerun_task_ids or []) if str(x).strip()}
     completed_by_id: dict[str, dict[str, Any]] = {}
     for item in existing_tasks_detail or []:
+        tid = str(item.get("id", ""))
+        if tid in rerun_set:
+            continue
         if is_task_result_complete(item):
-            completed_by_id[str(item["id"])] = dict(item)
+            completed_by_id[tid] = dict(item)
 
     pending_tasks = [t for t in eval_tasks if str(t.get("id", "")) not in completed_by_id]
     vending_id = "commerce-vending-capital-sim-25"
@@ -632,9 +637,15 @@ def run_eval_suite(
     existing_tasks_detail: list[dict[str, Any]] | None = None,
     on_task_done: Callable[[dict[str, Any]], None] | None = None,
     hud: StickyBenchmarkHUD | None = None,
+    rerun_task_ids: set[str] | list[str] | None = None,
 ) -> dict[str, Any]:
     """Execute multi-domain Vals eval_tasks (incl. Snake Arena) + Vending Sim with resume & per-task callback."""
-    diff = diff_pending_eval_tasks(tasks, existing_tasks_detail, include_vending_sim=include_vending_sim)
+    diff = diff_pending_eval_tasks(
+        tasks,
+        existing_tasks_detail,
+        include_vending_sim=include_vending_sim,
+        rerun_task_ids=rerun_task_ids,
+    )
     done_by_id: dict[str, dict[str, Any]] = diff["completed_by_id"]
     total_tasks_len = diff["total_count"]
     canonical_ids = [str(t.get("id", f"task-{i}")) for i, t in enumerate(tasks, 1)]
@@ -754,6 +765,10 @@ def run_eval_suite(
             detail_item["passed_checks"] = eval_res["passed_checks"]
         if eval_res.get("failed_checks"):
             detail_item["failed_checks"] = eval_res["failed_checks"]
+        if eval_res.get("artifact_html"):
+            detail_item["artifact_html"] = str(eval_res["artifact_html"])[:262144]
+        if eval_res.get("artifact_code"):
+            detail_item["artifact_code"] = str(eval_res["artifact_code"])[:65536]
         if res.error:
             detail_item["error"] = res.error
 
@@ -998,6 +1013,7 @@ def measure_quant_cuda(
     existing_quant_data: dict[str, Any] | None = None,
     on_checkpoint: Callable[[QuantBenchmark], None] | None = None,
     hud: StickyBenchmarkHUD | None = None,
+    rerun_task_ids: set[str] | list[str] | None = None,
 ) -> QuantBenchmark:
     """Run CUDA benchmark suite on a single HF GGUF quantization with resume & per-task checkpoints."""
     quant_t0 = time.time()
@@ -1009,7 +1025,12 @@ def measure_quant_cuda(
     server_bin = _find_binary(llama_bin_dir, "llama-server")
 
     existing_tasks = list((existing_quant_data or {}).get("eval_tasks_detail") or [])
-    diff = diff_pending_eval_tasks(eval_tasks, existing_tasks, include_vending_sim=True)
+    diff = diff_pending_eval_tasks(
+        eval_tasks,
+        existing_tasks,
+        include_vending_sim=True,
+        rerun_task_ids=rerun_task_ids,
+    )
     prior_dur_s = float(((existing_quant_data or {}).get("hardware_profile") or {}).get("run_duration_s", 0.0) or 0.0)
     existing_speed_ok = bool(
         existing_quant_data
@@ -1290,6 +1311,7 @@ def measure_quant_cuda(
                             artifacts_dir=artifacts_dir,
                             artifact_prefix=f"{slugify(quant_name)}_{slugify(resolved_quantizer)}",
                             existing_tasks_detail=existing_tasks,
+                            rerun_task_ids=rerun_task_ids,
                             on_task_done=(
                                 (lambda partial: on_checkpoint(_make_snapshot(partial, vram_total_8k, actual_spec_mode)))
                                 if on_checkpoint is not None

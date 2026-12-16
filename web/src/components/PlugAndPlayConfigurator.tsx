@@ -61,7 +61,9 @@ export function PlugAndPlayConfigurator({
   const currentQuant = useMemo(
     () =>
       currentModel
-        ? currentModel.quants.find((q) => q.quant_name === selectedQuantName) ||
+        ? currentModel.quants.find(
+            (q) => (q.variant_id && q.variant_id === selectedQuantName) || q.quant_name === selectedQuantName
+          ) ||
           currentModel.quants.find((q) => q.quant_name === currentModel.sweet_spot_quant) ||
           currentModel.quants[0]
         : undefined,
