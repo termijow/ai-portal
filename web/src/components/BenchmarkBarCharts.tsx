@@ -133,7 +133,7 @@ function VerticalColumnChart({
 
   return (
     <div className="mt-4 overflow-x-auto pb-2">
-      <div className="flex min-w-max items-stretch gap-2 pr-2" style={{ minWidth: `${Math.max(260, data.length * 88)}px` }}>
+      <div className="flex w-full min-w-max items-stretch gap-2 pr-2" style={{ minWidth: `${Math.max(320, data.length * 108)}px` }}>
         {/* Y-Axis Labels */}
         <div
           className="flex w-12 shrink-0 flex-col justify-between pb-1 text-right font-mono-tech text-[10px] text-slate-400 dark:text-zinc-500"
@@ -149,7 +149,7 @@ function VerticalColumnChart({
         {/* Plot Area + Baseline + X Labels */}
         <div className="flex-1">
           <div
-            className="relative flex items-end gap-2.5 border-b border-l border-slate-200 px-3 dark:border-zinc-800"
+            className="relative flex items-end gap-3 border-b border-l border-slate-200 px-4 dark:border-zinc-800"
             style={{ height: `${plotHeightPx}px` }}
           >
             {/* Horizontal gridlines */}
@@ -180,12 +180,12 @@ function VerticalColumnChart({
                   key={d.key}
                   href={d.href}
                   title={d.title}
-                  className="group relative z-10 flex h-full min-w-[74px] flex-1 flex-col items-center justify-end"
+                  className="group relative z-10 flex h-full min-w-[92px] flex-1 flex-col items-center justify-end"
                 >
                   {/* Numeric Value Label Right Above Column */}
                   <div className="mb-1 text-center font-mono-tech leading-tight">
                     <span
-                      className={`block text-[11px] font-bold transition group-hover:text-red-600 dark:group-hover:text-red-400 ${
+                      className={`block text-xs font-bold transition group-hover:text-red-600 dark:group-hover:text-red-400 ${
                         !hasVal
                           ? 'text-slate-400 dark:text-zinc-500'
                           : isP
@@ -202,14 +202,14 @@ function VerticalColumnChart({
 
                   {/* Column Body */}
                   {dualBarLabel ? (
-                    <div className="flex w-full items-end justify-center gap-1" style={{ height: '80%' }}>
+                    <div className="flex w-full items-end justify-center gap-1.5" style={{ height: '80%' }}>
                       <div
-                        className="w-4 rounded-t bg-slate-400 transition-all group-hover:brightness-110 sm:w-5 dark:bg-zinc-500"
+                        className="w-5 rounded-t bg-slate-400 transition-all group-hover:brightness-110 sm:w-7 dark:bg-zinc-500"
                         style={{ height: `${secPct}%` }}
                         title="sin MTP (tg128)"
                       />
                       <div
-                        className="w-4 rounded-t transition-all group-hover:brightness-110 sm:w-5"
+                        className="w-5 rounded-t transition-all group-hover:brightness-110 sm:w-7"
                         style={{
                           height: `${rawPct}%`,
                           backgroundColor: isP ? d.lab.lightHex : d.lab.hex,
@@ -222,7 +222,7 @@ function VerticalColumnChart({
                   ) : d.segments && d.segments.length > 0 ? (
                     <div className="flex w-full items-end justify-center" style={{ height: '80%' }}>
                       <div
-                        className={`flex w-8 flex-col-reverse overflow-hidden rounded-t transition-all group-hover:brightness-105 sm:w-10 ${
+                        className={`flex w-11 flex-col-reverse overflow-hidden rounded-t transition-all group-hover:brightness-105 sm:w-14 ${
                           isP ? 'opacity-55' : ''
                         }`}
                         style={{
@@ -239,7 +239,7 @@ function VerticalColumnChart({
                   ) : (
                     <div className="flex w-full items-end justify-center" style={{ height: '80%' }}>
                       <div
-                        className="w-8 rounded-t transition-all group-hover:brightness-110 sm:w-10"
+                        className="w-11 rounded-t transition-all group-hover:brightness-110 sm:w-14"
                         style={{
                           height: `${rawPct}%`,
                           backgroundColor: isP ? d.lab.lightHex : d.lab.hex,
@@ -255,7 +255,7 @@ function VerticalColumnChart({
           </div>
 
           {/* X-Axis Model Names Under Baseline */}
-          <div className="mt-2.5 flex gap-2.5 px-3">
+          <div className="mt-2.5 flex gap-3 px-4">
             {data.map((d, idx) => {
               const isP = d.progress.isPartial;
               return (
@@ -263,7 +263,7 @@ function VerticalColumnChart({
                   key={`x-${d.key}`}
                   href={d.href}
                   title={d.title}
-                  className="group flex min-w-[74px] flex-1 flex-col items-center text-center"
+                  className="group flex min-w-[92px] flex-1 flex-col items-center text-center"
                 >
                   <div className="flex items-center justify-center gap-1 font-mono-tech text-[10px]">
                     <span className="text-slate-400 dark:text-zinc-500">#{idx + 1}</span>
@@ -272,10 +272,10 @@ function VerticalColumnChart({
                       style={{ backgroundColor: isP ? d.lab.lightHex : d.lab.hex }}
                     />
                   </div>
-                  <span className="mt-0.5 line-clamp-2 max-w-[92px] text-[11px] font-semibold leading-tight text-slate-900 group-hover:text-red-600 dark:text-zinc-100 dark:group-hover:text-red-400">
+                  <span className="mt-0.5 line-clamp-2 max-w-[140px] text-[11px] font-semibold leading-tight text-slate-900 group-hover:text-red-600 dark:text-zinc-100 dark:group-hover:text-red-400">
                     {d.displayLabel}
                   </span>
-                  <span className="mt-0.5 line-clamp-1 max-w-[92px] font-mono-tech text-[9px] text-slate-500 dark:text-zinc-400">
+                  <span className="mt-0.5 line-clamp-1 max-w-[140px] font-mono-tech text-[9px] text-slate-500 dark:text-zinc-400">
                     {d.subLabel}
                   </span>
                   <PartialBadge progress={d.progress} />
@@ -823,8 +823,8 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
         </div>
       )}
 
-      {/* GROUP A: Primary Overview Vertical Charts (Score / Time per Task / Cost & Token Selector) */}
-      <div className="grid gap-5 xl:grid-cols-3">
+      {/* GROUP A: Primary Overview Vertical Charts (100% Full Width Stacked) */}
+      <div className="space-y-6">
         {/* Card 1: Vals Index vs General */}
         <ChartCardShell
           title={overviewMetric === 'intelligence' ? 'Vals Local Index' : 'Puntaje General'}
@@ -860,6 +860,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
             data={scoreChartData}
             maxValue={100}
             formatTick={(v) => String(Math.round(v))}
+            plotHeightPx={220}
           />
         </ChartCardShell>
 
@@ -881,6 +882,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
             data={timeChartData}
             maxValue={maxTaskDur}
             formatTick={(v) => `${Math.round(v)}s`}
+            plotHeightPx={220}
           />
         </ChartCardShell>
 
@@ -935,6 +937,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
             data={resourceChartData}
             maxValue={maxResource}
             formatTick={(v) => (resourceMetric === 'cost' ? formatUsd(v) : formatCompactTokens(v))}
+            plotHeightPx={220}
           />
         </ChartCardShell>
       </div>
@@ -981,11 +984,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
             </div>
           </div>
 
-          <div
-            className={`mt-5 grid gap-5 ${
-              domainView === 'grid' ? (compact ? 'lg:grid-cols-2' : 'lg:grid-cols-2') : 'grid-cols-1'
-            }`}
-          >
+          <div className="mt-5 grid grid-cols-1 gap-5">
             {visibleDomains.map((dom) => {
               const ranked = [...rows].sort((a, b) => (b.domainScores[dom.key] ?? -1) - (a.domainScores[dom.key] ?? -1));
               const domData: VerticalDatum[] = ranked.map((r) => {
@@ -1022,7 +1021,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
                       data={domData}
                       maxValue={100}
                       formatTick={(v) => `${Math.round(v)}%`}
-                      plotHeightPx={164}
+                      plotHeightPx={196}
                     />
                   </div>
                 </div>
@@ -1032,8 +1031,8 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
         </div>
       </div>
 
-      {/* GROUP C: Physical Speed (tg128 vs MTP) & Real 8K VRAM Vertical Charts */}
-      <div className="grid gap-5 lg:grid-cols-2">
+      {/* GROUP C: Physical Speed (tg128 vs MTP) & Real 8K VRAM Vertical Charts (100% Full Width Stacked) */}
+      <div className="space-y-6">
         <ChartCardShell
           title="Velocidad Local (tok/s)"
           subtitle="Gris: sin MTP (tg128) · Color lab: con MTP / Eval · Mayor a menor"
@@ -1053,6 +1052,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
             maxValue={maxSpeed}
             formatTick={(v) => `${Math.round(v)}`}
             dualBarLabel={true}
+            plotHeightPx={220}
           />
         </ChartCardShell>
 
@@ -1073,6 +1073,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
             data={vramChartData}
             maxValue={maxVram}
             formatTick={(v) => `${v.toFixed(0)}G`}
+            plotHeightPx={220}
           />
         </ChartCardShell>
       </div>
