@@ -263,7 +263,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description="Run AI-Portal Vals & Quant Benchmarks on Colab (T4/L4/A100/H100) and push to Homelab HTTP server"
     )
     parser.add_argument("--config", help="Optional JSON benchmark job spec (1 model)")
-    parser.add_argument("--queue", help="Optional JSON array or {models: [...]} queue file to run multiple models sequentially")
+    parser.add_argument(
+        "--queue",
+        "--batch",
+        dest="queue",
+        help="Optional JSON array or {models: [...]} queue file to run multiple models sequentially",
+    )
     parser.add_argument("--hf-repo", help="Hugging Face GGUF repository (e.g. unsloth/Qwen3.5-9B-GGUF)")
     parser.add_argument("--hf-base-repo", help="Optional upstream HF base model repo")
     parser.add_argument("--quants", nargs="+", help="GGUF filenames to benchmark (first acts as reference if is_reference unset)")

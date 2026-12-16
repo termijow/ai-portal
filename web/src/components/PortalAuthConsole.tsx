@@ -149,7 +149,7 @@ export function PortalAuthConsole({ siteUrl }: PortalAuthConsoleProps) {
   };
 
   const runnerCmd = newlyCreatedToken
-    ? `python3 -m runner.colab_run_and_push --batch runner/batches/v1_batch1.json --setup-llama --server-url ${siteUrl} --api-key ${newlyCreatedToken}`
+    ? `python3 -m runner.colab_run_and_push --queue runner/batches/v1_batch1.json --setup-llama --server-url ${siteUrl} --api-key ${newlyCreatedToken}`
     : `export AI_PORTAL_API_KEY="TU_TOKEN_AIP" && ai arena --suite vals --push-portal`;
 
   return (
