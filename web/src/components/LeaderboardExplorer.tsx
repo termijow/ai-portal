@@ -10,6 +10,7 @@ interface LeaderboardExplorerProps {
 
 type SortField = 'overall' | 'quality' | 'speed' | 'vram' | 'params';
 type ViewMode = 'all_quants' | 'sweet_spot';
+type SizeFilter = 'all' | 'edge_3b' | 'mid_10b' | 'large_35b' | 'moe' | 'dense';
 
 interface LeaderboardRow {
   model: ModelRecord;
@@ -20,9 +21,22 @@ interface LeaderboardRow {
 export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt }: LeaderboardExplorerProps) {
   const { models, isLive, generatedAt, summary } = useLiveModels(initialModels);
   const [search, setSearch] = useState('');
+  const [labFilter, setLabFilter] = useState<string>('all');
+  const [sizeFilter, setSizeFilter] = useState<SizeFilter>('all');
   const [vramFilter, setVramFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortField>('overall');
   const [viewMode, setViewMode] = useState<ViewMode>('all_quants');
+
+  const availableLabs = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const m of models) {
+      const lab = resolveLabProfile(m.creator, m.name, m.hf_base_repo);
+      if (!map.has(lab.id)) map.set(lab.id, lab.label);
+    }
+    return Array.from(map.entries())
+      .map(([id, label]) => ({ id, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [models]);
 
   const totalModels = summary?.total_models ?? models.length;
   const totalQuants = summary?.total_quants ?? models.reduce((acc, m) => acc + m.quants.length, 0);
@@ -37,14 +51,27 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
     const list: LeaderboardRow[] = [];
 
     for (const model of models) {
+      const lab = resolveLabProfile(model.creator, model.name, model.hf_base_repo);
+      if (labFilter !== 'all' && lab.id !== labFilter) continue;
+
+      const p = model.architecture.params_b;
+      if (sizeFilter === 'edge_3b' && p > 3.1) continue;
+      if (sizeFilter === 'mid_10b' && (p <= 3.1 || p > 10.5)) continue;
+      if (sizeFilter === 'large_35b' && p <= 10.5) continue;
+      if (sizeFilter === 'moe' && !model.architecture.is_moe) continue;
+      if (sizeFilter === 'dense' && model.architecture.is_moe) continue;
+
       const modelMatches =
         !query ||
         model.name.toLowerCase().includes(query) ||
         model.creator.toLowerCase().includes(query) ||
+        lab.label.toLowerCase().includes(query) ||
         model.tags.some((t) => t.toLowerCase().includes(query));
 
       const fittingQuants =
-        tier === null ? model.quants : model.quants.filter((q) => q.fits_tiers_8k_gb.includes(tier));
+        tier === null
+          ? model.quants
+          : model.quants.filter((q) => q.fits_tiers_8k_gb.includes(tier) || q.vram_total_8k_mib / 1024 <= tier);
 
       if (fittingQuants.length === 0) continue;
 
@@ -101,7 +128,7 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
     });
 
     return list;
-  }, [models, search, vramFilter, sortBy, viewMode]);
+  }, [models, search, labFilter, sizeFilter, vramFilter, sortBy, viewMode]);
 
   return (
     <div>
@@ -150,24 +177,53 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar Qwen, Gemma, Q8_0, unsloth..."
-              className="w-64 rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono-tech text-xs text-slate-900 placeholder:text-slate-400 focus:border-red-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500"
+              placeholder="Buscar modelo, empresa, quant..."
+              className="w-56 rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono-tech text-xs text-slate-900 placeholder:text-slate-400 focus:border-red-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500"
             />
+
+            <select
+              value={labFilter}
+              onChange={(e) => setLabFilter(e.target.value)}
+              aria-label="Filtrar por empresa o laboratorio"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono-tech text-xs text-slate-900 focus:border-red-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
+            >
+              <option value="all">Todas las empresas</option>
+              {availableLabs.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={sizeFilter}
+              onChange={(e) => setSizeFilter(e.target.value as SizeFilter)}
+              aria-label="Filtrar por tamaño de parámetros o arquitectura"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono-tech text-xs text-slate-900 focus:border-red-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
+            >
+              <option value="all">Cualquier tamaño</option>
+              <option value="edge_3b">≤ 3B (Edge)</option>
+              <option value="mid_10b">3B – 10B</option>
+              <option value="large_35b">10B – 35B</option>
+              <option value="moe">Solo MoE</option>
+              <option value="dense">Solo Densos</option>
+            </select>
 
             <select
               value={vramFilter}
               onChange={(e) => setVramFilter(e.target.value)}
               aria-label="Filtrar por VRAM disponible"
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono-tech text-xs text-slate-900 focus:border-red-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono-tech text-xs text-slate-900 focus:border-red-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
             >
-              <option value="all">Todas las GPUs ({viewMode === 'all_quants' ? 'Todas las quants' : 'Sweet Spot'})</option>
-              <option value="4">Cabe en 4 GB VRAM</option>
-              <option value="6">Cabe en 6 GB VRAM</option>
-              <option value="8">Cabe en 8 GB VRAM</option>
-              <option value="12">Cabe en 12 GB VRAM</option>
-              <option value="16">Cabe en 16 GB VRAM</option>
-              <option value="24">Cabe en 24 GB VRAM</option>
-              <option value="48">Cabe en 48 GB VRAM</option>
+              <option value="all">Todas las GPUs</option>
+              <option value="4">≤ 4 GB VRAM</option>
+              <option value="6">≤ 6 GB VRAM</option>
+              <option value="8">≤ 8 GB VRAM</option>
+              <option value="12">≤ 12 GB VRAM</option>
+              <option value="16">≤ 16 GB VRAM</option>
+              <option value="24">≤ 24 GB VRAM</option>
+              <option value="32">≤ 32 GB VRAM</option>
+              <option value="48">≤ 48 GB VRAM</option>
             </select>
 
             <div className="inline-flex flex-wrap gap-1.5 font-mono-tech text-[11px]">

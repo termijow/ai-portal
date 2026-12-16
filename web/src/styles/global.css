@@ -38,7 +38,8 @@
   }
 
   body {
-    font-family: "Poppins", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
     background-color: var(--portal-canvas);
     color: var(--portal-ink);
     -webkit-font-smoothing: antialiased;

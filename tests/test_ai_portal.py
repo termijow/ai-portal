@@ -805,6 +805,8 @@ class KVStore:
 
         # 2. SSE stream emitting the 47-char loop aborts early (< 30 chunks of 100), stops VendingSim,
         # and forwards anti-loop sampling flags (presence_penalty, min_p, top_p, top_k, repeat_penalty, seed)
+        import time
+
         call_count = 0
         max_chunks_sent = 0
         seen_payloads: list[dict[str, object]] = []
@@ -826,6 +828,7 @@ class KVStore:
                         self.wfile.write(f"data: {json.dumps(ev)}\n\n".encode("utf-8"))
                         self.wfile.flush()
                         sent += 1
+                        time.sleep(0.005)
                     self.wfile.write(b"data: [DONE]\n\n")
                     self.wfile.flush()
                 except (BrokenPipeError, ConnectionResetError):
