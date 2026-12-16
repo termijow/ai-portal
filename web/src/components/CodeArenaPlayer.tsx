@@ -88,7 +88,8 @@ function InteractiveHtmlTaskCard({
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/50">
+    <div className="chamfer-panel-frame">
+      <div className="chamfer-panel-inner p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3.5 dark:border-zinc-800">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -154,7 +155,7 @@ function InteractiveHtmlTaskCard({
             </span>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-slate-300 bg-black dark:border-zinc-700">
+          <div className="chamfer-panel-frame overflow-hidden">
             <iframe
               key={`${task.id}-${runNonce}`}
               title={`Demo interactiva ${task.id} (${model.name} ${quant.quant_name})`}
@@ -166,13 +167,14 @@ function InteractiveHtmlTaskCard({
           </div>
 
           {showSource && hasHtml && (
-            <div className="rounded-xl border border-slate-200 bg-slate-900 p-4 dark:border-zinc-700 dark:bg-[#07070A]">
+            <div className="chamfer-panel-frame">
+              <div className="chamfer-panel-inner !bg-slate-900 p-4 dark:!bg-[#07070A]">
               <div className="mb-2 flex items-center justify-between font-mono-tech text-[11px] text-zinc-400">
                 <span>HTML generado por {model.name} ({quant.quant_name})</span>
                 <button
                   type="button"
                   onClick={copySource}
-                  className="rounded bg-white px-2.5 py-1 text-[10px] font-bold text-slate-900 hover:bg-zinc-200"
+                  className="chamfer-pill bg-white px-2.5 py-1 text-[10px] font-bold text-slate-900 hover:bg-zinc-200"
                 >
                   {copiedHtml ? '✓ Copiado' : 'Copiar HTML'}
                 </button>
@@ -180,11 +182,13 @@ function InteractiveHtmlTaskCard({
               <pre className="max-h-72 overflow-auto font-mono-tech text-[11px] leading-relaxed text-zinc-200">
                 {task.artifact_html}
               </pre>
+              </div>
             </div>
           )}
         </div>
       ) : (
-        <div className="mt-4 rounded-xl border border-dashed border-amber-300 bg-amber-50/70 p-4 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/20 dark:text-amber-200">
+        <div className="chamfer-panel-frame mt-4 !bg-amber-300 dark:!bg-amber-500/40">
+          <div className="chamfer-panel-inner !bg-amber-50/90 p-4 text-xs text-amber-900 dark:!bg-amber-950/30 dark:text-amber-200">
           <div className="font-semibold">
             Este benchmark se corrió antes de habilitar el guardado del HTML jugable.
           </div>
@@ -202,6 +206,7 @@ function InteractiveHtmlTaskCard({
             >
               {copiedCmd ? '✓ Copiado' : 'Copiar'}
             </button>
+          </div>
           </div>
         </div>
       )}
@@ -237,6 +242,7 @@ function InteractiveHtmlTaskCard({
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }
@@ -253,7 +259,8 @@ function PythonSuiteTaskCard({ task }: { task: EvalTaskDetailItem }) {
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
+    <div className="chamfer-panel-frame">
+      <div className="chamfer-panel-inner p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono-tech text-[10px] font-bold uppercase text-blue-700 dark:border-blue-500/35 dark:bg-blue-500/10 dark:text-blue-300">
@@ -324,6 +331,7 @@ function PythonSuiteTaskCard({ task }: { task: EvalTaskDetailItem }) {
           </pre>
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -109,10 +109,8 @@ export function PlugAndPlayConfigurator({
 
   if (!currentModel || !currentQuant || !built) {
     return (
-      <section
-        id="plug-and-play"
-        className="rounded-xl border border-slate-200 bg-white p-6 text-center sm:p-10 dark:border-zinc-800 dark:bg-[#111114]"
-      >
+      <section id="plug-and-play" className="chamfer-card-frame">
+        <div className="chamfer-card-inner p-6 text-center sm:p-10">
         <span className="font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
           PLUG &amp; PLAY CONFIGURATOR // WAITING FOR BENCHMARKS
         </span>
@@ -122,6 +120,7 @@ export function PlugAndPlayConfigurator({
         <p className="mx-auto mt-2 max-w-xl text-xs text-slate-600 dark:text-zinc-300">
           En cuanto envíes el resultado de tu primer benchmark al portal, aquí se habilitará la calculadora exacta de capas GPU (<code className="font-mono-tech text-emerald-700 dark:text-emerald-300">-ngl</code>), KV cache y descarga directa de <code className="font-mono-tech text-red-600 dark:text-red-300">.conf</code>.
         </p>
+        </div>
       </section>
     );
   }
@@ -310,9 +309,8 @@ export function PlugAndPlayConfigurator({
       </div>
 
       {/* Inner Verification & Command Sub-Panel (Section 5.C) */}
-      <div
-        className="mt-6 space-y-5 rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-7 dark:border-zinc-800 dark:bg-zinc-900/60"
-      >
+      <div className="chamfer-panel-frame mt-6">
+        <div className="chamfer-panel-inner space-y-5 p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-zinc-800">
           <div className="font-mono-tech text-xs text-slate-500 dark:text-zinc-400">
             PESOS <span className="font-semibold text-slate-900 dark:text-white">{(est.weightsMib / 1024).toFixed(2)} GB</span> · KV{' '}
@@ -342,7 +340,8 @@ export function PlugAndPlayConfigurator({
         </div>
 
         {est.needsCloudUpgrade && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50/70 p-4 dark:border-red-500/35 dark:bg-red-950/25">
+          <div className="chamfer-panel-frame !bg-red-300 dark:!bg-red-500/40">
+            <div className="chamfer-panel-inner flex flex-wrap items-center justify-between gap-3 !bg-red-50/90 p-4 dark:!bg-red-950/30">
             <div className="text-xs text-slate-700 dark:text-zinc-200">
               <strong className="font-syne text-sm text-slate-950 dark:text-white">¿Excede tu GPU de {vramGb} GB?</strong>{' '}
               Lanza <code className="font-mono-tech text-red-600 dark:text-red-300">{currentQuant.gguf_file}</code> con 100% GPU VRAM en nube dedicada:
@@ -364,6 +363,7 @@ export function PlugAndPlayConfigurator({
               >
                 {SITE_CONFIG.affiliates.vastai.label}
               </a>
+            </div>
             </div>
           </div>
         )}
@@ -421,7 +421,7 @@ export function PlugAndPlayConfigurator({
           </div>
         </div>
 
-        <pre className="max-h-80 overflow-x-auto rounded-xl border border-slate-200 bg-slate-900 p-4 font-mono-tech text-xs leading-relaxed text-zinc-100 dark:border-zinc-800 dark:bg-[#07070A]">
+        <pre className="chamfer-panel-inner max-h-80 overflow-x-auto !bg-slate-900 p-4 font-mono-tech text-xs leading-relaxed text-zinc-100 dark:!bg-[#07070A]">
           <code>{codeToDisplay}</code>
         </pre>
 
@@ -437,6 +437,7 @@ export function PlugAndPlayConfigurator({
           >
             Descarga directa GGUF en Hugging Face ↗
           </a>
+        </div>
         </div>
       </div>
       </div>

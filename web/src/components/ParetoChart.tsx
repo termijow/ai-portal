@@ -92,7 +92,8 @@ export function ParetoChart({ quants, selectedQuant, onSelectQuant }: ParetoChar
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-zinc-800 dark:bg-[#07070A]">
+      <div className="chamfer-panel-frame">
+        <div className="chamfer-panel-inner overflow-x-auto !bg-slate-50 p-3 dark:!bg-[#07070A]">
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full min-w-[520px] select-none">
           {yTicks.map((yt) => {
             const y = toY(yt);
@@ -167,10 +168,12 @@ export function ParetoChart({ quants, selectedQuant, onSelectQuant }: ParetoChar
             );
           })}
         </svg>
+        </div>
       </div>
 
       {activeQuant && (
-        <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono-tech text-xs sm:grid-cols-5 dark:border-zinc-800 dark:bg-zinc-900/70">
+        <div className="chamfer-panel-frame mt-4">
+          <div className="chamfer-panel-inner grid grid-cols-2 gap-3 p-4 font-mono-tech text-xs sm:grid-cols-5">
           <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950">
             <span className="text-[10px] uppercase text-slate-500 dark:text-zinc-400">Quant</span>
             <p className="mt-0.5 font-bold text-red-600 dark:text-red-300">{activeQuant.quant_name}</p>
@@ -194,6 +197,7 @@ export function ParetoChart({ quants, selectedQuant, onSelectQuant }: ParetoChar
             <p className="mt-0.5 font-bold text-amber-700 dark:text-amber-300">
               {(activeQuant.vram_total_8k_mib / 1024).toFixed(2)} GB
             </p>
+          </div>
           </div>
         </div>
       )}

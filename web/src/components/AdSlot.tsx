@@ -12,17 +12,17 @@ export function AdSlot({ slotKey, label = 'Espacio Publicitario / Patrocinio', f
 
   if (ads.enabled) {
     return (
-      <div
-        className={`my-6 flex w-full items-center justify-center rounded-xl border border-slate-200 bg-white p-3 dark:border-zinc-800 dark:bg-[#111114] ${minHeight}`}
-      >
-        <ins
-          className="adsbygoogle block w-full"
-          style={{ display: 'block' }}
-          data-ad-client={ads.adsensePublisherId}
-          data-ad-slot={ads.slots[slotKey]}
-          data-ad-format="auto"
-          data-full-width-responsive="true"
-        />
+      <div className="chamfer-card-frame my-6 w-full">
+        <div className={`chamfer-card-inner flex w-full items-center justify-center p-3 ${minHeight}`}>
+          <ins
+            className="adsbygoogle block w-full"
+            style={{ display: 'block' }}
+            data-ad-client={ads.adsensePublisherId}
+            data-ad-slot={ads.slots[slotKey]}
+            data-ad-format="auto"
+            data-full-width-responsive="true"
+          />
+        </div>
       </div>
     );
   }
@@ -32,10 +32,8 @@ export function AdSlot({ slotKey, label = 'Espacio Publicitario / Patrocinio', f
   }
 
   return (
-    <aside
-      aria-label={label}
-      className={`my-6 flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-4 text-center dark:border-zinc-800 dark:bg-[#111114] ${minHeight}`}
-    >
+    <aside aria-label={label} className="chamfer-panel-frame my-6">
+      <div className={`chamfer-panel-inner flex flex-col items-center justify-center px-5 py-4 text-center ${minHeight}`}>
       <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
         Espacio Patrocinado // {slotKey}
       </span>
@@ -43,6 +41,7 @@ export function AdSlot({ slotKey, label = 'Espacio Publicitario / Patrocinio', f
         Activa tu <code className="font-mono-tech text-slate-900 dark:text-zinc-200">ca-pub-...</code> en{' '}
         <code className="font-mono-tech text-red-600 dark:text-red-300">src/config/site.config.ts</code> para monetizar sin degradar CLS.
       </p>
+      </div>
     </aside>
   );
 }

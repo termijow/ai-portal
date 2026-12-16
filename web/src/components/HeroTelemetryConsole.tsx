@@ -71,16 +71,16 @@ export function HeroTelemetryConsole({ models: propModels, initialModels }: Prop
             Changelog de Benchmarks
           </h2>
           <p className="text-xs text-slate-500 dark:text-zinc-400">
-            Últimas evaluaciones verificadas en hardware local y Colab
+            Últimas evaluaciones verificadas en hardware local y GPU CUDA
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono-tech text-[11px] font-medium ${
+            className={`chamfer-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 font-mono-tech text-[11px] font-medium ${
               isLive
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300'
-                : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400'
+                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                : 'bg-slate-100 text-slate-600 dark:bg-zinc-900 dark:text-zinc-400'
             }`}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-slate-400'}`} />
@@ -163,13 +163,15 @@ export function HeroTelemetryConsole({ models: propModels, initialModels }: Prop
           })}
         </div>
       ) : (
-        <div className="mt-4 rounded-lg border border-dashed border-slate-200 bg-slate-50 p-5 text-xs text-slate-600 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-400">
+        <div className="chamfer-panel-frame mt-4">
+          <div className="chamfer-panel-inner p-5 text-xs text-slate-600 dark:text-zinc-400">
           <div className="font-semibold text-slate-900 dark:text-white">
             Historial listo para tu primera ejecución
           </div>
           <p className="mt-1 leading-relaxed">
-            Ejecuta el runner en Google Colab o desde <code className="text-red-600 dark:text-red-400">ai-cli</code> para registrar resultados aquí automáticamente en tiempo real.
+            Ejecuta el runner en servidor GPU CUDA o desde <code className="text-red-600 dark:text-red-400">ai-cli</code> para registrar resultados aquí automáticamente en tiempo real.
           </p>
+          </div>
         </div>
       )}
 

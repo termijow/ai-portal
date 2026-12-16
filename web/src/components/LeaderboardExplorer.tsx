@@ -106,19 +106,22 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
   return (
     <div>
       {totalModels === 0 ? (
-        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-mono-tech text-xs text-red-800 dark:border-red-500/40 dark:bg-red-950/20 dark:text-red-200">
+        <div className="chamfer-panel-frame mb-6 !bg-red-300 dark:!bg-red-500/40">
+          <div className="chamfer-panel-inner !bg-red-50 px-4 py-3 font-mono-tech text-xs text-red-800 dark:!bg-red-950/30 dark:text-red-200">
           <strong>[CATÁLOGO LIMPIO — LISTO PARA PRIMER BENCHMARK]</strong>{' '}
           {isLive
             ? 'Aún no se han recibido mediciones en /api/benchmarks.'
             : 'Sincronizando con el servidor... o catálogo vacío.'}{' '}
-          Ejecuta <code className="font-semibold text-slate-950 dark:text-white">runner/quant_benchmark.ipynb</code> en Google Colab o{' '}
+          Ejecuta el <a href="/intelligence/" className="font-semibold underline text-slate-950 dark:text-white">runner CUDA</a> o{' '}
           <code className="text-emerald-700 dark:text-emerald-300">ai arena --suite vals --push-portal</code> para publicar tu primera medición real.
+          </div>
         </div>
       ) : verifiedModels === 0 ? (
-        <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-mono-tech text-xs text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300">
+        <div className="chamfer-panel-frame mb-6 !bg-amber-300 dark:!bg-amber-500/40">
+          <div className="chamfer-panel-inner !bg-amber-50 px-4 py-3 font-mono-tech text-xs text-amber-800 dark:!bg-amber-950/25 dark:text-amber-300">
           <strong>[TELEMETRÍA DEMO CALIBRADA]</strong> El catálogo actual usa registros{' '}
-          <code className="font-semibold text-slate-950 dark:text-white">seed_demo_calibrated</code>. Ejecuta{' '}
-          <code className="font-semibold text-slate-950 dark:text-white">runner/quant_benchmark.ipynb</code> en Google Colab Pro para añadir mediciones CUDA reales (<code className="text-emerald-700 dark:text-emerald-300">colab_cuda_verified</code>).
+          <code className="font-semibold text-slate-950 dark:text-white">seed_demo_calibrated</code>. Ejecuta el runner CUDA para añadir mediciones reales verificadas.
+          </div>
         </div>
       ) : null}
 
@@ -265,13 +268,13 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
                           {model.name}
                         </a>
                         <span
-                          className={`rounded border px-2 py-0.5 font-mono-tech text-[10px] font-bold uppercase ${
+                          className={`chamfer-badge px-2 py-0.5 font-mono-tech text-[10px] font-bold uppercase ${
                             isVerified
-                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
-                              : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300'
+                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                              : 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
                           }`}
                         >
-                          {isVerified ? 'Colab CUDA' : 'Seed Demo'}
+                          {isVerified ? 'GPU CUDA' : 'Seed Demo'}
                         </span>
                         {progress.isPartial && (
                           <span
@@ -368,7 +371,7 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
                   Catálogo limpio esperando tu primer benchmark real. Ejecuta{' '}
                   <code className="text-emerald-700 dark:text-emerald-300">ai arena --suite vals --push-portal</code> o lanza{' '}
                   <a href="/intelligence/" className="font-semibold text-red-600 underline hover:text-red-700 dark:text-red-400 dark:hover:text-white">
-                    Colab Runner
+                    Panel Vals Index
                   </a>
                   .
                 </>

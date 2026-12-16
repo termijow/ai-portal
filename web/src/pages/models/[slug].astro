@@ -49,21 +49,22 @@ const structuredData = {
         <span class="text-slate-800 dark:text-zinc-200">{model.name}</span>
       </nav>
 
-      <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-6 sm:p-8 dark:border-zinc-800 dark:bg-[#111114]">
+      <div class="chamfer-card-frame">
+        <div class="chamfer-card-inner p-6 sm:p-8">
         <div class="flex flex-wrap items-start justify-between gap-6">
           <div class="max-w-3xl">
             <div class="flex flex-wrap items-center gap-2.5">
               <h1 class="font-syne text-3xl font-bold text-slate-950 sm:text-4xl dark:text-white">{model.name}</h1>
               <span
-                class={`rounded-md border px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold uppercase ${
+                class={`chamfer-badge px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold uppercase ${
                   isVerified
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
-                    : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300'
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                    : 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
                 }`}
               >
-                {isVerified ? 'Colab CUDA Verificado' : 'Seed Demo Calibrado'}
+                {isVerified ? 'GPU CUDA Verificada' : 'Seed Calibrado'}
               </span>
-              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-0.5 font-mono-tech text-[10px] text-slate-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+              <span class="chamfer-badge bg-slate-100 px-2.5 py-0.5 font-mono-tech text-[10px] text-slate-700 dark:bg-zinc-900 dark:text-zinc-300">
                 {model.architecture.license}
               </span>
             </div>
@@ -97,23 +98,30 @@ const structuredData = {
           </div>
 
           <div class="grid grid-cols-2 gap-3 font-mono-tech sm:grid-cols-3">
-            <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/70">
-              <div class="text-[10px] uppercase text-slate-500 dark:text-zinc-400">Sweet Spot</div>
-              <div class="mt-1 text-base font-bold text-red-600 dark:text-red-300">{model.sweet_spot_quant}</div>
-            </div>
-            <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/70">
-              <div class="text-[10px] uppercase text-slate-500 dark:text-zinc-400">Geometría KV</div>
-              <div class="mt-1 text-base font-bold text-slate-950 dark:text-white">
-                {model.architecture.num_layers}L · {model.architecture.num_kv_heads}H
+            <div class="chamfer-panel-frame">
+              <div class="chamfer-panel-inner px-4 py-3">
+                <div class="text-[10px] uppercase text-slate-500 dark:text-zinc-400">Sweet Spot</div>
+                <div class="mt-1 text-base font-bold text-red-600 dark:text-red-300">{model.sweet_spot_quant}</div>
               </div>
             </div>
-            <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/70">
-              <div class="text-[10px] uppercase text-slate-500 dark:text-zinc-400">Ctx Máx</div>
-              <div class="mt-1 text-base font-bold text-emerald-700 dark:text-emerald-300">
-                {(model.architecture.context_limit / 1024).toFixed(0)}K
+            <div class="chamfer-panel-frame">
+              <div class="chamfer-panel-inner px-4 py-3">
+                <div class="text-[10px] uppercase text-slate-500 dark:text-zinc-400">Geometría KV</div>
+                <div class="mt-1 text-base font-bold text-slate-950 dark:text-white">
+                  {model.architecture.num_layers}L · {model.architecture.num_kv_heads}H
+                </div>
+              </div>
+            </div>
+            <div class="chamfer-panel-frame">
+              <div class="chamfer-panel-inner px-4 py-3">
+                <div class="text-[10px] uppercase text-slate-500 dark:text-zinc-400">Ctx Máx</div>
+                <div class="mt-1 text-base font-bold text-emerald-700 dark:text-emerald-300">
+                  {(model.architecture.context_limit / 1024).toFixed(0)}K
+                </div>
               </div>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </div>

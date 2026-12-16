@@ -22,7 +22,7 @@ const DOMAINS: DomainMeta[] = [
   { key: 'code', label: 'Código & App Arena', short: 'Cód.', weightPct: 22, desc: 'Python, SQLite, Motor KV y Juego Snake HTML5' },
   { key: 'math', label: 'Matemáticas', short: 'Mat.', weightPct: 16, desc: 'Álgebra, probabilidad y conteo' },
   { key: 'reasoning', label: 'Razonamiento', short: 'Razón.', weightPct: 16, desc: 'Lógica formal y traza de estado' },
-  { key: 'commerce', label: 'Sim. Capital ($500→$)', short: 'Cap.$', weightPct: 14, desc: 'Vending-Bench local 8 días ($500 USD)' },
+  { key: 'commerce', label: 'Sim. Capital ($500→$)', short: 'Cap.$', weightPct: 14, desc: 'Simulador económico autónomo de 8 días ($500 USD)' },
   { key: 'writing', label: 'Redacción (IFEval)', short: 'Redac.', weightPct: 12, desc: 'Síntesis fiel ES/EN bajo reglas' },
   { key: 'knowledge', label: 'Conocimiento Técnico', short: 'Conoc.', weightPct: 10, desc: 'Sistemas, redes, física y LLMs' },
   { key: 'agentic', label: 'Agéntico & JSON', short: 'JSON', weightPct: 10, desc: 'Esquemas estrictos y tool calls' },
@@ -276,13 +276,14 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
   return (
     <div className="space-y-8">
       {/* Live status bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-mono-tech text-[11px] dark:border-zinc-800 dark:bg-[#111114]">
+      <div className="chamfer-panel-frame">
+        <div className="chamfer-panel-inner flex flex-wrap items-center justify-between gap-3 !bg-white px-4 py-2.5 font-mono-tech text-[11px] dark:!bg-[#111114]">
         <div className="flex flex-wrap items-center gap-3">
           <span
-            className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-bold uppercase ${
+            className={`chamfer-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 font-bold uppercase ${
               liveStatus === 'live'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
-                : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300'
+                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                : 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
             }`}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${liveStatus === 'live' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
@@ -292,7 +293,7 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
             Endpoint: <code className="text-red-600 dark:text-red-300">{siteUrl}/api/benchmarks/submit</code>
           </span>
           <a href="/methodology/" className="text-slate-700 underline hover:text-slate-950 dark:text-zinc-300 dark:hover:text-white">
-            Ver Protocolo &amp; Comparativa AA →
+            Ver Especificación de Benchmarks →
           </a>
         </div>
 
@@ -303,11 +304,13 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
         >
           {liveStatus === 'syncing' ? 'Sincronizando...' : '↻ Actualizar en vivo'}
         </button>
+        </div>
       </div>
 
       {/* Top Executive KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-red-200 bg-red-50/70 p-5 dark:border-red-500/40 dark:bg-red-950/20">
+        <div className="chamfer-card-frame !bg-red-300 dark:!bg-red-500/45">
+          <div className="chamfer-card-inner h-full !bg-red-50/80 p-5 dark:!bg-[#1b0b0c]">
           <div className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
             #1 PUNTAJE GENERAL
           </div>
@@ -331,9 +334,11 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
               Esperando primer benchmark real...
             </div>
           )}
+          </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-card-frame">
+          <div className="chamfer-card-inner h-full p-5">
           <div className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">
             #1 VALS INDEX (7 ÁREAS)
           </div>
@@ -357,9 +362,11 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
               26 tareas (Python, SQLite, IFEval, Capital Sim)
             </div>
           )}
+          </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-card-frame">
+          <div className="chamfer-card-inner h-full p-5">
           <div className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
             #1 SIM. CAPITAL ($500 → $)
           </div>
@@ -386,9 +393,11 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
               Capital inicial $500 USD / 8 días
             </div>
           )}
+          </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-card-frame">
+          <div className="chamfer-card-inner h-full p-5">
           <div className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
             MÁXIMA VELOCIDAD MEDIDA
           </div>
@@ -412,11 +421,13 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
               Techo local ≤ 32 GB RAM+VRAM
             </div>
           )}
+          </div>
         </div>
       </div>
 
       {/* Filters & Controls Bar */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111114]">
+      <div className="chamfer-card-frame">
+        <div className="chamfer-card-inner p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2.5">
             <input
@@ -512,11 +523,13 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
             ))}
           </div>
         </div>
+        </div>
       </div>
 
       {/* 2-Column Visual Analytics: Scatter Plot + 7-Domain Radar */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-7 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-card-frame lg:col-span-7">
+          <div className="chamfer-card-inner h-full p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
@@ -635,10 +648,12 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
           <p className="mt-3 font-mono-tech text-[11px] text-slate-500 dark:text-zinc-400">
             Haz clic en cualquier punto o fila para fijar hasta 3 variantes en el comparador multi-dominio e inspeccionar sus tokens/costos abajo.
           </p>
+          </div>
         </div>
 
         {/* 7-Domain Radar */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-5 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-card-frame lg:col-span-5">
+          <div className="chamfer-card-inner h-full p-5 sm:p-6">
           <div className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
             PERFIL VALS 7 DOMINIOS (0–100)
           </div>
@@ -723,11 +738,13 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
               })}
             </div>
           )}
+          </div>
         </div>
       </div>
 
       {/* Main Comparison Table */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-zinc-800 dark:bg-[#111114]">
+      <div className="chamfer-card-frame">
+        <div className="chamfer-card-inner p-5 sm:p-7">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
@@ -878,16 +895,18 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
           {filteredRows.length === 0 && (
             <div className="py-10 text-center font-mono-tech text-xs text-slate-500 dark:text-zinc-400">
               {dataset.models.length === 0
-                ? 'Catálogo limpio (0 modelos placeholder). Ejecuta tu primer benchmark abajo en Colab o con ai-cli y pulsa ↻ Actualizar en vivo.'
+                ? 'Catálogo limpio (0 modelos placeholder). Ejecuta tu primer benchmark abajo con el runner CUDA o con ai-cli y pulsa ↻ Actualizar en vivo.'
                 : 'No hay resultados que coincidan con los filtros activos.'}
             </div>
           )}
+        </div>
         </div>
       </div>
 
       {/* Selected Variant Detailed Spec + Per-Task Telemetry Inspector */}
       {focusRow && (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-card-frame">
+          <div className="chamfer-card-inner p-6">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 dark:border-zinc-800">
             <div>
               <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
@@ -903,21 +922,27 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
               </p>
             </div>
             <div className="flex flex-wrap gap-3 font-mono-tech text-xs">
-              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900/70">
-                <div className="text-[10px] text-slate-500 dark:text-zinc-500">TOKENS (IN / OUT / THINK)</div>
-                <div className="font-bold text-slate-950 dark:text-white">
-                  {(focusRow.quant.total_input_tokens ?? 0).toLocaleString()} / {(focusRow.quant.total_output_tokens ?? 0).toLocaleString()}
-                  {(focusRow.quant.total_reasoning_tokens ?? 0) > 0 ? ` (💭 ${(focusRow.quant.total_reasoning_tokens ?? 0).toLocaleString()})` : ''}
+              <div className="chamfer-panel-frame">
+                <div className="chamfer-panel-inner px-3 py-2">
+                  <div className="text-[10px] text-slate-500 dark:text-zinc-500">TOKENS (IN / OUT / THINK)</div>
+                  <div className="font-bold text-slate-950 dark:text-white">
+                    {(focusRow.quant.total_input_tokens ?? 0).toLocaleString()} / {(focusRow.quant.total_output_tokens ?? 0).toLocaleString()}
+                    {(focusRow.quant.total_reasoning_tokens ?? 0) > 0 ? ` (💭 ${(focusRow.quant.total_reasoning_tokens ?? 0).toLocaleString()})` : ''}
+                  </div>
                 </div>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900/70">
-                <div className="text-[10px] text-slate-500 dark:text-zinc-500">COSTO SIMULADO ($1/$5 1M)</div>
-                <div className="font-bold text-emerald-700 dark:text-emerald-300">${(focusRow.quant.simulated_cost_usd_1_5 ?? 0).toFixed(5)} USD</div>
+              <div className="chamfer-panel-frame">
+                <div className="chamfer-panel-inner px-3 py-2">
+                  <div className="text-[10px] text-slate-500 dark:text-zinc-500">COSTO SIMULADO ($1/$5 1M)</div>
+                  <div className="font-bold text-emerald-700 dark:text-emerald-300">${(focusRow.quant.simulated_cost_usd_1_5 ?? 0).toFixed(5)} USD</div>
+                </div>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900/70">
-                <div className="text-[10px] text-slate-500 dark:text-zinc-500">DURACIÓN EVAL &amp; TTFT</div>
-                <div className="font-bold text-amber-700 dark:text-amber-300">
-                  {(focusRow.quant.total_eval_duration_s ?? 0).toFixed(1)}s · {focusRow.quant.ttft_ms.toFixed(0)}ms
+              <div className="chamfer-panel-frame">
+                <div className="chamfer-panel-inner px-3 py-2">
+                  <div className="text-[10px] text-slate-500 dark:text-zinc-500">DURACIÓN EVAL &amp; TTFT</div>
+                  <div className="font-bold text-amber-700 dark:text-amber-300">
+                    {(focusRow.quant.total_eval_duration_s ?? 0).toFixed(1)}s · {focusRow.quant.ttft_ms.toFixed(0)}ms
+                  </div>
                 </div>
               </div>
             </div>
@@ -978,45 +1003,51 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
             </div>
           ) : (
             <p className="mt-4 font-mono-tech text-xs text-slate-500 dark:text-zinc-500">
-              Este registro corresponde a un preset calibrado o previo al trazado granular. Ejecuta en Colab o con <code className="text-slate-700 dark:text-zinc-300">ai arena --suite vals</code> para ver métricas tarea por tarea aquí.
+              Este registro corresponde a un preset calibrado o previo al trazado granular. Ejecuta con el runner CUDA o con <code className="text-slate-700 dark:text-zinc-300">ai arena --suite vals</code> para ver métricas tarea por tarea aquí.
             </p>
           )}
+          </div>
         </div>
       )}
 
       {/* GPU Bandwidth & VRAM Speed Estimator */}
       <GpuBandwidthEstimator models={dataset.models} gpuCatalog={dataset.gpu_catalog} />
 
-      {/* Colab & CLI Instructions Box */}
+      {/* Runner & CLI Instructions Box */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-card-frame">
+          <div className="chamfer-card-inner h-full p-6">
           <div className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
             FÓRMULA DE EVALUACIÓN (7 DOMINIOS)
           </div>
           <h3 className="mt-1 font-syne text-xl font-bold text-slate-950 dark:text-white">Puntaje General &amp; Costo Simulado</h3>
           <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-zinc-300">
-            Cada quant se evalúa en streaming (<code className="text-red-600 dark:text-red-300">stream=true</code>) con libertad total de razonamiento (hasta 16K tokens) en 26 pruebas deterministas (incluyendo <strong>Snake HTML5 DOM/Canvas</strong> y <strong>KVStore Transaccional</strong>) + Simulación Económica de Capital (<code className="text-amber-700 dark:text-amber-300">$500 → Patrimonio Neto en 8 días</code>). Consulta <a href="/methodology/" className="text-red-600 underline hover:text-red-700 dark:text-red-400 dark:hover:text-white">/methodology/</a>.
+            Cada quant se evalúa en streaming (<code className="text-red-600 dark:text-red-300">stream=true</code>) sin límite truncado de razonamiento en 26 pruebas deterministas (incluyendo <strong>Snake HTML5 DOM/Canvas</strong> y <strong>KVStore Transaccional</strong>) + Simulación Económica de Capital (<code className="text-amber-700 dark:text-amber-300">$500 → Patrimonio Neto en 8 días</code>). Consulta <a href="/methodology/" className="text-red-600 underline hover:text-red-700 dark:text-red-400 dark:hover:text-white">/methodology/</a>.
           </p>
-          <div className="mt-4 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono-tech text-[11px] text-slate-700 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-300">
+          <div className="chamfer-panel-frame mt-4">
+            <div className="chamfer-panel-inner space-y-2 p-4 font-mono-tech text-[11px] text-slate-700 dark:text-zinc-300">
             <div>
               <strong className="text-orange-600 dark:text-orange-300">Vals Index (0–100)</strong> = 0.22·Cód + 0.16·Mate + 0.16·Razón + 0.14·Cap($) + 0.12·Redac + 0.10·Conoc + 0.10·JSON
             </div>
             <div>
-              <strong className="text-red-600 dark:text-red-400">Puntaje General (0–100)</strong> = 0.55·Vals Index + 0.20·Retención KL/PPL + 0.15·Velocidad + 0.10·VRAM 8K
+              <strong className="text-red-600 dark:text-red-400">Puntaje General (0–100)</strong> = 0.72·Vals Index + 0.13·Retención KL/PPL + 0.10·Velocidad + 0.05·VRAM 8K
             </div>
+            </div>
+          </div>
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-card-frame">
+          <div className="chamfer-card-inner h-full p-6">
           <div className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
-            GOOGLE COLAB (T4 / L4 / A100 / H100) &amp; AI-CLI TUI
+            RUNNER GPU CUDA (T4 / L4 / A100 / H100 / RTX) &amp; AI-CLI TUI
           </div>
-          <h3 className="mt-1 font-syne text-xl font-bold text-slate-950 dark:text-white">Ejecutar con Streaming &amp; Subir al Homelab</h3>
+          <h3 className="mt-1 font-syne text-xl font-bold text-slate-950 dark:text-white">Ejecutar con Streaming &amp; Subir al Servidor</h3>
 
           <div className="mt-3 space-y-3">
             <div>
               <div className="mb-1 flex items-center justify-between font-mono-tech text-[10px] uppercase text-slate-500 dark:text-zinc-400">
-                <span>1. En Google Colab GPU</span>
+                <span>1. En instancia GPU CUDA</span>
                 <button
                   type="button"
                   onClick={() => copyText('colab', colabCmd)}
@@ -1025,7 +1056,7 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                   {copiedCmd === 'colab' ? '✓ Copiado' : 'Copiar'}
                 </button>
               </div>
-              <pre className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-900 p-3 font-mono-tech text-[11px] text-emerald-300 dark:border-zinc-800 dark:bg-black">
+              <pre className="chamfer-panel-inner overflow-x-auto !bg-slate-900 p-3 font-mono-tech text-[11px] text-emerald-300 dark:!bg-black">
                 {colabCmd}
               </pre>
             </div>
@@ -1041,10 +1072,11 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                   {copiedCmd === 'aicli' ? '✓ Copiado' : 'Copiar'}
                 </button>
               </div>
-              <pre className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-900 p-3 font-mono-tech text-[11px] text-zinc-100 dark:border-zinc-800 dark:bg-black dark:text-zinc-200">
+              <pre className="chamfer-panel-inner overflow-x-auto !bg-slate-900 p-3 font-mono-tech text-[11px] text-zinc-100 dark:!bg-black dark:text-zinc-200">
                 {aicliCmd}
               </pre>
             </div>
+          </div>
           </div>
         </div>
       </div>

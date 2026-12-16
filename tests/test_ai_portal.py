@@ -1205,6 +1205,157 @@ class KVStore:
                 "/presets/lfm3-test/LFM3-1.7B-Q4_K_M__code-arena-snake-html-25.html",
             )
 
+    def test_portal_auth_login_and_tokens(self) -> None:
+        from http.cookiejar import CookieJar
+        import threading
+        import urllib.error
+        import urllib.request
+        from server.app import create_server, hash_password
+
+        fixture_path = FIXTURES_DIR / "qwen3.5-9b.json"
+        payload = json.loads(fixture_path.read_text(encoding="utf-8"))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            bdir = tpath / "benchmarks"
+            adir = tpath / "auth"
+            pw_hash = hash_password("clave-super-secreta-99")
+
+            # 1) Staged open mode (require_auth=False, api_key=""): /submit remains open!
+            open_srv, _ = create_server(
+                host="127.0.0.1",
+                port=0,
+                benchmarks_dir=bdir,
+                auth_dir=adir,
+                generated_json=tpath / "generated.json",
+                presets_dir=tpath / "presets",
+                dist_dir=tpath / "dist",
+                require_auth=False,
+                admin_user="admin",
+                admin_password_hash=pw_hash,
+                session_secret="test-secret-01",
+            )
+            open_port = open_srv.server_address[1]
+            t1 = threading.Thread(target=open_srv.serve_forever, daemon=True)
+            t1.start()
+            try:
+                base_open = f"http://127.0.0.1:{open_port}"
+                with urllib.request.urlopen(f"{base_open}/api/auth/session", timeout=5) as req_sess:
+                    sess_info = json.loads(req_sess.read().decode("utf-8"))
+                self.assertFalse(sess_info["auth_enforced"])
+                self.assertTrue(sess_info["admin_configured"])
+
+                open_submit = urllib.request.Request(
+                    f"{base_open}/api/benchmarks/submit",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(open_submit, timeout=5) as r:
+                    self.assertEqual(r.status, 201)
+            finally:
+                open_srv.shutdown()
+                open_srv.server_close()
+
+            # 2) Enforced mode (require_auth=True): unauthenticated POST is 401, login mints token
+            auth_srv, _ = create_server(
+                host="127.0.0.1",
+                port=0,
+                benchmarks_dir=bdir,
+                auth_dir=adir,
+                generated_json=tpath / "generated.json",
+                presets_dir=tpath / "presets",
+                dist_dir=tpath / "dist",
+                require_auth=True,
+                admin_user="admin",
+                admin_password_hash=pw_hash,
+                session_secret="test-secret-01",
+            )
+            port = auth_srv.server_address[1]
+            t2 = threading.Thread(target=auth_srv.serve_forever, daemon=True)
+            t2.start()
+            try:
+                base = f"http://127.0.0.1:{port}"
+                unauth_req = urllib.request.Request(
+                    f"{base}/api/benchmarks/submit",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(unauth_req, timeout=5)
+                self.assertEqual(ctx.exception.code, 401)
+                ctx.exception.close()
+
+                cj = CookieJar()
+                opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+
+                # Wrong password -> 401
+                bad_login = urllib.request.Request(
+                    f"{base}/api/auth/login",
+                    data=json.dumps({"username": "admin", "password": "wrong"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx_bad:
+                    opener.open(bad_login, timeout=5)
+                self.assertEqual(ctx_bad.exception.code, 401)
+                ctx_bad.exception.close()
+
+                # Valid login -> cookie + mint token -> bearer push works -> revoke blocks it
+                ok_login = urllib.request.Request(
+                    f"{base}/api/auth/login",
+                    data=json.dumps({"username": "admin", "password": "clave-super-secreta-99"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with opener.open(ok_login, timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+
+                mint_req = urllib.request.Request(
+                    f"{base}/api/auth/tokens",
+                    data=json.dumps({"label": "gpu-node-1"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with opener.open(mint_req, timeout=5) as r:
+                    minted = json.loads(r.read().decode("utf-8"))
+                raw_tok = minted["token"]
+                tok_id = minted["record"]["id"]
+                self.assertTrue(raw_tok.startswith("aip_"))
+
+                bearer_req = urllib.request.Request(
+                    f"{base}/api/benchmarks/submit",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {raw_tok}"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(bearer_req, timeout=5) as r:
+                    self.assertIn(r.status, (200, 201))
+
+                rev_req = urllib.request.Request(
+                    f"{base}/api/auth/tokens/revoke",
+                    data=json.dumps({"id": tok_id}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with opener.open(rev_req, timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+
+                revoked_req = urllib.request.Request(
+                    f"{base}/api/benchmarks/submit",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {raw_tok}"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx_rev:
+                    urllib.request.urlopen(revoked_req, timeout=5)
+                self.assertEqual(ctx_rev.exception.code, 401)
+                ctx_rev.exception.close()
+            finally:
+                auth_srv.shutdown()
+                auth_srv.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

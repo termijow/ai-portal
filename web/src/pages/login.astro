@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PortalAuthConsole } from '../components/PortalAuthConsole';
+import { SITE_CONFIG } from '../config/site.config';
+---
+
+<BaseLayout
+  title="Acceso Administrativo y Tokens API"
+  description="Consola de autenticación y gestión de tokens para el envío autenticado de benchmarks en AI-Portal."
+  canonicalPath="/login/"
+>
+  <section class="border-b border-slate-200 bg-[#F8FAFC] dark:border-zinc-800 dark:bg-[#09090B]">
+    <div class="mx-auto max-w-[1380px] px-4 py-12 sm:px-8">
+      <PortalAuthConsole client:load siteUrl={SITE_CONFIG.siteUrl} />
+    </div>
+  </section>
+</BaseLayout>

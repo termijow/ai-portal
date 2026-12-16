@@ -1,11 +1,18 @@
-"""AI-Portal HTTP server: serves the Obsidian Crimson Astro UI + live benchmark ingest API.
+"""AI-Portal HTTP server: serves the Obsidian Crimson Astro UI, Auth Console, and benchmark ingest API.
 
 Endpoints:
   GET  /api/health                  -> server health & summary counters
   GET  /api/benchmarks              -> full compiled dataset (models, gpu_tiers, domain_weights)
   GET  /api/benchmarks/<slug>       -> single enriched model record
-  GET  /api/eval-tasks              -> canonical 24-task Vals Multi-Domain evaluation suite
+  GET  /api/eval-tasks              -> canonical Multi-Domain Vals evaluation suite
   POST /api/benchmarks/submit       -> validate, merge/persist ModelBenchmarkRecord, re-run ingest
+  POST /api/benchmarks/reset        -> clear benchmarks/presets (requires confirm=1 and auth if active)
+  GET  /api/auth/session            -> auth status (auth_enforced, admin_configured, authenticated)
+  POST /api/auth/login              -> verify admin credentials and issue HttpOnly session cookie
+  POST /api/auth/logout             -> clear admin session cookie
+  GET  /api/auth/tokens             -> list issued API keys (masked prefixes; admin session required)
+  POST /api/auth/tokens             -> mint named API key `aip_...` (admin session required)
+  POST /api/auth/tokens/revoke      -> revoke an issued API key (admin session required)
   GET  /presets/<slug>/<file>       -> live .conf and .json presets
   GET  /*                           -> compiled Astro static site (dist/)
 """
@@ -13,15 +20,22 @@ Endpoints:
 from __future__ import annotations
 
 import argparse
+import base64
 from datetime import datetime, timezone
+import hashlib
+import hmac
 from http import HTTPStatus
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
 import os
 from pathlib import Path
+import secrets
+import shutil
 import sys
 import threading
+import time
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -42,10 +56,50 @@ from tools.ingest import ingest_all
 
 
 MAX_SUBMIT_BYTES = 10 * 1024 * 1024  # 10 MiB
+SESSION_COOKIE_NAME = "ai_portal_session"
+SESSION_TTL_SECONDS = 7 * 24 * 3600
+PBKDF2_ITERATIONS = 200_000
+
+
+def _env_truthy(val: str | None) -> bool:
+    return (val or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def hash_password(password: str, *, salt_hex: str | None = None, iterations: int = PBKDF2_ITERATIONS) -> str:
+    """Hash a password with PBKDF2-HMAC-SHA256 using stdlib only."""
+    if not password:
+        raise ValueError("Password cannot be empty")
+    salt = bytes.fromhex(salt_hex) if salt_hex else secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+    return f"pbkdf2_sha256${iterations}${salt.hex()}${digest.hex()}"
+
+
+def verify_password(password: str, *, password_hash: str = "", plain_password: str = "") -> bool:
+    """Verify user password against PBKDF2-SHA256 hash or configured plain env secret."""
+    if not password:
+        return False
+    if password_hash.startswith("pbkdf2_sha256$"):
+        parts = password_hash.split("$")
+        if len(parts) != 4:
+            return False
+        _, iter_str, salt_hex, expected_hex = parts
+        try:
+            iterations = int(iter_str)
+            candidate = hash_password(password, salt_hex=salt_hex, iterations=iterations)
+        except Exception:
+            return False
+        return hmac.compare_digest(candidate, password_hash)
+    if plain_password:
+        return hmac.compare_digest(password.encode("utf-8"), plain_password.encode("utf-8"))
+    return False
+
+
+def _token_sha256(raw_token: str) -> str:
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
 
 class PortalState:
-    """Thread-safe container holding benchmark storage paths, ingest lock, and cached dataset."""
+    """Thread-safe container holding benchmark storage, auth token store, and cached dataset."""
 
     def __init__(
         self,
@@ -56,6 +110,12 @@ class PortalState:
         dist_dir: Path,
         site_url: str,
         api_key: str = "",
+        auth_dir: Path | None = None,
+        require_auth: bool = False,
+        admin_user: str = "admin",
+        admin_password: str = "",
+        admin_password_hash: str = "",
+        session_secret: str = "",
     ) -> None:
         self.benchmarks_dir = benchmarks_dir
         self.generated_json = generated_json
@@ -63,9 +123,156 @@ class PortalState:
         self.dist_dir = dist_dir
         self.site_url = site_url.rstrip("/")
         self.api_key = api_key.strip()
+        self.auth_dir = auth_dir or (self.benchmarks_dir.parent / "auth")
+        self.tokens_file = self.auth_dir / "tokens.json"
+        self.require_auth = bool(require_auth)
+        self.admin_user = admin_user.strip() or "admin"
+        self.admin_password = admin_password
+        self.admin_password_hash = admin_password_hash.strip()
+        self._session_secret_bytes = (
+            session_secret.encode("utf-8") if session_secret.strip() else secrets.token_bytes(32)
+        )
         self.lock = threading.Lock()
+        self.auth_lock = threading.Lock()
         self.dataset: dict[str, Any] = {}
         self.refresh_dataset()
+
+    @property
+    def auth_enforced(self) -> bool:
+        """True only when portal auth is explicitly enabled or a static ingest key is set."""
+        return bool(self.require_auth or self.api_key)
+
+    @property
+    def admin_configured(self) -> bool:
+        """True when an administrator password or PBKDF2 hash is configured in server env."""
+        return bool(self.admin_password_hash or self.admin_password)
+
+    def _load_tokens_unlocked(self) -> list[dict[str, Any]]:
+        if not self.tokens_file.exists():
+            return []
+        try:
+            raw = json.loads(self.tokens_file.read_text(encoding="utf-8"))
+            tokens = raw.get("tokens") if isinstance(raw, dict) else raw
+            return [t for t in tokens if isinstance(t, dict)] if isinstance(tokens, list) else []
+        except Exception:
+            return []
+
+    def _save_tokens_unlocked(self, tokens: list[dict[str, Any]]) -> None:
+        self.auth_dir.mkdir(parents=True, exist_ok=True)
+        tmp = self.tokens_file.with_suffix(".tmp.json")
+        tmp.write_text(json.dumps({"tokens": tokens}, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(self.tokens_file)
+
+    def list_tokens(self) -> list[dict[str, Any]]:
+        """Return safe token metadata (without hashes or raw secrets)."""
+        with self.auth_lock:
+            out = []
+            for entry in self._load_tokens_unlocked():
+                out.append(
+                    {
+                        "id": entry.get("id", ""),
+                        "label": entry.get("label", "runner"),
+                        "prefix": entry.get("prefix", "aip_***"),
+                        "created_at": entry.get("created_at", ""),
+                        "last_used_at": entry.get("last_used_at"),
+                        "revoked": bool(entry.get("revoked", False)),
+                    }
+                )
+            return out
+
+    def issue_token(self, label: str = "runner") -> tuple[str, dict[str, Any]]:
+        """Mint a new ingest API key (`aip_...`), storing only its SHA-256 digest on disk."""
+        clean_label = (label or "runner").strip()[:64] or "runner"
+        raw_token = f"aip_{secrets.token_urlsafe(32)}"
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        record = {
+            "id": secrets.token_hex(8),
+            "label": clean_label,
+            "prefix": f"{raw_token[:10]}...{raw_token[-4:]}",
+            "token_hash_sha256": _token_sha256(raw_token),
+            "created_at": now_iso,
+            "last_used_at": None,
+            "revoked": False,
+        }
+        with self.auth_lock:
+            tokens = self._load_tokens_unlocked()
+            tokens.append(record)
+            self._save_tokens_unlocked(tokens)
+        return raw_token, {
+            "id": record["id"],
+            "label": record["label"],
+            "prefix": record["prefix"],
+            "created_at": record["created_at"],
+            "last_used_at": None,
+            "revoked": False,
+        }
+
+    def revoke_token(self, token_id: str) -> bool:
+        """Mark an issued API key as revoked by ID."""
+        clean_id = (token_id or "").strip()
+        if not clean_id:
+            return False
+        with self.auth_lock:
+            tokens = self._load_tokens_unlocked()
+            found = False
+            for entry in tokens:
+                if entry.get("id") == clean_id:
+                    entry["revoked"] = True
+                    entry["revoked_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                    found = True
+                    break
+            if found:
+                self._save_tokens_unlocked(tokens)
+            return found
+
+    def verify_api_token(self, raw_token: str) -> bool:
+        """Verify an API token against AI_PORTAL_INGEST_KEY or persisted issued tokens."""
+        candidate = (raw_token or "").strip()
+        if not candidate:
+            return False
+        if self.api_key and hmac.compare_digest(candidate.encode("utf-8"), self.api_key.encode("utf-8")):
+            return True
+        cand_hash = _token_sha256(candidate)
+        with self.auth_lock:
+            tokens = self._load_tokens_unlocked()
+            for entry in tokens:
+                if entry.get("revoked"):
+                    continue
+                stored_hash = str(entry.get("token_hash_sha256", ""))
+                if stored_hash and hmac.compare_digest(cand_hash, stored_hash):
+                    entry["last_used_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                    self._save_tokens_unlocked(tokens)
+                    return True
+        return False
+
+    def create_session_cookie_value(self, username: str, ttl_seconds: int = SESSION_TTL_SECONDS) -> str:
+        """Create an HMAC-SHA256 signed session payload."""
+        payload = {
+            "u": username,
+            "exp": int(time.time()) + max(60, ttl_seconds),
+            "nonce": secrets.token_hex(8),
+        }
+        raw_b64 = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode("utf-8")).decode("ascii").rstrip("=")
+        sig = hmac.new(self._session_secret_bytes, raw_b64.encode("ascii"), hashlib.sha256).hexdigest()
+        return f"{raw_b64}.{sig}"
+
+    def verify_session_cookie_value(self, token: str) -> str | None:
+        """Validate session token signature and expiration; returns username or None."""
+        val = (token or "").strip()
+        if "." not in val:
+            return None
+        raw_b64, sig = val.split(".", 1)
+        expected_sig = hmac.new(self._session_secret_bytes, raw_b64.encode("ascii"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig, expected_sig):
+            return None
+        padded = raw_b64 + ("=" * ((4 - len(raw_b64) % 4) % 4))
+        try:
+            payload = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
+        except Exception:
+            return None
+        if not isinstance(payload, dict) or int(payload.get("exp", 0)) < int(time.time()):
+            return None
+        return str(payload.get("u") or "") or None
 
     def refresh_dataset(self) -> dict[str, Any]:
         with self.lock:
@@ -178,8 +385,6 @@ class PortalState:
 
     def reset_all(self) -> dict[str, Any]:
         """Remove all stored benchmark JSON files and presets, compiling a clean empty dataset."""
-        import shutil
-
         deleted = 0
         with self.lock:
             self.benchmarks_dir.mkdir(parents=True, exist_ok=True)
@@ -212,7 +417,7 @@ def make_handler(state: PortalState) -> type[BaseHTTPRequestHandler]:
     """Bind PortalState to a thread-safe BaseHTTPRequestHandler subclass."""
 
     class PortalRequestHandler(BaseHTTPRequestHandler):
-        server_version = "AI-Portal/2.0"
+        server_version = "AI-Portal/2.1"
 
         def log_message(self, format: str, *args: Any) -> None:
             if os.environ.get("AI_PORTAL_QUIET_LOGS") == "1":
@@ -220,17 +425,30 @@ def make_handler(state: PortalState) -> type[BaseHTTPRequestHandler]:
             super().log_message(format, *args)
 
         def _send_cors_headers(self) -> None:
-            self.send_header("Access-Control-Allow-Origin", "*")
+            origin = (self.headers.get("Origin") or "").strip()
+            allowed = origin and (
+                origin == state.site_url
+                or origin.startswith("http://localhost:")
+                or origin.startswith("http://127.0.0.1:")
+            )
+            if allowed:
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Access-Control-Allow-Credentials", "true")
+                self.send_header("Vary", "Origin")
+            else:
+                self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key")
 
-        def _send_json(self, code: int, payload: Any) -> None:
+        def _send_json(self, code: int, payload: Any, extra_headers: list[tuple[str, str]] | None = None) -> None:
             raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             self.send_response(code)
             self._send_cors_headers()
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
             self.send_header("Cache-Control", "no-store")
+            for k, v in (extra_headers or []):
+                self.send_header(k, v)
             self.end_headers()
             self.wfile.write(raw)
 
@@ -254,13 +472,54 @@ def make_handler(state: PortalState) -> type[BaseHTTPRequestHandler]:
             self.end_headers()
             self.wfile.write(data)
 
+        def _read_json_body(self, max_bytes: int = MAX_SUBMIT_BYTES) -> dict[str, Any]:
+            content_len = int(self.headers.get("Content-Length", "0"))
+            if content_len <= 0 or content_len > max_bytes:
+                raise ValueError(f"Body size must be between 1 and {max_bytes} bytes")
+            raw_body = self.rfile.read(content_len)
+            payload = json.loads(raw_body.decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError("Payload root must be a JSON object")
+            return payload
+
+        def _get_session_user(self) -> str | None:
+            cookie_hdr = self.headers.get("Cookie", "")
+            if not cookie_hdr:
+                return None
+            jar = SimpleCookie()
+            try:
+                jar.load(cookie_hdr)
+            except Exception:
+                return None
+            morsel = jar.get(SESSION_COOKIE_NAME)
+            if not morsel or not morsel.value:
+                return None
+            return state.verify_session_cookie_value(morsel.value)
+
         def _check_auth(self) -> bool:
-            if not state.api_key:
+            if not state.auth_enforced:
+                return True
+            if self._get_session_user() is not None:
                 return True
             auth = self.headers.get("Authorization", "")
             x_key = self.headers.get("X-API-Key", "")
             bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
-            return bearer == state.api_key or x_key.strip() == state.api_key
+            token = bearer or x_key.strip()
+            return state.verify_api_token(token)
+
+        def _format_cookie_header(self, value: str, max_age: int) -> str:
+            parts = [
+                f"{SESSION_COOKIE_NAME}={value}",
+                "Path=/",
+                f"Max-Age={max_age}",
+                "HttpOnly",
+                "SameSite=Lax",
+            ]
+            xf_proto = (self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower()
+            cf_visitor = (self.headers.get("CF-Visitor") or "").lower()
+            if xf_proto == "https" or '"https"' in cf_visitor:
+                parts.append("Secure")
+            return "; ".join(parts)
 
         def do_OPTIONS(self) -> None:
             self.send_response(HTTPStatus.NO_CONTENT)
@@ -281,11 +540,32 @@ def make_handler(state: PortalState) -> type[BaseHTTPRequestHandler]:
                     {
                         "status": "ok",
                         "site_url": state.site_url,
+                        "auth_enforced": state.auth_enforced,
                         "generated_at": ds.get("generated_at"),
                         "models_count": summary.get("total_models", 0),
                         "quants_count": summary.get("total_quants", 0),
                     },
                 )
+                return
+
+            if path == "/api/auth/session":
+                session_user = self._get_session_user()
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "auth_enforced": state.auth_enforced,
+                        "admin_configured": state.admin_configured,
+                        "authenticated": session_user is not None,
+                        "username": session_user,
+                    },
+                )
+                return
+
+            if path == "/api/auth/tokens":
+                if self._get_session_user() is None:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Admin session required"})
+                    return
+                self._send_json(HTTPStatus.OK, {"tokens": state.list_tokens()})
                 return
 
             if path == "/api/benchmarks":
@@ -318,7 +598,6 @@ def make_handler(state: PortalState) -> type[BaseHTTPRequestHandler]:
                 self._send_json(HTTPStatus.OK, {"tasks": tasks, "count": len(tasks), "domain_weights": DOMAIN_WEIGHTS})
                 return
 
-            # Serve live generated presets first (newly submitted models get instant presets)
             if path.startswith("/presets/"):
                 rel = path[len("/presets/") :].lstrip("/")
                 preset_root = state.presets_dir.resolve()
@@ -327,7 +606,6 @@ def make_handler(state: PortalState) -> type[BaseHTTPRequestHandler]:
                     self._send_file(cand, cache_control="no-cache")
                     return
 
-            # Serve built Astro static site
             dist_root = state.dist_dir.resolve()
             if not dist_root.exists():
                 self._send_json(
@@ -384,9 +662,79 @@ def make_handler(state: PortalState) -> type[BaseHTTPRequestHandler]:
             path = unquote(parsed.path).rstrip("/")
             query = parse_qs(parsed.query)
 
+            if path == "/api/auth/login":
+                if not state.admin_configured:
+                    self._send_json(
+                        HTTPStatus.SERVICE_UNAVAILABLE,
+                        {
+                            "error": "Admin credentials are not configured on server (.env missing AI_PORTAL_ADMIN_PASSWORD_HASH or AI_PORTAL_ADMIN_PASSWORD)."
+                        },
+                    )
+                    return
+                try:
+                    payload = self._read_json_body(max_bytes=4096)
+                except Exception as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                user = str(payload.get("username", "")).strip()
+                pw = str(payload.get("password", ""))
+                user_ok = hmac.compare_digest(user.encode("utf-8"), state.admin_user.encode("utf-8"))
+                pw_ok = verify_password(
+                    pw,
+                    password_hash=state.admin_password_hash,
+                    plain_password=state.admin_password,
+                )
+                if not (user_ok and pw_ok):
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Usuario o contraseña incorrectos"})
+                    return
+                cookie_val = state.create_session_cookie_value(state.admin_user)
+                self._send_json(
+                    HTTPStatus.OK,
+                    {"ok": True, "username": state.admin_user, "auth_enforced": state.auth_enforced},
+                    extra_headers=[("Set-Cookie", self._format_cookie_header(cookie_val, SESSION_TTL_SECONDS))],
+                )
+                return
+
+            if path == "/api/auth/logout":
+                self._send_json(
+                    HTTPStatus.OK,
+                    {"ok": True},
+                    extra_headers=[("Set-Cookie", self._format_cookie_header("", 0))],
+                )
+                return
+
+            if path == "/api/auth/tokens":
+                if self._get_session_user() is None:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Inicia sesión en el portal para emitir API keys"})
+                    return
+                try:
+                    payload = self._read_json_body(max_bytes=4096)
+                except Exception:
+                    payload = {}
+                label = str(payload.get("label", "runner"))
+                raw_token, record = state.issue_token(label)
+                self._send_json(HTTPStatus.CREATED, {"ok": True, "token": raw_token, "record": record})
+                return
+
+            if path == "/api/auth/tokens/revoke":
+                if self._get_session_user() is None:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Inicia sesión en el portal para revocar API keys"})
+                    return
+                try:
+                    payload = self._read_json_body(max_bytes=4096)
+                except Exception as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                token_id = str(payload.get("id", "")).strip()
+                if not state.revoke_token(token_id):
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "Token ID not found"})
+                    return
+                self._send_json(HTTPStatus.OK, {"ok": True, "revoked_id": token_id})
+                return
+
             if path == "/api/benchmarks/reset":
                 if not self._check_auth():
-                    self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Invalid or missing API key"})
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Invalid or missing API key or admin session"})
                     return
                 confirmed = (query.get("confirm") or ["0"])[0] in ("1", "true", "yes")
                 try:
@@ -411,7 +759,7 @@ def make_handler(state: PortalState) -> type[BaseHTTPRequestHandler]:
                 return
 
             if not self._check_auth():
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Invalid or missing API key"})
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Invalid or missing API key or admin session"})
                 return
 
             try:
@@ -469,15 +817,28 @@ def create_server(
     dist_dir: Path | None = None,
     site_url: str = "https://ai-portal.prismabitetesting.xyz",
     api_key: str = "",
+    auth_dir: Path | None = None,
+    require_auth: bool = False,
+    admin_user: str = "admin",
+    admin_password: str = "",
+    admin_password_hash: str = "",
+    session_secret: str = "",
 ) -> tuple[ThreadingHTTPServer, PortalState]:
     """Instantiate configured ThreadingHTTPServer and PortalState (reusable in unit tests)."""
+    bdir = benchmarks_dir or (ROOT_DIR / "data" / "benchmarks")
     state = PortalState(
-        benchmarks_dir=benchmarks_dir or (ROOT_DIR / "data" / "benchmarks"),
+        benchmarks_dir=bdir,
         generated_json=generated_json or (ROOT_DIR / "web" / "src" / "data" / "generated.json"),
         presets_dir=presets_dir or (ROOT_DIR / "web" / "public" / "presets"),
         dist_dir=dist_dir or (ROOT_DIR / "web" / "dist"),
         site_url=site_url,
         api_key=api_key,
+        auth_dir=auth_dir or (bdir.parent / "auth"),
+        require_auth=require_auth,
+        admin_user=admin_user,
+        admin_password=admin_password,
+        admin_password_hash=admin_password_hash,
+        session_secret=session_secret,
     )
     httpd = ThreadingHTTPServer((host, port), make_handler(state))
     return httpd, state
@@ -491,6 +852,11 @@ def parse_args() -> argparse.Namespace:
         "--benchmarks-dir",
         type=Path,
         default=Path(os.environ.get("AI_PORTAL_BENCHMARKS_DIR", ROOT_DIR / "data" / "benchmarks")),
+    )
+    parser.add_argument(
+        "--auth-dir",
+        type=Path,
+        default=Path(os.environ.get("AI_PORTAL_AUTH_DIR", ROOT_DIR / "data" / "auth")),
     )
     parser.add_argument(
         "--generated-json",
@@ -512,24 +878,43 @@ def parse_args() -> argparse.Namespace:
         default=os.environ.get("SITE_URL", "https://ai-portal.prismabitetesting.xyz"),
     )
     parser.add_argument("--api-key", default=os.environ.get("AI_PORTAL_INGEST_KEY", ""))
+    parser.add_argument(
+        "--require-auth",
+        action="store_true",
+        default=_env_truthy(os.environ.get("AI_PORTAL_REQUIRE_AUTH", "0")),
+    )
+    parser.add_argument("--admin-user", default=os.environ.get("AI_PORTAL_ADMIN_USER", "admin"))
+    parser.add_argument("--admin-password", default=os.environ.get("AI_PORTAL_ADMIN_PASSWORD", ""))
+    parser.add_argument("--admin-password-hash", default=os.environ.get("AI_PORTAL_ADMIN_PASSWORD_HASH", ""))
+    parser.add_argument("--session-secret", default=os.environ.get("AI_PORTAL_SESSION_SECRET", ""))
+    parser.add_argument("--hash-password", default="", help="Print PBKDF2-SHA256 hash for a password and exit")
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
+    if args.hash_password:
+        print(hash_password(args.hash_password))
+        return 0
     httpd, state = create_server(
         host=args.host,
         port=args.port,
         benchmarks_dir=args.benchmarks_dir,
+        auth_dir=args.auth_dir,
         generated_json=args.generated_json,
         presets_dir=args.presets_dir,
         dist_dir=args.dist_dir,
         site_url=args.site_url,
         api_key=args.api_key,
+        require_auth=args.require_auth,
+        admin_user=args.admin_user,
+        admin_password=args.admin_password,
+        admin_password_hash=args.admin_password_hash,
+        session_secret=args.session_secret,
     )
     print(
         f"[AI-Portal] Listening on http://{args.host}:{args.port} "
-        f"(models={state.dataset.get('summary', {}).get('total_models', 0)}, site={args.site_url})"
+        f"(models={state.dataset.get('summary', {}).get('total_models', 0)}, auth_enforced={state.auth_enforced}, site={args.site_url})"
     )
     try:
         httpd.serve_forever()

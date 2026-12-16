@@ -10,20 +10,21 @@ import { SITE_CONFIG } from '../config/site.config';
 >
   <section class="border-b border-slate-200 bg-[#F8FAFC] dark:border-zinc-800 dark:bg-[#09090B]">
     <div class="mx-auto max-w-[1380px] px-4 py-12 sm:px-8">
-      <article class="max-w-3xl space-y-4 rounded-xl border border-slate-200 bg-white p-6 text-sm leading-relaxed text-slate-600 sm:p-10 dark:border-zinc-800 dark:bg-[#111114] dark:text-zinc-300">
-        <span class="inline-block rounded-md border border-red-200 bg-red-50 px-3 py-1 font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-red-700 dark:border-red-500/35 dark:bg-red-500/10 dark:text-red-400">
+      <div class="chamfer-card-frame max-w-3xl">
+        <article class="chamfer-card-inner space-y-4 p-6 text-sm leading-relaxed text-slate-600 sm:p-10 dark:text-zinc-300">
+        <span class="chamfer-pill inline-block bg-red-50 px-3.5 py-1 font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-red-700 dark:bg-red-500/15 dark:text-red-400">
           Legal · Privacidad
         </span>
         <h1 class="font-syne text-3xl font-bold text-slate-950 sm:text-4xl dark:text-white">
           Política de Privacidad y Cookies
         </h1>
-        <p class="font-mono-tech text-xs text-slate-500 dark:text-zinc-500">ÚLTIMA ACTUALIZACIÓN: 2026-12-10</p>
+        <p class="font-mono-tech text-xs text-slate-500 dark:text-zinc-500">ÚLTIMA ACTUALIZACIÓN: 2026-12-15</p>
 
         <h2 class="pt-2 font-syne text-lg font-bold text-slate-950 dark:text-white">
           1. Datos recopilados y almacenamiento local
         </h2>
         <p>
-          {SITE_CONFIG.brandName} es un portal técnico estático. No solicitamos cuentas ni procesamos prompts privados en nuestros servidores; el configurador Plug &amp; Play corre íntegramente en tu navegador (solo guardamos la preferencia opcional de tema claro/oscuro en <code class="font-mono-tech">localStorage</code>).
+          {SITE_CONFIG.brandName} es un portal técnico de benchmarks. No procesamos prompts privados de visitantes; el configurador Plug &amp; Play corre íntegramente en tu navegador (guardando solo la preferencia opcional de tema claro/oscuro en <code class="font-mono-tech">localStorage</code> y la cookie de sesión administrativa si accedes a <code class="font-mono-tech">/login/</code>).
         </p>
 
         <h2 class="pt-2 font-syne text-lg font-bold text-slate-950 dark:text-white">
@@ -47,7 +48,8 @@ import { SITE_CONFIG } from '../config/site.config';
             {SITE_CONFIG.contactEmail}
           </a>.
         </p>
-      </article>
+        </article>
+      </div>
     </div>
   </section>
 </BaseLayout>

@@ -228,7 +228,8 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
 
   if (rows.length === 0) {
     return (
-      <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-zinc-800 dark:bg-[#111114]">
+      <section className="chamfer-card-frame">
+        <div className="chamfer-card-inner p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-syne text-xl font-bold text-slate-950 dark:text-white">
@@ -244,6 +245,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
           >
             Ver Metodología →
           </a>
+        </div>
         </div>
       </section>
     );
@@ -290,7 +292,8 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
 
       {/* Lab Color Legend + Partial Benchmark Hint */}
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-panel-frame">
+          <div className="chamfer-panel-inner flex flex-wrap items-center justify-between gap-3 !bg-white px-4 py-3 dark:!bg-[#111114]">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
             <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
               Laboratorios:
@@ -307,26 +310,30 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
             <span className="inline-block h-2.5 w-6 rounded-sm border border-dashed border-slate-500 bg-slate-300/60 dark:border-zinc-400 dark:bg-zinc-600/40" />
             <span>Tono claro = Benchmark parcial (aún en progreso)</span>
           </div>
+          </div>
         </div>
 
         {partialRows.length > 0 && (
-          <div
-            role="note"
-            className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-500/35 dark:bg-amber-950/20 dark:text-amber-200"
-          >
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500" />
-            <span>
-              <strong>Benchmarks parciales ({partialRows.length}):</strong> Los modelos mostrados con{' '}
-              <strong>barras en color más claro y borde discontinuo</strong> aún no han terminado todas las pruebas ({expectedTotal} tareas). Sus métricas pueden cambiar al completar la evaluación.
-            </span>
+          <div className="chamfer-panel-frame !bg-amber-300 dark:!bg-amber-500/45">
+            <div
+              role="note"
+              className="chamfer-panel-inner flex flex-wrap items-center gap-2 !bg-amber-50/90 px-4 py-2.5 text-xs text-amber-900 dark:!bg-amber-950/30 dark:text-amber-200"
+            >
+              <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500" />
+              <span>
+                <strong>Benchmarks parciales ({partialRows.length}):</strong> Los modelos mostrados con{' '}
+                <strong>barras en color más claro y borde discontinuo</strong> aún no han terminado todas las pruebas ({expectedTotal} tareas). Sus métricas pueden cambiar al completar la evaluación.
+              </span>
+            </div>
           </div>
         )}
       </div>
 
-      {/* GROUP A: Overview 3-Up Artificial Analysis Cards (Intelligence / Time per Task / Cost per Run) */}
+      {/* GROUP A: Overview 3-Up Cards (Intelligence / Time per Task / Cost per Run) */}
       <div className="grid gap-5 lg:grid-cols-3">
         {/* Card 1: Intelligence / Puntaje General */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-card-frame">
+          <div className="chamfer-card-inner h-full p-5">
           <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3 dark:border-zinc-800">
             <div>
               <h3 className="font-syne text-base font-bold text-slate-950 dark:text-white">
@@ -415,10 +422,12 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
               );
             })}
           </div>
+          </div>
         </div>
 
         {/* Card 2: Time per Task (Lower is better) */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-card-frame">
+          <div className="chamfer-card-inner h-full p-5">
           <div className="border-b border-slate-100 pb-3 dark:border-zinc-800">
             <h3 className="font-syne text-base font-bold text-slate-950 dark:text-white">
               Tiempo por Prueba
@@ -482,10 +491,12 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
               );
             })}
           </div>
+          </div>
         </div>
 
         {/* Card 3: Cost per Evaluation (Segmented In/Think/Out, Lower is better) */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-card-frame">
+          <div className="chamfer-card-inner h-full p-5">
           <div className="border-b border-slate-100 pb-3 dark:border-zinc-800">
             <h3 className="font-syne text-base font-bold text-slate-950 dark:text-white">
               Costo Simulado ($1/$5)
@@ -564,11 +575,13 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
               );
             })}
           </div>
+          </div>
         </div>
       </div>
 
       {/* GROUP B: Per-Category Domain Bar Charts (7 Vals Domains) */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-zinc-800 dark:bg-[#111114]">
+      <div className="chamfer-card-frame">
+        <div className="chamfer-card-inner p-5 sm:p-6">
         <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800">
           <div>
             <h3 className="font-syne text-lg font-bold text-slate-950 dark:text-white">
@@ -622,10 +635,8 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
               (a, b) => (b.domainScores[dom.key] ?? -1) - (a.domainScores[dom.key] ?? -1),
             );
             return (
-              <div
-                key={dom.key}
-                className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-900/50"
-              >
+              <div key={dom.key} className="chamfer-panel-frame">
+                <div className="chamfer-panel-inner h-full p-4">
                 <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2.5 dark:border-zinc-800">
                   <span className="font-syne text-sm font-bold text-slate-900 dark:text-white">
                     {dom.label}
@@ -687,16 +698,19 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
                     );
                   })}
                 </div>
+                </div>
               </div>
             );
           })}
+        </div>
         </div>
       </div>
 
       {/* GROUP C: Hardware & Token Telemetry Bar Charts (Speed sin/con MTP, VRAM 8K, Stacked Tokens) */}
       <div className="grid gap-5 lg:grid-cols-3">
         {/* C1: Generation Speed sin MTP vs con MTP */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-card-frame">
+          <div className="chamfer-card-inner h-full p-5">
           <div className="border-b border-slate-100 pb-3 dark:border-zinc-800">
             <h3 className="font-syne text-base font-bold text-slate-950 dark:text-white">
               Velocidad Local (tok/s)
@@ -748,10 +762,12 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
               );
             })}
           </div>
+          </div>
         </div>
 
         {/* C2: Real 8K VRAM Consumption */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-card-frame">
+          <div className="chamfer-card-inner h-full p-5">
           <div className="border-b border-slate-100 pb-3 dark:border-zinc-800">
             <h3 className="font-syne text-base font-bold text-slate-950 dark:text-white">
               VRAM Real en 8K (GB)
@@ -797,10 +813,12 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
               );
             })}
           </div>
+          </div>
         </div>
 
         {/* C3: Total Token Consumption Breakdown */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111114]">
+        <div className="chamfer-card-frame">
+          <div className="chamfer-card-inner h-full p-5">
           <div className="border-b border-slate-100 pb-3 dark:border-zinc-800">
             <h3 className="font-syne text-base font-bold text-slate-950 dark:text-white">
               Consumo de Tokens por Tipo
@@ -868,6 +886,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
                 </a>
               );
             })}
+          </div>
           </div>
         </div>
       </div>

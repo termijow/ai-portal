@@ -124,7 +124,8 @@ export function ModelDeepDive({ model: initialModel, initialQuant }: ModelDeepDi
       </div>
 
       {/* Full Comparison Matrix */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-zinc-800 dark:bg-[#111114]">
+      <div className="chamfer-card-frame">
+        <div className="chamfer-card-inner p-5 sm:p-7">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-zinc-800">
           <div>
             <h2 className="font-syne text-lg font-bold text-slate-950 dark:text-white">
@@ -236,6 +237,7 @@ export function ModelDeepDive({ model: initialModel, initialQuant }: ModelDeepDi
               })}
             </tbody>
           </table>
+        </div>
         </div>
       </div>
 

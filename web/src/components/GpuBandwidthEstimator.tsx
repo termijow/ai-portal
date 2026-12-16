@@ -26,10 +26,10 @@ const DEFAULT_GPUS: PresetGpu[] = [
   { id: 'rtx_4090', label: 'RTX 4090 (24 GB · 1,008 GB/s)', vramGb: 24, ramGb: 8, bandwidthGbps: 1008, ramBandwidthGbps: 75, note: 'Tope 24 GB doméstico' },
   { id: 'rtx_5090', label: 'RTX 5090 (32 GB · 1,792 GB/s)', vramGb: 32, ramGb: 32, bandwidthGbps: 1792, ramBandwidthGbps: 90, note: 'Tope 32 GB VRAM nativa' },
   { id: 'apple_m4_pro', label: 'Apple M4 Pro Unified (24 GB · 273 GB/s)', vramGb: 24, ramGb: 8, bandwidthGbps: 273, ramBandwidthGbps: 273, note: 'UMA compartida rápida' },
-  { id: 'colab_t4', label: 'Colab T4 (16 GB · 320 GB/s)', vramGb: 16, ramGb: 12.7, bandwidthGbps: 320, ramBandwidthGbps: 35, note: '~1.9 CU/h (Gratis/Pro)' },
-  { id: 'colab_l4', label: 'Colab L4 (24 GB · 300 GB/s)', vramGb: 24, ramGb: 53, bandwidthGbps: 300, ramBandwidthGbps: 50, note: '~4.8 CU/h (Colab Pro)' },
-  { id: 'colab_a100', label: 'Colab A100 (80 GB · 1,935 GB/s)', vramGb: 80, ramGb: 83, bandwidthGbps: 1935, ramBandwidthGbps: 75, note: '~13.0 CU/h' },
-  { id: 'colab_h100', label: 'Colab H100 (80 GB · 3,350 GB/s)', vramGb: 80, ramGb: 120, bandwidthGbps: 3350, ramBandwidthGbps: 95, note: '~18.5 CU/h' },
+  { id: 'colab_t4', label: 'NVIDIA T4 (16 GB · 320 GB/s)', vramGb: 16, ramGb: 12.7, bandwidthGbps: 320, ramBandwidthGbps: 35, note: '16 GB GDDR6 · sm_75' },
+  { id: 'colab_l4', label: 'NVIDIA L4 (24 GB · 300 GB/s)', vramGb: 24, ramGb: 53, bandwidthGbps: 300, ramBandwidthGbps: 50, note: '24 GB GDDR6 · Ada' },
+  { id: 'colab_a100', label: 'NVIDIA A100 SXM (80 GB · 1,935 GB/s)', vramGb: 80, ramGb: 83, bandwidthGbps: 1935, ramBandwidthGbps: 75, note: '80 GB HBM2e' },
+  { id: 'colab_h100', label: 'NVIDIA H100 SXM (80 GB · 3,350 GB/s)', vramGb: 80, ramGb: 120, bandwidthGbps: 3350, ramBandwidthGbps: 95, note: '80 GB HBM3' },
   { id: 'custom', label: 'Personalizada (ajustar sliders abajo)', vramGb: 12, ramGb: 20, bandwidthGbps: 400, ramBandwidthGbps: 70, note: 'Configuración manual' },
 ];
 
@@ -168,7 +168,7 @@ export function GpuBandwidthEstimator({ models: initialModels, gpuCatalog }: Gpu
             Simulador de Rendimiento por Ancho de Banda y VRAM/RAM
           </h3>
           <p className="mt-1 max-w-3xl text-xs text-slate-600 dark:text-zinc-400">
-            El decode de un LLM depende directamente de cuántos bytes de pesos activos + KV cache leen tus GPUs por segundo (<code className="font-mono-tech text-red-600 dark:text-red-300">tok/s ≈ BW_GBps / PesoActivo_GB</code>). Selecciona tu GPU o instancia Colab y ajusta VRAM/RAM.
+            El decode de un LLM depende directamente de cuántos bytes de pesos activos + KV cache leen tus GPUs por segundo (<code className="font-mono-tech text-red-600 dark:text-red-300">tok/s ≈ BW_GBps / PesoActivo_GB</code>). Selecciona tu GPU o acelerador y ajusta VRAM/RAM.
           </p>
         </div>
 
@@ -186,10 +186,11 @@ export function GpuBandwidthEstimator({ models: initialModels, gpuCatalog }: Gpu
       </div>
 
       {/* Controls */}
-      <div className="mb-6 grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+      <div className="chamfer-panel-frame mb-6">
+        <div className="chamfer-panel-inner grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-5">
         <label className="block">
           <span className="font-mono-tech text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-            GPU / Colab Preset
+            Perfil de Hardware (GPU)
           </span>
           <select
             value={selectedGpuId}
@@ -294,6 +295,7 @@ export function GpuBandwidthEstimator({ models: initialModels, gpuCatalog }: Gpu
               ))}
             </select>
           </label>
+        </div>
         </div>
       </div>
 
