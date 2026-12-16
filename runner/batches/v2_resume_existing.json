@@ -57,31 +57,31 @@
     ]
   },
   {
-    "slug": "lfm2.5-2.6b",
-    "name": "LFM2.5 2.6B",
-    "creator": "Liquid AI",
-    "hf_base_repo": "LiquidAI/LFM2.5-2.6B",
-    "hf_gguf_repo": "LiquidAI/LFM2.5-2.6B-GGUF",
-    "description": "Modelo Liquid Foundation 2.6B de baja latencia y memoria compacta.",
+    "slug": "qwen3.5-0.8b",
+    "name": "Qwen 3.5 0.8B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen3.5-0.8B",
+    "hf_gguf_repo": "unsloth/Qwen3.5-0.8B-GGUF",
+    "description": "Ultra-compacto 0.8B denso (0.50 GB en Q4_K_M) ideal para iGPU/CPU y edge.",
     "tags": [
-      "2.6b",
-      "liquid",
+      "0.8b",
       "edge",
+      "qwen3.5",
       "q4_k_m"
     ],
     "architecture": {
-      "params_b": 2.7,
-      "active_params_b": 2.7,
+      "params_b": 0.75,
+      "active_params_b": 0.75,
       "is_moe": false,
-      "num_layers": 30,
-      "num_kv_heads": 8,
-      "head_dim": 64,
-      "context_limit": 131072,
-      "license": "LFM-1.0",
-      "family": "Liquid",
+      "num_layers": 24,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "Apache-2.0",
+      "family": "Qwen",
       "supports_thinking": true,
-      "supports_mtp": true,
-      "release_date": "2026-07-28"
+      "supports_mtp": false,
+      "release_date": "2026-02-28"
     },
     "default_runtime_config": {
       "ngl": 99,
@@ -97,19 +97,19 @@
       "max_tokens": -1,
       "temperature": 0.7,
       "mtp": "on",
-      "spec_type": "draft-dspark",
-      "draft_repo": "LiquidAI/LFM2.5-2.6B-DSpark-GGUF",
-      "draft_file": "LFM2.5-2.6B-DSpark-Q8_0.gguf",
-      "draft_n_max": 10,
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
       "top_p": 0.95,
       "top_k": 20,
       "min_p": 0.0,
-      "presence_penalty": 0.5
+      "presence_penalty": 1.5
     },
     "quants": [
       {
-        "gguf_file": "LFM2.5-2.6B-Q4_K_M.gguf",
-        "quantizer": "LiquidAI"
+        "gguf_file": "Qwen3.5-0.8B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
       }
     ]
   },
@@ -171,63 +171,6 @@
     ]
   },
   {
-    "slug": "qwen3.5-0.8b",
-    "name": "Qwen 3.5 0.8B",
-    "creator": "Alibaba / Qwen",
-    "hf_base_repo": "Qwen/Qwen3.5-0.8B",
-    "hf_gguf_repo": "unsloth/Qwen3.5-0.8B-GGUF",
-    "description": "Ultra-compacto 0.8B denso (0.50 GB en Q4_K_M) ideal para iGPU/CPU y edge.",
-    "tags": [
-      "0.8b",
-      "edge",
-      "qwen3.5",
-      "q4_k_m"
-    ],
-    "architecture": {
-      "params_b": 0.75,
-      "active_params_b": 0.75,
-      "is_moe": false,
-      "num_layers": 24,
-      "num_kv_heads": 2,
-      "head_dim": 256,
-      "context_limit": 262144,
-      "license": "Apache-2.0",
-      "family": "Qwen",
-      "supports_thinking": true,
-      "supports_mtp": false,
-      "release_date": "2026-02-28"
-    },
-    "default_runtime_config": {
-      "ngl": 99,
-      "ctx_size": 49152,
-      "batch_size": 2048,
-      "ubatch_size": 512,
-      "cache_type_k": "q8_0",
-      "cache_type_v": "q8_0",
-      "flash_attn": "on",
-      "fit": "off",
-      "reasoning": "on",
-      "thinking_level": "high",
-      "max_tokens": -1,
-      "temperature": 0.7,
-      "mtp": "on",
-      "spec_type": "ngram-cache",
-      "draft_repo": "",
-      "draft_file": "",
-      "draft_n_max": 4,
-      "top_p": 0.95,
-      "top_k": 20,
-      "min_p": 0.0,
-      "presence_penalty": 1.5
-    },
-    "quants": [
-      {
-        "gguf_file": "Qwen3.5-0.8B-Q4_K_M.gguf",
-        "quantizer": "unsloth"
-      }
-    ]
-  },
-  {
     "slug": "granite-4.2-3b",
     "name": "Granite 4.2 3B",
     "creator": "IBM Granite",
@@ -281,6 +224,63 @@
       {
         "gguf_file": "granite-4.2-3b-Q4_K_M.gguf",
         "quantizer": "ibm-granite"
+      }
+    ]
+  },
+  {
+    "slug": "gemma-4-e2b-it",
+    "name": "Gemma 4 E2B IT",
+    "creator": "Google DeepMind",
+    "hf_base_repo": "google/gemma-4-E2B-it",
+    "hf_gguf_repo": "unsloth/gemma-4-E2B-it-GGUF",
+    "description": "Gemma 4 E2B compacto con MTP Q8_0 y KV cache mínimo (1 cabeza KV).",
+    "tags": [
+      "gemma4",
+      "e2b",
+      "mtp",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 4.65,
+      "active_params_b": 2.3,
+      "is_moe": false,
+      "num_layers": 35,
+      "num_kv_heads": 1,
+      "head_dim": 256,
+      "context_limit": 131072,
+      "license": "Apache-2.0",
+      "family": "Gemma4",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-03-02"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "off",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "draft-mtp",
+      "draft_repo": "unsloth/gemma-4-E2B-it-GGUF",
+      "draft_file": "MTP/mtp-gemma-4-E2B-it-Q8_0.gguf",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "gemma-4-E2B-it-Q4_K_M.gguf",
+        "quantizer": "unsloth"
       }
     ]
   }

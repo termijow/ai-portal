@@ -1,0 +1,180 @@
+[
+  {
+    "slug": "nvidia-nemotron-3.5-lightning-30b-a3b",
+    "name": "NVIDIA Nemotron 3.5 Lightning 30B-A3B",
+    "creator": "NVIDIA",
+    "hf_base_repo": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+    "hf_gguf_repo": "bartowski/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF",
+    "description": "MoE híbrido Mamba-2 + Attention de 30B totales y 3B activos (52L, 2 KVH, 256K ctx) con módulo MTP nativo (mtp-Q4_0).",
+    "tags": [
+      "30b",
+      "3b-active",
+      "moe",
+      "nvidia",
+      "nemotron3.5",
+      "mamba2",
+      "mtp",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 30.0,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 52,
+      "num_kv_heads": 2,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "NVIDIA-OML",
+      "family": "NemotronH",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-08-11"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "draft-mtp",
+      "draft_repo": "bartowski/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF",
+      "draft_file": "mtp-NVIDIA-Nemotron-3.5-Lightning-30B-A3B-Q4_0.gguf",
+      "draft_n_max": 3,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.4
+    },
+    "quants": [
+      {
+        "gguf_file": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "lfm2.5-24b-a2b",
+    "name": "LFM2.5 24B-A2B",
+    "creator": "Liquid AI",
+    "hf_base_repo": "LiquidAI/LFM2.5-24B-A2B",
+    "hf_gguf_repo": "LiquidAI/LFM2.5-24B-A2B-GGUF",
+    "description": "MoE 24B de razonamiento con solo 2B parámetros activos en Q4_K_M oficial.",
+    "tags": [
+      "24b",
+      "moe",
+      "liquid",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 23.97,
+      "active_params_b": 2.0,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 131072,
+      "license": "LFM-1.0",
+      "family": "Liquid-MoE",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-10-12"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "off",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "draft-dspark",
+      "draft_repo": "LiquidAI/LFM2.5-24B-A2B-DSpark-GGUF",
+      "draft_file": "LFM2.5-24B-A2B-DSpark-F16.gguf",
+      "draft_n_max": 9,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "LFM2.5-24B-A2B-Q4_K_M.gguf",
+        "quantizer": "LiquidAI"
+      }
+    ]
+  },
+  {
+    "slug": "laguna-xs-2.1",
+    "name": "Laguna XS 2.1",
+    "creator": "Poolside AI",
+    "hf_base_repo": "poolside/Laguna-XS-2.1",
+    "hf_gguf_repo": "poolside/Laguna-XS-2.1-GGUF",
+    "description": "MoE agéntico de Poolside (33.4B totales, 3B activos, 40L híbridas sliding+global 256K ctx, 18.88 GB en Q4_K_M).",
+    "tags": [
+      "33.4b",
+      "3b-active",
+      "moe",
+      "poolside",
+      "laguna",
+      "coding",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 33.4,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "OpenMDW-1.1",
+      "family": "Laguna",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-06-29"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.4
+    },
+    "quants": [
+      {
+        "gguf_file": "Laguna-XS-2.1-Q4_K_M.gguf",
+        "quantizer": "poolside"
+      }
+    ]
+  }
+]
