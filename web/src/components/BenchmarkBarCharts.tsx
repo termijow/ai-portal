@@ -240,7 +240,7 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
           </div>
           <a
             href="/methodology/"
-            className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-700 hover:border-slate-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+            className="chamfer-btn bg-slate-200/85 px-4 py-2 text-xs font-medium text-slate-800 transition hover:bg-slate-300 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
           >
             Ver Metodología →
           </a>
@@ -262,14 +262,14 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
           </p>
         </div>
 
-        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="inline-flex flex-wrap gap-1.5">
           <button
             type="button"
             onClick={() => setScope('all_quants')}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+            className={`chamfer-pill px-3.5 py-1.5 text-xs font-medium transition ${
               scope === 'all_quants'
                 ? 'bg-[#DC2626] text-white'
-                : 'text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-white'
             }`}
           >
             Todos los benchmarks ({rows.length})
@@ -277,10 +277,10 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
           <button
             type="button"
             onClick={() => setScope('best_per_model')}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+            className={`chamfer-pill px-3.5 py-1.5 text-xs font-medium transition ${
               scope === 'best_per_model'
                 ? 'bg-[#DC2626] text-white'
-                : 'text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-white'
             }`}
           >
             Mejor por modelo ({models.length})
@@ -336,14 +336,14 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
                 Índice ponderado en 7 dominios · Mayor es mejor
               </p>
             </div>
-            <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px] dark:border-zinc-700 dark:bg-zinc-900">
+            <div className="inline-flex gap-1 text-[11px]">
               <button
                 type="button"
                 onClick={() => setOverviewMetric('intelligence')}
-                className={`rounded px-2 py-0.5 font-medium ${
+                className={`chamfer-pill px-2.5 py-0.5 font-medium transition ${
                   overviewMetric === 'intelligence'
                     ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
-                    : 'text-slate-600 dark:text-zinc-400'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'
                 }`}
               >
                 Vals
@@ -351,10 +351,10 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
               <button
                 type="button"
                 onClick={() => setOverviewMetric('overall')}
-                className={`rounded px-2 py-0.5 font-medium ${
+                className={`chamfer-pill px-2.5 py-0.5 font-medium transition ${
                   overviewMetric === 'overall'
                     ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
-                    : 'text-slate-600 dark:text-zinc-400'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'
                 }`}
               >
                 General
@@ -583,10 +583,10 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
             <button
               type="button"
               onClick={() => setDomainView('grid')}
-              className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+              className={`chamfer-pill px-3 py-1 text-xs font-medium transition ${
                 domainView === 'grid'
-                  ? 'border-[#DC2626] bg-[#DC2626] text-white'
-                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
+                  ? 'bg-[#DC2626] text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
               }`}
             >
               Las 7 áreas
@@ -596,10 +596,10 @@ export function BenchmarkBarCharts({ initialModels, compact = false }: Props) {
                 key={dom.key}
                 type="button"
                 onClick={() => setDomainView(dom.key)}
-                className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                className={`chamfer-pill px-3 py-1 text-xs font-medium transition ${
                   domainView === dom.key
-                    ? 'border-[#DC2626] bg-[#DC2626] text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
+                    ? 'bg-[#DC2626] text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
                 }`}
               >
                 {dom.shortLabel}

@@ -49,10 +49,10 @@ const { vramGb, entries, allTiers, initialModels } = Astro.props;
         {allTiers.map((gb) => (
           <a
             href={`/gpu/${gb}gb/`}
-            class={`rounded-lg border px-3.5 py-1.5 transition ${
+            class={`chamfer-pill px-3.5 py-1.5 transition ${
               gb === vramGb
-                ? 'border-[#DC2626] bg-[#DC2626] font-semibold text-white'
-                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:text-slate-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-white'
+                ? 'bg-[#DC2626] font-semibold text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white'
             }`}
           >
             {gb} GB VRAM

@@ -299,7 +299,7 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
         <button
           type="button"
           onClick={() => void syncFromApi()}
-          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-slate-700 transition hover:border-red-500 hover:text-slate-950 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:text-white"
+          className="chamfer-pill bg-slate-100 px-3.5 py-1.5 font-medium text-slate-800 transition hover:bg-red-50 hover:text-red-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-red-500/20 dark:hover:text-white"
         >
           {liveStatus === 'syncing' ? 'Sincronizando...' : '↻ Actualizar en vivo'}
         </button>
@@ -458,10 +458,10 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
             <button
               type="button"
               onClick={() => setMax32GbOnly((v) => !v)}
-              className={`rounded-lg border px-3 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider transition ${
+              className={`chamfer-pill px-3.5 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider transition ${
                 max32GbOnly
-                  ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-500 dark:bg-red-500/20 dark:text-red-200'
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-950 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-white'
+                  ? 'bg-[#DC2626] text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white'
               }`}
             >
               {max32GbOnly ? '✓ Techo ≤ 32 GB RAM+VRAM' : 'Todos los tamaños'}
@@ -470,10 +470,10 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
             <button
               type="button"
               onClick={() => setSourceFilter((s) => (s === 'all' ? 'verified' : 'all'))}
-              className={`rounded-lg border px-3 py-2 font-mono-tech text-[11px] uppercase tracking-wider transition ${
+              className={`chamfer-pill px-3.5 py-2 font-mono-tech text-[11px] uppercase tracking-wider transition ${
                 sourceFilter === 'verified'
-                  ? 'border-emerald-300 bg-emerald-50 font-bold text-emerald-700 dark:border-emerald-500 dark:bg-emerald-500/20 dark:text-emerald-300'
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-950 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-white'
+                  ? 'bg-emerald-600 font-bold text-white dark:bg-emerald-500 dark:text-slate-950'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white'
               }`}
             >
               {sourceFilter === 'verified' ? '✓ Solo Verificados' : 'Incluir Seed Demo'}
@@ -501,10 +501,10 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                 key={metric}
                 type="button"
                 onClick={() => setSortBy(metric)}
-                className={`rounded-lg border px-2.5 py-1.5 transition ${
+                className={`chamfer-pill px-3 py-1.5 transition ${
                   sortBy === metric
-                    ? 'border-[#DC2626] bg-[#DC2626] font-bold text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-slate-950 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-white'
+                    ? 'bg-[#DC2626] font-bold text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white'
                 }`}
               >
                 {label}
@@ -539,10 +539,10 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                   key={axis}
                   type="button"
                   onClick={() => setScatterX(axis)}
-                  className={`rounded-lg border px-2.5 py-1 transition ${
+                  className={`chamfer-pill px-3 py-1 transition ${
                     scatterX === axis
-                      ? 'border-red-300 bg-red-50 font-bold text-red-700 dark:border-red-500 dark:bg-red-500/20 dark:text-red-300'
-                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-950 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-white'
+                      ? 'bg-[#DC2626] font-bold text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white'
                   }`}
                 >
                   {lbl}
@@ -650,7 +650,7 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                 key={row.rowId}
                 type="button"
                 onClick={() => togglePin(row.rowId)}
-                className="inline-flex items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono-tech text-[11px] text-slate-800 transition hover:border-red-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                className="chamfer-pill inline-flex items-center gap-1.5 bg-slate-100 px-3 py-1 font-mono-tech text-[11px] text-slate-800 transition hover:bg-red-50 hover:text-red-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-red-500/20"
               >
                 <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: COMPARE_COLORS[idx] }} />
                 <span>{row.model.name}</span>
@@ -865,7 +865,7 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
                     <td className="pl-2 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
                       <a
                         href={`/models/?slug=${encodeURIComponent(row.model.slug)}&quant=${encodeURIComponent(row.quant.variant_id || row.quant.quant_name)}`}
-                        className="inline-block rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono-tech text-[10px] font-bold uppercase text-slate-700 transition hover:border-red-500 hover:bg-red-50 hover:text-red-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-red-500/20 dark:hover:text-white"
+                        className="chamfer-pill inline-block bg-slate-900 px-3 py-1.5 font-mono-tech text-[10px] font-bold uppercase text-white transition hover:bg-[#DC2626] dark:bg-white dark:text-slate-950 dark:hover:bg-[#DC2626] dark:hover:text-white"
                       >
                         Pareto ↗
                       </a>
@@ -1017,7 +1017,11 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
             <div>
               <div className="mb-1 flex items-center justify-between font-mono-tech text-[10px] uppercase text-slate-500 dark:text-zinc-400">
                 <span>1. En Google Colab GPU</span>
-                <button type="button" onClick={() => copyText('colab', colabCmd)} className="text-red-600 hover:text-red-700 dark:text-red-300 dark:hover:text-white">
+                <button
+                  type="button"
+                  onClick={() => copyText('colab', colabCmd)}
+                  className="chamfer-pill bg-slate-100 px-2.5 py-0.5 text-red-600 transition hover:bg-red-50 dark:bg-zinc-800 dark:text-red-300 dark:hover:bg-zinc-700"
+                >
                   {copiedCmd === 'colab' ? '✓ Copiado' : 'Copiar'}
                 </button>
               </div>
@@ -1029,7 +1033,11 @@ PYTHONPATH=/content/ai-portal python3 -m runner.colab_run_and_push \\
             <div>
               <div className="mb-1 flex items-center justify-between font-mono-tech text-[10px] uppercase text-slate-500 dark:text-zinc-400">
                 <span>2. En local TUI streaming con ai-cli</span>
-                <button type="button" onClick={() => copyText('aicli', aicliCmd)} className="text-red-600 hover:text-red-700 dark:text-red-300 dark:hover:text-white">
+                <button
+                  type="button"
+                  onClick={() => copyText('aicli', aicliCmd)}
+                  className="chamfer-pill bg-slate-100 px-2.5 py-0.5 text-red-600 transition hover:bg-red-50 dark:bg-zinc-800 dark:text-red-300 dark:hover:bg-zinc-700"
+                >
                   {copiedCmd === 'aicli' ? '✓ Copiado' : 'Copiar'}
                 </button>
               </div>

@@ -51,7 +51,8 @@ export function ParetoChart({ quants, selectedQuant, onSelectQuant }: ParetoChar
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(minY + (maxY - minY) * t));
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-zinc-800 dark:bg-[#111114]">
+    <div className="chamfer-card-frame">
+      <div className="chamfer-card-inner p-5 sm:p-7">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-zinc-800">
         <div>
           <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
@@ -69,10 +70,10 @@ export function ParetoChart({ quants, selectedQuant, onSelectQuant }: ParetoChar
           <button
             type="button"
             onClick={() => setXAxisMode('vram')}
-            className={`rounded-lg border px-3 py-1.5 transition ${
+            className={`chamfer-pill px-3.5 py-1.5 transition ${
               xAxisMode === 'vram'
-                ? 'border-[#DC2626] bg-[#DC2626] font-bold text-white'
-                : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-slate-950 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-white'
+                ? 'bg-[#DC2626] font-bold text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white'
             }`}
           >
             VRAM 8K (GB)
@@ -80,10 +81,10 @@ export function ParetoChart({ quants, selectedQuant, onSelectQuant }: ParetoChar
           <button
             type="button"
             onClick={() => setXAxisMode('size')}
-            className={`rounded-lg border px-3 py-1.5 transition ${
+            className={`chamfer-pill px-3.5 py-1.5 transition ${
               xAxisMode === 'size'
-                ? 'border-[#DC2626] bg-[#DC2626] font-bold text-white'
-                : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-slate-950 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-white'
+                ? 'bg-[#DC2626] font-bold text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white'
             }`}
           >
             Disco (GB)
@@ -196,6 +197,7 @@ export function ParetoChart({ quants, selectedQuant, onSelectQuant }: ParetoChar
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

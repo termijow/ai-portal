@@ -33,7 +33,7 @@ const vramTiers = dataset.summary.vram_tiers_gb;
           <div class="mt-7 flex flex-wrap items-center gap-3">
             <a
               href="/intelligence/"
-              class="inline-flex items-center gap-2 rounded-lg bg-[#DC2626] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#b91c1c]"
+              class="chamfer-btn inline-flex items-center gap-2.5 bg-[#DC2626] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#b91c1c]"
             >
               <span>Vals Local Index &amp; Gráficas</span>
               <span aria-hidden="true">→</span>
@@ -41,7 +41,7 @@ const vramTiers = dataset.summary.vram_tiers_gb;
 
             <a
               href="/configurator/"
-              class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+              class="chamfer-btn inline-flex items-center gap-2 bg-slate-900 px-6 py-3.5 font-mono-tech text-xs font-bold uppercase tracking-wider text-white transition hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-zinc-200"
             >
               <span>Configurador Plug &amp; Play</span>
               <span aria-hidden="true">↗</span>
@@ -49,7 +49,7 @@ const vramTiers = dataset.summary.vram_tiers_gb;
 
             <a
               href="/gpu/8gb/"
-              class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-4 py-3 text-xs font-semibold text-slate-700 transition hover:border-slate-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700"
+              class="chamfer-btn inline-flex items-center gap-2 bg-slate-200/85 px-5 py-3.5 font-mono-tech text-xs font-semibold text-slate-800 transition hover:bg-slate-300 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
             >
               <span>Rankings 8GB</span>
             </a>
@@ -60,7 +60,7 @@ const vramTiers = dataset.summary.vram_tiers_gb;
             {vramTiers.map((gb) => (
               <a
                 href={`/gpu/${gb}gb/`}
-                class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-slate-700 transition hover:border-red-500 hover:text-red-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-red-500/60 dark:hover:text-white"
+                class="chamfer-pill bg-slate-100 px-3.5 py-1.5 font-medium text-slate-700 transition hover:bg-[#DC2626] hover:text-white dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-[#DC2626] dark:hover:text-white"
               >
                 {gb} GB
               </a>

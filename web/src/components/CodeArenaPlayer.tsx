@@ -118,7 +118,7 @@ function InteractiveHtmlTaskCard({
             <button
               type="button"
               onClick={() => setRunNonce((n) => n + 1)}
-              className="rounded-lg bg-[#DC2626] px-3 py-1.5 font-semibold text-white transition hover:bg-[#b91c1c]"
+              className="chamfer-btn bg-[#DC2626] px-3.5 py-1.5 font-semibold text-white transition hover:bg-[#b91c1c]"
             >
               ↻ Reiniciar Juego
             </button>
@@ -126,7 +126,7 @@ function InteractiveHtmlTaskCard({
               <button
                 type="button"
                 onClick={() => setShowSource((v) => !v)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 transition hover:border-red-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                className="chamfer-btn bg-slate-200 px-3.5 py-1.5 font-medium text-slate-800 transition hover:bg-slate-300 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
               >
                 {showSource ? 'Ocultar Código' : '</> Ver Código'}
               </button>
@@ -134,7 +134,7 @@ function InteractiveHtmlTaskCard({
             <button
               type="button"
               onClick={openInNewTab}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 transition hover:border-red-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              className="chamfer-btn bg-slate-200 px-3.5 py-1.5 font-medium text-slate-800 transition hover:bg-slate-300 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
             >
               ↗ Abrir aparte
             </button>
@@ -198,7 +198,7 @@ function InteractiveHtmlTaskCard({
             <button
               type="button"
               onClick={copyRerunCmd}
-              className="rounded-lg bg-amber-700 px-3 py-2 font-mono-tech text-[11px] font-semibold text-white hover:bg-amber-800 dark:bg-amber-500 dark:text-slate-950"
+              className="chamfer-btn bg-amber-700 px-3.5 py-2 font-mono-tech text-[11px] font-semibold text-white hover:bg-amber-800 dark:bg-amber-500 dark:text-slate-950"
             >
               {copiedCmd ? '✓ Copiado' : 'Copiar'}
             </button>
@@ -278,7 +278,7 @@ function PythonSuiteTaskCard({ task }: { task: EvalTaskDetailItem }) {
             <button
               type="button"
               onClick={() => setShowCode((v) => !v)}
-              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-red-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              className="chamfer-pill bg-slate-200 px-3 py-1 text-[11px] font-medium text-slate-800 transition hover:bg-slate-300 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
             >
               {showCode ? 'Ocultar código' : '</> Ver Python'}
             </button>
@@ -350,10 +350,8 @@ export function CodeArenaPlayer({ model, quant }: CodeArenaPlayerProps) {
   }
 
   return (
-    <section
-      id="code-arena"
-      className="rounded-xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-zinc-800 dark:bg-[#111114]"
-    >
+    <section id="code-arena" className="chamfer-card-frame">
+      <div className="chamfer-card-inner p-5 sm:p-7">
       <div className="mb-5 border-b border-slate-200 pb-4 dark:border-zinc-800">
         <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
           Arena de Código Ejecutable &amp; Juegos HTML5 · {quant.quant_name} ({quant.quantizer || 'upstream'})
@@ -378,6 +376,7 @@ export function CodeArenaPlayer({ model, quant }: CodeArenaPlayerProps) {
             ))}
           </div>
         )}
+      </div>
       </div>
     </section>
   );

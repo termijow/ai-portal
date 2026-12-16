@@ -174,10 +174,8 @@ export function PlugAndPlayConfigurator({
         };
 
   return (
-    <section
-      id="plug-and-play"
-      className="rounded-xl border border-slate-200 bg-white p-6 sm:p-10 dark:border-zinc-800 dark:bg-[#111114]"
-    >
+    <section id="plug-and-play" className="chamfer-card-frame">
+      <div className="chamfer-card-inner p-6 sm:p-10">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-6 dark:border-zinc-800">
         <div>
           <span className="inline-block rounded-md border border-red-200 bg-red-50 px-3 py-1 font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-red-700 dark:border-red-500/35 dark:bg-red-500/10 dark:text-red-300">
@@ -300,10 +298,10 @@ export function PlugAndPlayConfigurator({
             key={b.id}
             type="button"
             onClick={() => setBackend(b.id)}
-            className={`px-3.5 py-1.5 font-mono-tech text-[11px] uppercase tracking-wider transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
+            className={`chamfer-pill px-4 py-1.5 font-mono-tech text-[11px] uppercase tracking-wider transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
               backend === b.id
-                ? 'rounded-lg bg-[#DC2626] font-bold text-white'
-                : 'rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white'
+                ? 'bg-[#DC2626] font-bold text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white'
             }`}
           >
             {b.label}
@@ -354,7 +352,7 @@ export function PlugAndPlayConfigurator({
                 href={SITE_CONFIG.affiliates.runpod.urlTemplate}
                 target="_blank"
                 rel="noopener noreferrer sponsored"
-                className="rounded-lg bg-[#DC2626] px-4 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-[#b91c1c]"
+                className="chamfer-btn bg-[#DC2626] px-4 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-[#b91c1c]"
               >
                 {SITE_CONFIG.affiliates.runpod.label} →
               </a>
@@ -362,7 +360,7 @@ export function PlugAndPlayConfigurator({
                 href={SITE_CONFIG.affiliates.vastai.urlTemplate}
                 target="_blank"
                 rel="noopener noreferrer sponsored"
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 font-mono-tech text-[11px] uppercase tracking-wider text-slate-700 transition hover:border-red-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                className="chamfer-btn bg-slate-200/85 px-4 py-2 font-mono-tech text-[11px] uppercase tracking-wider text-slate-800 transition hover:bg-slate-300 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
               >
                 {SITE_CONFIG.affiliates.vastai.label}
               </a>
@@ -387,10 +385,10 @@ export function PlugAndPlayConfigurator({
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id)}
-                className={`border px-3 py-1.5 transition ${
+                className={`chamfer-pill px-3.5 py-1.5 transition ${
                   activeTab === id
-                    ? 'rounded-lg border-[#DC2626] bg-[#DC2626] font-bold text-white'
-                    : 'rounded-lg border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-950 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-white'
+                    ? 'bg-[#DC2626] font-bold text-white'
+                    : 'bg-white text-slate-700 hover:bg-slate-200 hover:text-slate-950 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-white'
                 }`}
               >
                 {label}
@@ -402,21 +400,21 @@ export function PlugAndPlayConfigurator({
             <button
               type="button"
               onClick={handleDownloadConf}
-              className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
+              className="chamfer-btn bg-emerald-600 px-4 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
             >
               ⬇ Descargar .conf
             </button>
             <button
               type="button"
               onClick={handleDownloadJson}
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono-tech text-[11px] uppercase tracking-wider text-slate-700 transition hover:border-red-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              className="chamfer-btn bg-slate-200 px-4 py-2 font-mono-tech text-[11px] font-medium uppercase tracking-wider text-slate-800 transition hover:bg-slate-300 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
             >
               ⬇ JSON
             </button>
             <button
               type="button"
               onClick={handleCopy}
-              className="rounded-lg bg-slate-900 px-4 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+              className="chamfer-btn bg-slate-900 px-4 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
             >
               {copied ? '✓ Copiado' : 'Copiar Comando'}
             </button>
@@ -440,6 +438,7 @@ export function PlugAndPlayConfigurator({
             Descarga directa GGUF en Hugging Face ↗
           </a>
         </div>
+      </div>
       </div>
     </section>
   );

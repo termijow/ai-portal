@@ -79,7 +79,8 @@ export function GpuTierBoard({ vramGb, initialEntries, initialModels }: GpuTierB
 
   if (rows.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-[#111114]">
+      <div className="chamfer-card-frame">
+        <div className="chamfer-card-inner p-8 text-center">
         <p className="text-sm text-slate-600 dark:text-zinc-300">
           {isLive
             ? `Aún no hay modelos medidos en el catálogo actual que entren al 100% en ${vramGb} GB VRAM.`
@@ -89,16 +90,18 @@ export function GpuTierBoard({ vramGb, initialEntries, initialModels }: GpuTierB
           href={SITE_CONFIG.affiliates.runpod.urlTemplate}
           target="_blank"
           rel="noopener noreferrer sponsored"
-          className="mt-5 inline-block rounded-lg bg-[#DC2626] px-5 py-2.5 font-mono-tech text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#b91c1c]"
+          className="chamfer-btn mt-5 inline-block bg-[#DC2626] px-5 py-2.5 font-mono-tech text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-[#b91c1c]"
         >
           Probar modelos más grandes en RunPod GPU →
         </a>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-zinc-800 dark:bg-[#111114]">
+    <div className="chamfer-card-frame">
+      <div className="chamfer-card-inner overflow-x-auto p-5 sm:p-7">
       <table className="w-full min-w-[700px] border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-slate-200 font-mono-tech text-[10px] uppercase tracking-wider text-slate-500 dark:border-zinc-800 dark:text-zinc-400">
@@ -153,7 +156,7 @@ export function GpuTierBoard({ vramGb, initialEntries, initialModels }: GpuTierB
               <td className="pl-3 py-4 text-right">
                 <a
                   href={`/models/?slug=${encodeURIComponent(entry.model_slug)}&quant=${encodeURIComponent(entry.quant_name)}#plug-and-play`}
-                  className="inline-block rounded-lg bg-slate-900 px-3.5 py-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-zinc-200"
+                  className="chamfer-pill inline-block bg-slate-900 px-3.5 py-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-[#DC2626] dark:bg-white dark:text-slate-950 dark:hover:bg-[#DC2626] dark:hover:text-white"
                 >
                   Abrir Preset →
                 </a>
@@ -162,6 +165,7 @@ export function GpuTierBoard({ vramGb, initialEntries, initialModels }: GpuTierB
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

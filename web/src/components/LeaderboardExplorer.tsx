@@ -139,7 +139,8 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
         )}
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-zinc-800 dark:bg-[#111114]">
+      <div className="chamfer-card-frame">
+        <div className="chamfer-card-inner p-5 sm:p-7">
         <div className="mb-6 flex flex-col gap-4 border-b border-slate-200 pb-5 xl:flex-row xl:items-center xl:justify-between dark:border-zinc-800">
           <div className="flex flex-wrap items-center gap-3">
             <input
@@ -166,12 +167,14 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
               <option value="48">Cabe en 48 GB VRAM</option>
             </select>
 
-            <div className="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5 font-mono-tech text-[11px] dark:border-zinc-700 dark:bg-zinc-950">
+            <div className="inline-flex flex-wrap gap-1.5 font-mono-tech text-[11px]">
               <button
                 type="button"
                 onClick={() => setViewMode('all_quants')}
-                className={`rounded-md px-3 py-1.5 transition ${
-                  viewMode === 'all_quants' ? 'bg-[#DC2626] font-bold text-white' : 'text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white'
+                className={`chamfer-pill px-3.5 py-2 transition ${
+                  viewMode === 'all_quants'
+                    ? 'bg-[#DC2626] font-bold text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white'
                 }`}
               >
                 Todas las Quants ({totalQuants})
@@ -179,8 +182,10 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
               <button
                 type="button"
                 onClick={() => setViewMode('sweet_spot')}
-                className={`rounded-md px-3 py-1.5 transition ${
-                  viewMode === 'sweet_spot' ? 'bg-slate-900 font-bold text-white dark:bg-white/15 dark:text-white' : 'text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white'
+                className={`chamfer-pill px-3.5 py-2 transition ${
+                  viewMode === 'sweet_spot'
+                    ? 'bg-slate-900 font-bold text-white dark:bg-white dark:text-slate-950'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white'
                 }`}
               >
                 Sweet Spot (1×Modelo)
@@ -203,10 +208,10 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
                 key={field}
                 type="button"
                 onClick={() => setSortBy(field)}
-                className={`rounded-lg border px-3 py-1.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
+                className={`chamfer-pill px-3.5 py-1.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
                   sortBy === field
-                    ? 'border-[#DC2626] bg-[#DC2626] font-bold text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-slate-950 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-white'
+                    ? 'bg-[#DC2626] font-bold text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white'
                 }`}
               >
                 {label}
@@ -339,13 +344,13 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
                       <div className="inline-flex gap-2">
                         <a
                           href={`${modelQuantUrl}#plug-and-play`}
-                          className="rounded-lg bg-slate-900 px-3 py-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+                          className="chamfer-pill bg-slate-900 px-3.5 py-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
                         >
                           Preset ↗
                         </a>
                         <a
                           href={modelQuantUrl}
-                          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono-tech text-[11px] text-slate-700 transition hover:border-red-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                          className="chamfer-pill bg-slate-100 px-3.5 py-1.5 font-mono-tech text-[11px] font-medium text-slate-700 transition hover:bg-red-50 hover:text-red-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-red-500/20 dark:hover:text-white"
                         >
                           Pareto
                         </a>
@@ -378,6 +383,7 @@ export function LeaderboardExplorer({ models: initialModels, initialGeneratedAt 
               )}
             </p>
           )}
+        </div>
         </div>
       </div>
     </div>

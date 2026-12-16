@@ -63,7 +63,8 @@ export function HeroTelemetryConsole({ models: propModels, initialModels }: Prop
   );
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111114]">
+    <div className="chamfer-card-frame">
+      <div className="chamfer-card-inner p-5">
       <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3.5 dark:border-zinc-800">
         <div>
           <h2 className="font-syne text-base font-bold text-slate-900 dark:text-white">
@@ -182,6 +183,7 @@ export function HeroTelemetryConsole({ models: propModels, initialModels }: Prop
         >
           Ver gráficas completas →
         </a>
+      </div>
       </div>
     </div>
   );

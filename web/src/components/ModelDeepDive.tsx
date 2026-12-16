@@ -69,12 +69,15 @@ export function ModelDeepDive({ model: initialModel, initialQuant }: ModelDeepDi
                 key={qKey}
                 type="button"
                 onClick={() => setSelectedQuant(qKey)}
-                className={`flex flex-col justify-between rounded-xl border p-5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
-                  isSelected
-                    ? 'border-[#DC2626] bg-red-50/70 dark:border-red-500 dark:bg-red-950/30'
-                    : 'border-slate-200 bg-white hover:border-slate-300 dark:border-zinc-800 dark:bg-[#111114] dark:hover:border-zinc-600'
+                className={`chamfer-card-frame text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
+                  isSelected ? '!bg-[#DC2626]' : 'hover:!bg-red-500/60'
                 }`}
               >
+                <div
+                  className={`chamfer-card-inner flex h-full flex-col justify-between p-5 ${
+                    isSelected ? '!bg-red-50/90 dark:!bg-[#1b0b0c]' : ''
+                  }`}
+                >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-syne text-lg font-bold text-slate-950 dark:text-white">{q.quant_name}</span>
@@ -113,6 +116,7 @@ export function ModelDeepDive({ model: initialModel, initialQuant }: ModelDeepDi
                 <div className="mt-4 border-t border-slate-200 pt-3 font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-red-600 dark:border-zinc-800 dark:text-red-300">
                   {isSelected ? '● Activo en Configurador' : 'Cargar Preset →'}
                 </div>
+                </div>
               </button>
             );
           })}
@@ -135,7 +139,7 @@ export function ModelDeepDive({ model: initialModel, initialQuant }: ModelDeepDi
               href={SITE_CONFIG.affiliates.runpod.urlTemplate}
               target="_blank"
               rel="noopener noreferrer sponsored"
-              className="rounded-lg bg-[#DC2626] px-4 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-[#b91c1c]"
+              className="chamfer-btn bg-[#DC2626] px-4 py-2 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-[#b91c1c]"
             >
               Correr en RunPod Cloud ↗
             </a>
@@ -222,7 +226,7 @@ export function ModelDeepDive({ model: initialModel, initialQuant }: ModelDeepDi
                       <a
                         href={q.aicli_conf_path}
                         download={`${q.file_stem}.conf`}
-                        className="inline-block rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono-tech text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
+                        className="chamfer-pill inline-block bg-emerald-600 px-3.5 py-1 font-mono-tech text-[11px] font-bold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
                       >
                         ⬇ .conf
                       </a>
