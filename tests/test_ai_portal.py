@@ -1714,6 +1714,74 @@ class KVStore:
             self.assertTrue(unassign_colab_runtime(delay_seconds=0.0))
         self.assertEqual(called, ["unassigned"])
 
+    def test_skip_oversized_vram_guard(self) -> None:
+        from unittest import mock
+        from runner.colab_run_and_push import _run_single_job, check_quant_fits_gpu_vram, parse_args
+        from runner.schema import ModelArchitecture, RuntimeConfig
+
+        args = parse_args(["--queue", "runner/batches/v2_auto_gpu.json", "--skip-oversized", "--no-push"])
+        self.assertTrue(args.skip_oversized)
+
+        arch = ModelArchitecture(
+            params_b=30.0,
+            active_params_b=3.0,
+            is_moe=True,
+            num_layers=52,
+            num_kv_heads=2,
+            head_dim=128,
+            context_limit=262144,
+            license="NVIDIA-OML",
+            family="NemotronH",
+        )
+        rt_fit_on = RuntimeConfig(ctx_size=49152, cache_type_k="q4_0", cache_type_v="q4_0", fit="on")
+        fake_sizes = {
+            "big/model-GGUF": {"BigModel-Q4_K_M.gguf": int(24.0 * (1024**3))},
+            "small/model-GGUF": {"SmallModel-Q4_K_M.gguf": int(2.5 * (1024**3))},
+        }
+        with mock.patch("runner.colab_run_and_push._fetch_hf_repo_file_sizes", side_effect=lambda r: fake_sizes.get(r, {})):
+            fits_l4, _ = check_quant_fits_gpu_vram(
+                arch, rt_fit_on, hf_repo="big/model-GGUF", gguf_file="BigModel-Q4_K_M.gguf", gpu_vram_mib=23034.0
+            )
+            fits_a100, _ = check_quant_fits_gpu_vram(
+                arch, rt_fit_on, hf_repo="big/model-GGUF", gguf_file="BigModel-Q4_K_M.gguf", gpu_vram_mib=40960.0
+            )
+            self.assertFalse(fits_l4)
+            self.assertTrue(fits_a100)
+
+            big_job = {
+                "slug": "big-moe",
+                "name": "Big MoE",
+                "hf_base_repo": "big/model",
+                "hf_gguf_repo": "big/model-GGUF",
+                "architecture": {
+                    "params_b": 30.0,
+                    "active_params_b": 3.0,
+                    "is_moe": True,
+                    "num_layers": 52,
+                    "num_kv_heads": 2,
+                    "head_dim": 128,
+                    "context_limit": 262144,
+                    "license": "Apache-2.0",
+                    "family": "MoE",
+                    "release_date": "2026-08-01",
+                },
+                "default_runtime_config": {"ctx_size": 49152, "cache_type_k": "q4_0", "cache_type_v": "q4_0", "fit": "on"},
+                "quants": [{"gguf_file": "BigModel-Q4_K_M.gguf", "quantizer": "unsloth"}],
+            }
+            with tempfile.TemporaryDirectory() as tmp:
+                with mock.patch("runner.colab_run_and_push.measure_quant_cuda", side_effect=AssertionError("must not download oversized")):
+                    status, path = _run_single_job(
+                        big_job,
+                        args=args,
+                        bin_dir=Path(tmp),
+                        eval_tasks=[],
+                        wikitext_path=Path(tmp) / "w.txt",
+                        cache_dir=Path(tmp),
+                        gpu_vram_mib=23034.0,
+                    )
+                self.assertEqual(status, "skip")
+                self.assertIsNone(path)
+
 
 if __name__ == "__main__":
     unittest.main()

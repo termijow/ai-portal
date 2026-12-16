@@ -25,6 +25,7 @@ import urllib.request
 from typing import Any
 
 from .colab_quant_bench import (
+    KNOWN_BPW,
     detect_colab_hardware_profile,
     detect_nvidia_gpu,
     diff_pending_eval_tasks,
@@ -45,6 +46,7 @@ from .schema import (
     RuntimeConfig,
     compute_intelligence_index,
     compute_overall_score,
+    estimate_vram_breakdown,
     infer_quantizer,
     slugify,
 )
@@ -334,6 +336,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Force re-execution of specific task IDs (e.g. code-arena-snake-html-25) while keeping all other saved tasks",
     )
     parser.add_argument(
+        "--skip-oversized",
+        action="store_true",
+        help="Auto-skip models in a queue that exceed active GPU VRAM before downloading GGUF files",
+    )
+    parser.add_argument(
         "--unassign-colab",
         "--shutdown-colab",
         action="store_true",
@@ -540,6 +547,109 @@ def inspect_job_resume_plan(
     }
 
 
+_HF_REPO_SIZES_CACHE: dict[str, dict[str, int]] = {}
+
+
+def _fetch_hf_repo_file_sizes(repo: str, timeout: int = 5) -> dict[str, int]:
+    """Fetch filename -> byte size mapping from Hugging Face API once per repo."""
+    repo = repo.strip()
+    if not repo:
+        return {}
+    if repo in _HF_REPO_SIZES_CACHE:
+        return _HF_REPO_SIZES_CACHE[repo]
+    url = f"https://huggingface.co/api/models/{repo}?blobs=true"
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "ai-portal-colab-runner/1.0", "Accept": "application/json"},
+    )
+    sizes: dict[str, int] = {}
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if resp.status == 200:
+                data = json.loads(resp.read().decode("utf-8"))
+                for sib in data.get("siblings") or []:
+                    fn = str(sib.get("rfilename", ""))
+                    sz = sib.get("size")
+                    if fn and isinstance(sz, (int, float)) and sz > 0:
+                        sizes[fn] = int(sz)
+    except Exception:
+        return {}
+    _HF_REPO_SIZES_CACHE[repo] = sizes
+    return sizes
+
+
+def check_quant_fits_gpu_vram(
+    arch: ModelArchitecture,
+    rt: RuntimeConfig,
+    *,
+    hf_repo: str,
+    gguf_file: str,
+    shard_files: list[str] | None = None,
+    gpu_vram_mib: float = 0.0,
+) -> tuple[bool, dict[str, Any]]:
+    """Pre-check whether a quant (+ draft model) fits within the active GPU's VRAM budget."""
+    if gpu_vram_mib <= 0.0:
+        return True, {"estimated_total_mib": 0.0, "estimated_weights_mib": 0.0, "gpu_vram_mib": gpu_vram_mib}
+
+    target_files = [f for f in (shard_files or [gguf_file]) if f]
+    repo_sizes = _fetch_hf_repo_file_sizes(hf_repo)
+    total_bytes = sum(repo_sizes.get(f, 0) for f in target_files)
+    have_exact_target = bool(target_files) and all(repo_sizes.get(f, 0) > 0 for f in target_files)
+
+    if not have_exact_target:
+        qname = infer_quant_name(gguf_file)
+        bpw = KNOWN_BPW.get(qname, 4.85)
+        est_main_gb = (arch.params_b * bpw / 8.0) * 1.07
+    else:
+        est_main_gb = total_bytes / (1024.0**3)
+
+    est_draft_gb = 0.0
+    if rt.draft_repo and rt.draft_file:
+        dsizes = _fetch_hf_repo_file_sizes(rt.draft_repo)
+        dbytes = dsizes.get(rt.draft_file, 0)
+        est_draft_gb = (dbytes / (1024.0**3)) if dbytes > 0 else 0.5
+
+    est_file_gb = round(est_main_gb + est_draft_gb, 2)
+    dummy_q = QuantBenchmark(
+        quant_name=infer_quant_name(gguf_file),
+        gguf_file=gguf_file,
+        hf_repo=hf_repo,
+        bpw=KNOWN_BPW.get(infer_quant_name(gguf_file), 4.85),
+        file_size_gb=est_file_gb,
+        is_reference=False,
+        pp512_tps=0.0,
+        tg128_tps=0.0,
+        ttft_ms=0.0,
+        vram_weights_mib=0.0,
+        vram_kv_8k_mib=0.0,
+        vram_kv_32k_mib=0.0,
+        vram_total_8k_mib=0.0,
+        vram_total_32k_mib=0.0,
+    )
+    bd = estimate_vram_breakdown(
+        arch,
+        dummy_q,
+        ctx_size=rt.ctx_size,
+        cache_type_k=rt.cache_type_k,
+        cache_type_v=rt.cache_type_v,
+    )
+    # If fit="on", llama.cpp spills KV/a few layers to host RAM safely as long as base weights ~fit GPU;
+    # otherwise enforce full weights+KV+compute fit under 98% of GPU VRAM to prevent CUDA OOM.
+    fits = (
+        bd["weights_mib"] <= gpu_vram_mib * 1.02
+        if rt.fit == "on"
+        else bd["total_mib"] <= gpu_vram_mib * 0.98
+    )
+    return fits, {
+        "file_size_gb": est_file_gb,
+        "estimated_weights_mib": bd["weights_mib"],
+        "estimated_total_mib": bd["total_mib"],
+        "estimated_total_gb": bd["total_gb"],
+        "gpu_vram_mib": gpu_vram_mib,
+        "fit_mode": rt.fit,
+    }
+
+
 def _quant_lookup_key(job: dict[str, Any], q: dict[str, Any], quantizer_override: str = "") -> tuple[str, str]:
     gfile = str(q.get("gguf_file", ""))
     repo = str(q.get("hf_repo", job.get("hf_gguf_repo", "")))
@@ -559,6 +669,7 @@ def _run_single_job(
     hud: StickyBenchmarkHUD | None = None,
     queue_pos: tuple[int, int] | None = None,
     gpu_label: str = "",
+    gpu_vram_mib: float = 0.0,
 ) -> tuple[str, Path | None]:
     slug = slugify(job["slug"])
     on_exists = "overwrite" if getattr(args, "force", False) else getattr(args, "on_exists", "ask")
@@ -667,6 +778,7 @@ def _run_single_job(
             except Exception as exc:
                 print(f"    [WARN] Checkpoint HTTP falló ({exc}); se reintentará en la siguiente prueba.", flush=True)
 
+    ran_any = False
     try:
         for q in quant_specs:
             q_info = plan["per_quant"][_quant_lookup_key(job, q, qzr_override)] if resume_mode else None
@@ -681,6 +793,24 @@ def _run_single_job(
 
             first_push_for_quant = True
             rt = RuntimeConfig.from_dict(q.get("runtime_config", job.get("default_runtime_config", {})))
+            if getattr(args, "skip_oversized", False) and gpu_vram_mib > 0.0:
+                fits_gpu, vram_diag = check_quant_fits_gpu_vram(
+                    arch,
+                    rt,
+                    hf_repo=q.get("hf_repo", job["hf_gguf_repo"]),
+                    gguf_file=q["gguf_file"],
+                    shard_files=q.get("shard_files", []),
+                    gpu_vram_mib=gpu_vram_mib,
+                )
+                if not fits_gpu:
+                    print(
+                        f"⏭  [SKIP-VRAM] '{job['name']}' ({q['gguf_file']}): ~{vram_diag['estimated_total_gb']} GB "
+                        f"(pesos {vram_diag['estimated_weights_mib']:.0f} MiB, fit={vram_diag['fit_mode']}) "
+                        f"excede la GPU actual ({gpu_vram_mib:.0f} MiB) -> saltando sin descargar.",
+                        flush=True,
+                    )
+                    continue
+            ran_any = True
             if "A100" in gpu_label or "H100" in gpu_label:
                 rt.batch_size = max(rt.batch_size, 4096)
                 rt.ubatch_size = max(rt.ubatch_size, 1024)
@@ -737,6 +867,9 @@ def _run_single_job(
         # Clean logits immediately after finishing all quants of this model so Colab disk never overflows
         if logits_file.exists():
             logits_file.unlink(missing_ok=True)
+
+    if not ran_any and not by_vid:
+        return "skip", None
 
     print(f"\nSaved record -> {out_path}")
     return "done", out_path
@@ -836,7 +969,8 @@ def main(argv: list[str] | None = None) -> int:
         f"[AI-Portal Colab] GPU detected: {gpu_profile['name']} "
         f"({gpu_profile['vram_total_mib']:.0f} MiB VRAM, CUDA arch sm_{gpu_profile['cuda_arch']})"
     )
-    if float(gpu_profile.get("vram_total_mib", 0.0)) <= 0.0:
+    vram_total_mib = float(gpu_profile.get("vram_total_mib", 0.0))
+    if vram_total_mib <= 0.0:
         print(
             "\n❌ No se detectó GPU NVIDIA en esta sesión de Colab (Unknown GPU / 0 MiB VRAM).\n"
             "   Actívala primero en Colab:\n"
@@ -845,37 +979,38 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
 
-    bin_dir = args.llama_bin_dir
-    if bin_dir is None:
-        if shutil.which("llama-bench") and shutil.which("llama-server"):
-            bin_dir = Path(shutil.which("llama-bench")).parent  # type: ignore[arg-type]
-        elif args.setup_llama or not (args.llama_dir / "build" / "bin" / "llama-bench").exists():
-            bin_dir = ensure_llama_cpp_cuda(args.llama_dir, str(gpu_profile["cuda_arch"]))
-        else:
-            bin_dir = args.llama_dir / "build" / "bin"
-
-    ensure_node_available()
-    hw = detect_colab_hardware_profile()
-    print(
-        f"[AI-Portal Colab] Instance: {hw.environment} | Bandwidth: {hw.memory_bandwidth_gbps} GB/s | "
-        f"RAM: {hw.system_ram_gb} GB"
-    )
-    tasks_path = Path(__file__).resolve().parent / "eval_tasks.json"
-    eval_tasks = json.loads(tasks_path.read_text(encoding="utf-8"))
-
-    cache_dir = Path("/tmp/ai_portal_cache")
-    wikitext_path = ensure_wikitext_corpus(cache_dir) if args.ppl_chunks > 0 else (cache_dir / "wikitext-unused.txt")
-
-    gpu_label = f"{gpu_profile['name']} · {hw.memory_bandwidth_gbps:.0f} GB/s"
-    hud = StickyBenchmarkHUD(
-        total_tasks=len(eval_tasks) + 1,
-        stream_tokens=not args.no_stream,
-        full_stdout_stream=True if args.full_stream else None,
-        mode=args.tui_mode,
-    )
     unassign_on_exit = bool(getattr(args, "unassign_colab", False))
     interrupted = False
+    hud: StickyBenchmarkHUD | None = None
     try:
+        bin_dir = args.llama_bin_dir
+        if bin_dir is None:
+            if shutil.which("llama-bench") and shutil.which("llama-server"):
+                bin_dir = Path(shutil.which("llama-bench")).parent  # type: ignore[arg-type]
+            elif args.setup_llama or not (args.llama_dir / "build" / "bin" / "llama-bench").exists():
+                bin_dir = ensure_llama_cpp_cuda(args.llama_dir, str(gpu_profile["cuda_arch"]))
+            else:
+                bin_dir = args.llama_dir / "build" / "bin"
+
+        ensure_node_available()
+        hw = detect_colab_hardware_profile()
+        print(
+            f"[AI-Portal Colab] Instance: {hw.environment} | Bandwidth: {hw.memory_bandwidth_gbps} GB/s | "
+            f"RAM: {hw.system_ram_gb} GB"
+        )
+        tasks_path = Path(__file__).resolve().parent / "eval_tasks.json"
+        eval_tasks = json.loads(tasks_path.read_text(encoding="utf-8"))
+
+        cache_dir = Path("/tmp/ai_portal_cache")
+        wikitext_path = ensure_wikitext_corpus(cache_dir) if args.ppl_chunks > 0 else (cache_dir / "wikitext-unused.txt")
+
+        gpu_label = f"{gpu_profile['name']} · {hw.memory_bandwidth_gbps:.0f} GB/s"
+        hud = StickyBenchmarkHUD(
+            total_tasks=len(eval_tasks) + 1,
+            stream_tokens=not args.no_stream,
+            full_stdout_stream=True if args.full_stream else None,
+            mode=args.tui_mode,
+        )
         if args.queue:
             raw_q = json.loads(Path(args.queue).read_text(encoding="utf-8"))
             jobs = raw_q if isinstance(raw_q, list) else raw_q.get("models", [])
@@ -896,6 +1031,7 @@ def main(argv: list[str] | None = None) -> int:
                         hud=hud,
                         queue_pos=(idx, len(jobs)),
                         gpu_label=gpu_label,
+                        gpu_vram_mib=vram_total_mib,
                     )
                     if status == "cancel":
                         print("[AI-Portal Colab] Cola cancelada.")
@@ -916,6 +1052,7 @@ def main(argv: list[str] | None = None) -> int:
             hud=hud,
             queue_pos=(1, 1),
             gpu_label=gpu_label,
+            gpu_vram_mib=vram_total_mib,
         )
         return 0
     except KeyboardInterrupt:
@@ -923,7 +1060,8 @@ def main(argv: list[str] | None = None) -> int:
         print("\n[AI-Portal Colab] Interrumpido manualmente; no se cerrará la sesión de Colab.", flush=True)
         raise
     finally:
-        hud.close()
+        if hud is not None:
+            hud.close()
         if unassign_on_exit and not interrupted:
             unassign_colab_runtime()
 
