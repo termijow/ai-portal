@@ -1,0 +1,465 @@
+[
+  {
+    "slug": "lfm3-1.7b",
+    "name": "LFM3 1.7B",
+    "creator": "Liquid AI",
+    "hf_base_repo": "LiquidAI/LFM3-1.7B",
+    "hf_gguf_repo": "LiquidAI/LFM3-1.7B-GGUF",
+    "description": "Arquitectura híbrida LiquidAI 1.7B optimizada para tareas agénticas en edge.",
+    "tags": [
+      "1.7b",
+      "liquid",
+      "agentic",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 1.73,
+      "active_params_b": 1.73,
+      "is_moe": false,
+      "num_layers": 24,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "LFM-1.0",
+      "family": "Liquid",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-10-23"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "flash_attn": "on",
+      "fit": "off",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "draft-dspark",
+      "draft_repo": "rasyosef/LFM3-1.7B-DSpark-GGUF",
+      "draft_file": "LFM3-1.7B-DSpark-Q8_0.gguf",
+      "draft_n_max": 8,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "LFM3-1.7B-Q4_K_M.gguf",
+        "quantizer": "LiquidAI"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3.5-0.8b",
+    "name": "Qwen 3.5 0.8B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen3.5-0.8B",
+    "hf_gguf_repo": "unsloth/Qwen3.5-0.8B-GGUF",
+    "description": "Ultra-compacto 0.8B denso (0.50 GB en Q4_K_M) ideal para iGPU/CPU y edge.",
+    "tags": [
+      "0.8b",
+      "edge",
+      "qwen3.5",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 0.75,
+      "active_params_b": 0.75,
+      "is_moe": false,
+      "num_layers": 24,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "Apache-2.0",
+      "family": "Qwen",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-02-28"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "flash_attn": "on",
+      "fit": "off",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.5-0.8B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "minicpm5-2b",
+    "name": "MiniCPM5 2B",
+    "creator": "OpenBMB",
+    "hf_base_repo": "openbmb/MiniCPM5-2B",
+    "hf_gguf_repo": "openbmb/MiniCPM5-2B-GGUF",
+    "description": "Modelo 2.5B ligero de OpenBMB acelerado con DSpark speculative decoding.",
+    "tags": [
+      "2b",
+      "minicpm",
+      "dspark",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 2.52,
+      "active_params_b": 2.52,
+      "is_moe": false,
+      "num_layers": 42,
+      "num_kv_heads": 2,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "Apache-2.0",
+      "family": "MiniCPM",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-09-06"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "flash_attn": "on",
+      "fit": "off",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "draft-dspark",
+      "draft_repo": "openbmb/MiniCPM5-2B-DSpark-GGUF",
+      "draft_file": "MiniCPM5-2.6B-DSpark.gguf",
+      "draft_n_max": 7,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "MiniCPM5-2B-Q4_K_M.gguf",
+        "quantizer": "openbmb"
+      }
+    ]
+  },
+  {
+    "slug": "granite-4.2-3b",
+    "name": "Granite 4.2 3B",
+    "creator": "IBM Granite",
+    "hf_base_repo": "ibm-granite/granite-4.2-3b",
+    "hf_gguf_repo": "ibm-granite/granite-4.2-3b-GGUF",
+    "description": "Modelo compacto empresarial IBM Granite 3.6B optimizado para JSON y código.",
+    "tags": [
+      "3b",
+      "ibm",
+      "granite",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 3.66,
+      "active_params_b": 3.66,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 131072,
+      "license": "Apache-2.0",
+      "family": "Granite",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-08-07"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "flash_attn": "on",
+      "fit": "off",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "granite-4.2-3b-Q4_K_M.gguf",
+        "quantizer": "ibm-granite"
+      }
+    ]
+  },
+  {
+    "slug": "gemma-4-e2b-it",
+    "name": "Gemma 4 E2B IT",
+    "creator": "Google DeepMind",
+    "hf_base_repo": "google/gemma-4-E2B-it",
+    "hf_gguf_repo": "unsloth/gemma-4-E2B-it-GGUF",
+    "description": "Gemma 4 E2B compacto con MTP Q8_0 y KV cache mínimo (1 cabeza KV).",
+    "tags": [
+      "gemma4",
+      "e2b",
+      "mtp",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 4.65,
+      "active_params_b": 2.3,
+      "is_moe": false,
+      "num_layers": 35,
+      "num_kv_heads": 1,
+      "head_dim": 256,
+      "context_limit": 131072,
+      "license": "Apache-2.0",
+      "family": "Gemma4",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-03-02"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "off",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "draft-mtp",
+      "draft_repo": "unsloth/gemma-4-E2B-it-GGUF",
+      "draft_file": "MTP/mtp-gemma-4-E2B-it-Q8_0.gguf",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "gemma-4-E2B-it-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen4-35b-a3b",
+    "name": "Qwen 4 35B-A3B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen4-35B-A3B",
+    "hf_gguf_repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "description": "MoE Qwen4 con Engram + MTP nativo integrado (32.77 GB en UD-Q4_K_M). Requiere A100 40GB en Colab.",
+    "tags": [
+      "35b",
+      "moe",
+      "qwen4",
+      "mtp",
+      "ud-q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 56.38,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 1048576,
+      "license": "Apache-2.0",
+      "family": "Qwen4",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-12-03"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "draft-mtp",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 3,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.5
+    },
+    "quants": [
+      {
+        "gguf_file": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+        "shard_files": [
+          "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+          "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf"
+        ],
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3.6-35b-a3b",
+    "name": "Qwen 3.6 35B-A3B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen3.6-35B-A3B",
+    "hf_gguf_repo": "unsloth/Qwen3.6-35B-A3B-MTP-GGUF",
+    "description": "MoE Qwen 3.6 35B (3B activos) con módulo MTP nativo integrado (UD-Q4_K_M).",
+    "tags": [
+      "35b",
+      "moe",
+      "qwen3.6",
+      "draft",
+      "ud-q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 34.66,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "Apache-2.0",
+      "family": "Qwen3.5-MoE",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-04-15"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "draft-mtp",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 2,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "gemma-4-26b-a4b-it",
+    "name": "Gemma 4 26B-A4B IT",
+    "creator": "Google DeepMind",
+    "hf_base_repo": "google/gemma-4-26B-A4B-it",
+    "hf_gguf_repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+    "description": "MoE Google Gemma 4 de 26B totales (4B activos) con MTP Q8_0 dedicado.",
+    "tags": [
+      "26b",
+      "moe",
+      "gemma4",
+      "mtp",
+      "ud-q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 25.23,
+      "active_params_b": 4.0,
+      "is_moe": true,
+      "num_layers": 30,
+      "num_kv_heads": 8,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "Apache-2.0",
+      "family": "Gemma4-MoE",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-03-11"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "off",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "draft-mtp",
+      "draft_repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+      "draft_file": "MTP/mtp-gemma-4-26B-A4B-it-Q8_0.gguf",
+      "draft_n_max": 3,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  }
+]

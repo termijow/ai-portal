@@ -333,6 +333,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=[],
         help="Force re-execution of specific task IDs (e.g. code-arena-snake-html-25) while keeping all other saved tasks",
     )
+    parser.add_argument(
+        "--unassign-colab",
+        "--shutdown-colab",
+        action="store_true",
+        help="Disconnect and terminate the Google Colab runtime automatically after finishing the queue",
+    )
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     if raw_argv and raw_argv[0] == "--":
         raw_argv = raw_argv[1:]
@@ -727,6 +733,29 @@ def ensure_node_available() -> None:
             print(f"[WARN] Could not auto-install nodejs: {exc}")
 
 
+def unassign_colab_runtime(delay_seconds: float = 3.0) -> bool:
+    """Disconnect and release the active Google Colab runtime if available."""
+    try:
+        from google.colab import runtime as colab_runtime  # type: ignore[import-not-found]
+    except ImportError:
+        print("[AI-Portal Colab] --unassign-colab omitido: no estás en una sesión de Google Colab.", flush=True)
+        return False
+    wait_s = max(0.0, float(delay_seconds))
+    print(
+        f"\n[AI-Portal Colab] Proceso finalizado. Cerrando y liberando la sesión de Colab en {wait_s:.0f}s "
+        "(para ahorrar créditos)...",
+        flush=True,
+    )
+    if wait_s > 0:
+        time.sleep(wait_s)
+    try:
+        colab_runtime.unassign()
+        return True
+    except Exception as exc:
+        print(f"[WARN] No se pudo cerrar la sesión de Colab automáticamente: {exc}", flush=True)
+        return False
+
+
 def reset_portal_data(server_url: str, api_key: str = "") -> dict[str, Any]:
     """Call POST /api/benchmarks/reset?confirm=1 to clear all benchmarks on the server."""
     endpoint = f"{server_url.rstrip('/')}/api/benchmarks/reset?confirm=1"
@@ -822,6 +851,8 @@ def main(argv: list[str] | None = None) -> int:
         full_stdout_stream=True if args.full_stream else None,
         mode=args.tui_mode,
     )
+    unassign_on_exit = bool(getattr(args, "unassign_colab", False))
+    interrupted = False
     try:
         if args.queue:
             raw_q = json.loads(Path(args.queue).read_text(encoding="utf-8"))
@@ -865,8 +896,14 @@ def main(argv: list[str] | None = None) -> int:
             gpu_label=gpu_label,
         )
         return 0
+    except KeyboardInterrupt:
+        interrupted = True
+        print("\n[AI-Portal Colab] Interrumpido manualmente; no se cerrará la sesión de Colab.", flush=True)
+        raise
     finally:
         hud.close()
+        if unassign_on_exit and not interrupted:
+            unassign_colab_runtime()
 
 
 if __name__ == "__main__":

@@ -1674,6 +1674,32 @@ class KVStore:
         self.assertEqual(q_miss["diff"]["done_count"], 26)
         self.assertIn("code-arena-snake-html-25", [t["id"] for t in q_miss["diff"]["pending_tasks"]])
 
+    def test_unassign_colab_runtime_flag_and_helper(self) -> None:
+        import sys
+        import types
+        from unittest import mock
+        from runner.colab_run_and_push import parse_args, unassign_colab_runtime
+
+        args_default = parse_args(["--queue", "runner/batches/v2_small_resume_plus_moe1.json"])
+        self.assertFalse(args_default.unassign_colab)
+        args_flag = parse_args(["--queue", "runner/batches/v2_small_resume_plus_moe1.json", "--unassign-colab"])
+        self.assertTrue(args_flag.unassign_colab)
+        args_alias = parse_args(["--queue", "runner/batches/v2_small_resume_plus_moe1.json", "--shutdown-colab"])
+        self.assertTrue(args_alias.unassign_colab)
+
+        with mock.patch.dict(sys.modules, {"google": None, "google.colab": None}):
+            self.assertFalse(unassign_colab_runtime(delay_seconds=0.0))
+
+        called: list[str] = []
+        fake_runtime = types.SimpleNamespace(unassign=lambda: called.append("unassigned"))
+        fake_colab = types.ModuleType("google.colab")
+        setattr(fake_colab, "runtime", fake_runtime)
+        fake_google = types.ModuleType("google")
+        setattr(fake_google, "colab", fake_colab)
+        with mock.patch.dict(sys.modules, {"google": fake_google, "google.colab": fake_colab}):
+            self.assertTrue(unassign_colab_runtime(delay_seconds=0.0))
+        self.assertEqual(called, ["unassigned"])
+
 
 if __name__ == "__main__":
     unittest.main()
