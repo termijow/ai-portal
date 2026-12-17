@@ -151,6 +151,48 @@ def _try_download_prebuilt_cuda(llama_dir: Path) -> Path | None:
     return None
 
 
+def _build_llama_cpp_cuda_from_source(
+    llama_dir: Path,
+    cuda_arch: str,
+    *,
+    build_shared: bool = True,
+) -> Path:
+    """Configure and build CUDA llama-bench/perplexity/server from llama_dir."""
+    required = ["llama-bench", "llama-perplexity", "llama-server"]
+    build_dir = llama_dir / "build"
+    cmake_args = [
+        "cmake",
+        "-S",
+        str(llama_dir),
+        "-B",
+        str(build_dir),
+        "-DGGML_CUDA=ON",
+        "-DLLAMA_CURL=OFF",
+        "-DLLAMA_BUILD_TESTS=OFF",
+        f"-DCMAKE_CUDA_ARCHITECTURES={cuda_arch or '80'}",
+        "-DCMAKE_BUILD_TYPE=Release",
+    ]
+    if not build_shared:
+        cmake_args.append("-DBUILD_SHARED_LIBS=OFF")
+    subprocess.run(cmake_args, check=True)
+    nproc = str(os.cpu_count() or 4)
+    subprocess.run(
+        [
+            "cmake",
+            "--build",
+            str(build_dir),
+            "--config",
+            "Release",
+            "--target",
+            *required,
+            "-j",
+            nproc,
+        ],
+        check=True,
+    )
+    return build_dir / "bin"
+
+
 def ensure_llama_cpp_cuda(llama_dir: Path, cuda_arch: str) -> Path:
     """Provide CUDA llama-bench/perplexity/server (fast prebuilt download with cmake fallback)."""
     bin_dir = llama_dir / "build" / "bin"
@@ -170,38 +212,67 @@ def ensure_llama_cpp_cuda(llama_dir: Path, cuda_arch: str) -> Path:
             check=True,
         )
 
-    build_dir = llama_dir / "build"
-    subprocess.run(
-        [
-            "cmake",
-            "-S",
-            str(llama_dir),
-            "-B",
-            str(build_dir),
-            "-DGGML_CUDA=ON",
-            "-DLLAMA_CURL=OFF",
-            "-DLLAMA_BUILD_TESTS=OFF",
-            f"-DCMAKE_CUDA_ARCHITECTURES={cuda_arch}",
-            "-DCMAKE_BUILD_TYPE=Release",
-        ],
-        check=True,
+    return _build_llama_cpp_cuda_from_source(llama_dir, cuda_arch, build_shared=True)
+
+
+def ensure_patched_llama_cpp_cuda(
+    base_llama_dir: Path,
+    cuda_arch: str,
+    *,
+    patch_repo: str,
+    patch_file: str,
+    commit: str = "",
+) -> Path:
+    """Clone/patch/build a custom static CUDA llama.cpp (e.g. LoopRes R=2 for Sabi-Noema-1.5)."""
+    tag = (commit[:9] if commit else "head").replace("/", "_")
+    patched_dir = base_llama_dir.parent / f"{base_llama_dir.name}_patch_{tag}"
+    bin_dir = patched_dir / "build" / "bin"
+    required = ["llama-bench", "llama-perplexity", "llama-server"]
+    if all((bin_dir / b).exists() for b in required):
+        return bin_dir
+
+    print(f"[AI-Portal Colab] Building patched llama.cpp ({patch_repo}/{patch_file} @ {commit or 'HEAD'}) ...", flush=True)
+    if not (patched_dir / ".git").exists():
+        if patched_dir.exists():
+            shutil.rmtree(patched_dir, ignore_errors=True)
+        fetched_shallow = False
+        if commit and len(commit) == 40:
+            try:
+                patched_dir.mkdir(parents=True, exist_ok=True)
+                subprocess.run(["git", "init", str(patched_dir)], check=True)
+                subprocess.run(["git", "-C", str(patched_dir), "remote", "add", "origin", "https://github.com/ggml-org/llama.cpp"], check=True)
+                subprocess.run(["git", "-C", str(patched_dir), "fetch", "--depth", "1", "origin", commit], check=True)
+                subprocess.run(["git", "-C", str(patched_dir), "checkout", "FETCH_HEAD"], check=True)
+                fetched_shallow = True
+            except Exception:
+                shutil.rmtree(patched_dir, ignore_errors=True)
+        if not fetched_shallow:
+            subprocess.run(
+                ["git", "clone", "https://github.com/ggml-org/llama.cpp", str(patched_dir)],
+                check=True,
+            )
+            if commit:
+                subprocess.run(["git", "-C", str(patched_dir), "checkout", commit], check=True)
+    elif commit:
+        subprocess.run(["git", "-C", str(patched_dir), "checkout", commit], check=True)
+
+    patch_url = f"https://huggingface.co/{patch_repo.strip('/')}/raw/main/{patch_file.lstrip('/')}"
+    local_patch = patched_dir / Path(patch_file).name
+    req = urllib.request.Request(patch_url, headers={"User-Agent": "ai-portal-colab-runner/1.0"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        local_patch.write_bytes(resp.read())
+
+    already = subprocess.run(
+        ["git", "-C", str(patched_dir), "apply", "--reverse", "--check", str(local_patch)],
+        capture_output=True,
     )
-    nproc = str(os.cpu_count() or 4)
-    subprocess.run(
-        [
-            "cmake",
-            "--build",
-            str(build_dir),
-            "--config",
-            "Release",
-            "--target",
-            *required,
-            "-j",
-            nproc,
-        ],
-        check=True,
-    )
-    return bin_dir
+    if already.returncode != 0:
+        subprocess.run(["git", "-C", str(patched_dir), "apply", "--check", str(local_patch)], check=True)
+        subprocess.run(["git", "-C", str(patched_dir), "apply", str(local_patch)], check=True)
+    else:
+        print(f"[AI-Portal Colab] Patch {local_patch.name} already applied cleanly.", flush=True)
+
+    return _build_llama_cpp_cuda_from_source(patched_dir, cuda_arch, build_shared=False)
 
 
 def build_job_spec_from_args(args: argparse.Namespace, gpu_profile: dict[str, Any]) -> dict[str, Any]:
@@ -670,6 +741,7 @@ def _run_single_job(
     queue_pos: tuple[int, int] | None = None,
     gpu_label: str = "",
     gpu_vram_mib: float = 0.0,
+    cuda_arch: str = "",
 ) -> tuple[str, Path | None]:
     slug = slugify(job["slug"])
     on_exists = "overwrite" if getattr(args, "force", False) else getattr(args, "on_exists", "ask")
@@ -779,6 +851,7 @@ def _run_single_job(
                 print(f"    [WARN] Checkpoint HTTP falló ({exc}); se reintentará en la siguiente prueba.", flush=True)
 
     ran_any = False
+    job_bin_dir: Path | None = None
     try:
         for q in quant_specs:
             q_info = plan["per_quant"][_quant_lookup_key(job, q, qzr_override)] if resume_mode else None
@@ -811,6 +884,18 @@ def _run_single_job(
                     )
                     continue
             ran_any = True
+            if job_bin_dir is None:
+                patch_cfg = job.get("llama_patch") if isinstance(job.get("llama_patch"), dict) else None
+                if patch_cfg and patch_cfg.get("repo") and patch_cfg.get("file"):
+                    job_bin_dir = ensure_patched_llama_cpp_cuda(
+                        args.llama_dir,
+                        cuda_arch or "80",
+                        patch_repo=str(patch_cfg["repo"]),
+                        patch_file=str(patch_cfg["file"]),
+                        commit=str(patch_cfg.get("commit", "")),
+                    )
+                else:
+                    job_bin_dir = bin_dir
             if "A100" in gpu_label or "H100" in gpu_label:
                 rt.batch_size = max(rt.batch_size, 4096)
                 rt.ubatch_size = max(rt.ubatch_size, 1024)
@@ -840,7 +925,7 @@ def _run_single_job(
                 gguf_file=q["gguf_file"],
                 shard_files=q.get("shard_files", []),
                 is_reference=bool(q.get("is_reference", False)),
-                llama_bin_dir=bin_dir,
+                llama_bin_dir=job_bin_dir,
                 wikitext_path=wikitext_path,
                 eval_tasks=eval_tasks,
                 logits_file=logits_file,
@@ -1032,6 +1117,7 @@ def main(argv: list[str] | None = None) -> int:
                         queue_pos=(idx, len(jobs)),
                         gpu_label=gpu_label,
                         gpu_vram_mib=vram_total_mib,
+                        cuda_arch=str(gpu_profile.get("cuda_arch", "")),
                     )
                     if status == "cancel":
                         print("[AI-Portal Colab] Cola cancelada.")
@@ -1053,6 +1139,7 @@ def main(argv: list[str] | None = None) -> int:
             queue_pos=(1, 1),
             gpu_label=gpu_label,
             gpu_vram_mib=vram_total_mib,
+            cuda_arch=str(gpu_profile.get("cuda_arch", "")),
         )
         return 0
     except KeyboardInterrupt:

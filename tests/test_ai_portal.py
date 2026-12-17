@@ -1782,6 +1782,70 @@ class KVStore:
                 self.assertEqual(status, "skip")
                 self.assertIsNone(path)
 
+    def test_patched_llama_cpp_dispatch_and_sabi_batches(self) -> None:
+        from unittest import mock
+        from runner.colab_run_and_push import _run_single_job, parse_args
+        from runner.schema import ModelArchitecture, QuantBenchmark
+
+        sabi_batch = json.loads((ROOT_DIR / "runner" / "batches" / "v2_batch10_sabi.json").read_text(encoding="utf-8"))
+        small_all = json.loads((ROOT_DIR / "runner" / "batches" / "v2_small_all.json").read_text(encoding="utf-8"))
+        large_all = json.loads((ROOT_DIR / "runner" / "batches" / "v2_large_all.json").read_text(encoding="utf-8"))
+
+        self.assertEqual([j["slug"] for j in sabi_batch], ["sabi-noema-1.5", "sabi-noema"])
+        self.assertEqual(len(small_all), 16)
+        self.assertEqual(len(large_all), 12)
+        self.assertTrue(all(float(j["architecture"]["params_b"]) < 10.0 for j in small_all))
+        self.assertTrue(all(float(j["architecture"]["params_b"]) >= 15.0 for j in large_all))
+
+        sabi_job = sabi_batch[0]
+        args = parse_args(["--config", "runner/batches/v2_batch10_sabi.json", "--no-push"])
+        dummy_q = QuantBenchmark(
+            quant_name="Q4_K_M",
+            gguf_file="sabi-noema-1.5-Q4_K_M.gguf",
+            hf_repo="sabicap/sabi-noema-1.5-GGUF",
+            bpw=4.85,
+            file_size_gb=15.46,
+            is_reference=False,
+            pp512_tps=1200.0,
+            tg128_tps=45.0,
+            ttft_ms=110.0,
+            vram_weights_mib=16200.0,
+            vram_kv_8k_mib=600.0,
+            vram_kv_32k_mib=2400.0,
+            vram_total_8k_mib=18000.0,
+            vram_total_32k_mib=19800.0,
+        )
+        seen_bins: list[Path] = []
+
+        def _fake_measure(**kwargs: object) -> QuantBenchmark:
+            seen_bins.append(kwargs["llama_bin_dir"])  # type: ignore[arg-type]
+            return dummy_q
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            stock_bin = tpath / "stock_bin"
+            patched_bin = tpath / "patched_bin"
+            args.out = tpath / "out.json"
+            args.presets_dir = tpath / "presets"
+            with (
+                mock.patch("runner.colab_run_and_push.ensure_patched_llama_cpp_cuda", return_value=patched_bin) as m_patch,
+                mock.patch("runner.colab_run_and_push.measure_quant_cuda", side_effect=_fake_measure),
+            ):
+                status, _ = _run_single_job(
+                    sabi_job,
+                    args=args,
+                    bin_dir=stock_bin,
+                    eval_tasks=[],
+                    wikitext_path=tpath / "w.txt",
+                    cache_dir=tpath,
+                    gpu_label="NVIDIA A100 · 1555 GB/s",
+                    gpu_vram_mib=40960.0,
+                    cuda_arch="80",
+                )
+        self.assertEqual(status, "done")
+        m_patch.assert_called_once()
+        self.assertEqual(seen_bins, [patched_bin])
+
 
 if __name__ == "__main__":
     unittest.main()

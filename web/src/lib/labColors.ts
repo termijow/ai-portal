@@ -27,6 +27,7 @@ const LAB_PROFILES: LabColorProfile[] = [
   { id: 'meta', label: 'Meta Llama', hex: '#0668E1', lightHex: '#93C5FD' },
   { id: 'mistral', label: 'Mistral AI', hex: '#FA520F', lightHex: '#FDBA74' },
   { id: 'xai', label: 'xAI', hex: '#3F3F46', lightHex: '#A1A1AA' },
+  { id: 'sabi', label: 'Sabi (sabicap)', hex: '#0D9488', lightHex: '#5EEAD4' },
 ];
 
 const DEFAULT_LAB: LabColorProfile = {
@@ -40,6 +41,7 @@ const DEFAULT_LAB: LabColorProfile = {
 export function resolveLabProfile(creator?: string, name?: string, hfBaseRepo?: string): LabColorProfile {
   const hay = `${creator || ''} ${hfBaseRepo || ''} ${name || ''}`.toLowerCase();
 
+  if (hay.includes('sabi') || hay.includes('noema')) return LAB_PROFILES[20];
   if (hay.includes('nanbeige')) return LAB_PROFILES[13];
   if (hay.includes('zyphra') || hay.includes('zaya')) return LAB_PROFILES[11];
   if (hay.includes('poolside') || hay.includes('laguna')) return LAB_PROFILES[12];
