@@ -1,0 +1,245 @@
+[
+  {
+    "slug": "laguna-xs-2.1",
+    "name": "Laguna XS 2.1",
+    "creator": "Poolside AI",
+    "hf_base_repo": "poolside/Laguna-XS-2.1",
+    "hf_gguf_repo": "poolside/Laguna-XS-2.1-GGUF",
+    "description": "MoE agéntico de Poolside (33.4B totales, 3B activos, 40L híbridas sliding+global 256K ctx, 18.88 GB en Q4_K_M).",
+    "tags": [
+      "33.4b",
+      "3b-active",
+      "moe",
+      "poolside",
+      "laguna",
+      "coding",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 33.4,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "OpenMDW-1.1",
+      "family": "Laguna",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-06-29"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.4
+    },
+    "quants": [
+      {
+        "gguf_file": "Laguna-XS-2.1-Q4_K_M.gguf",
+        "quantizer": "poolside"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3.8-27b",
+    "name": "Qwen 3.8 27B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen3.8-27B",
+    "hf_gguf_repo": "unsloth/Qwen3.8-27B-GGUF",
+    "description": "Denso 27B con MTP dedicado (mtp-Qwen3.8-27B-Q4_0) para máximo speedup en Colab.",
+    "tags": [
+      "27b",
+      "dense",
+      "qwen3.8",
+      "mtp",
+      "ud-q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 27.32,
+      "active_params_b": 27.32,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "Apache-2.0",
+      "family": "Qwen",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-08-05"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "off",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "draft-mtp",
+      "draft_repo": "unsloth/Qwen3.8-27B-GGUF",
+      "draft_file": "MTP/mtp-Qwen3.8-27B-Q4_0.gguf",
+      "draft_n_max": 3,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "sabi-noema",
+    "name": "Sabi-Noema",
+    "creator": "Sabi",
+    "hf_base_repo": "sabicap/sabi-noema",
+    "hf_gguf_repo": "owao/Sabi-Noema-GGUF",
+    "description": "Sabi-Noema v1 (27B sobre Qwen3.8-27B, compatible directo con llama.cpp + borrador DFlash Q4_0, Apache-2.0).",
+    "tags": [
+      "27b",
+      "sabi",
+      "noema",
+      "dflash",
+      "agentic",
+      "coding",
+      "q4_k_m"
+    ],
+    "architecture": {
+      "params_b": 27.32,
+      "active_params_b": 27.32,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "Apache-2.0",
+      "family": "Sabi",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-10-13"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 1.0,
+      "mtp": "on",
+      "spec_type": "draft-dflash",
+      "draft_repo": "ggml-org/Qwen3.8-27B-GGUF",
+      "draft_file": "dflash-Qwen3.8-27B-Q4_0.gguf",
+      "draft_n_max": 6,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Sabi-Noema-Q4_K_M.gguf",
+        "quantizer": "owao"
+      }
+    ]
+  },
+  {
+    "slug": "sabi-noema-1.5",
+    "name": "Sabi-Noema 1.5",
+    "creator": "Sabi",
+    "hf_base_repo": "sabicap/sabi-noema-1.5",
+    "hf_gguf_repo": "sabicap/sabi-noema-1.5-GGUF",
+    "description": "Modelo agéntico 27B de Sabi sobre Qwen3.8-27B con arquitectura LoopRes R=2 (parche llama.cpp oficial, 256K ctx, Apache-2.0).",
+    "tags": [
+      "27b",
+      "sabi",
+      "noema",
+      "loopres",
+      "agentic",
+      "coding",
+      "q4_k_m"
+    ],
+    "llama_patch": {
+      "repo": "sabicap/sabi-noema-1.5-GGUF",
+      "file": "llama_cpp_loopres.patch",
+      "commit": "cbe28bb3cb0758f0c566a9a3561766821aeb0748"
+    },
+    "architecture": {
+      "params_b": 27.32,
+      "active_params_b": 27.32,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "Apache-2.0",
+      "family": "Sabi-LoopRes",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-11-20"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 1.0,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "sabi-noema-1.5-Q4_K_M.gguf",
+        "quantizer": "sabicap"
+      }
+    ]
+  }
+]
