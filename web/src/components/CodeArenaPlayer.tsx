@@ -41,6 +41,48 @@ function injectSafeStorageShim(rawHtml: string): string {
   return `${SAFE_STORAGE_SHIM}\n${rawHtml}`;
 }
 
+interface MissingArenaNotice {
+  tone: 'error' | 'amber';
+  title: string;
+  detail: string;
+  rerunLabel: string;
+}
+
+function describeMissingArenaOutput(task: EvalTaskDetailItem, modelName: string, isPlayableHtml: boolean): MissingArenaNotice {
+  const err = (task.error || '').trim();
+  const outTok = (task.output_tokens ?? 0).toLocaleString();
+  if (err.startsWith('UNCLOSED_THINK')) {
+    return {
+      tone: 'error',
+      title: 'Paila — fue culpa del modelo: sobrepensó tanto que nunca dio un resultado (UNCLOSED_THINK)',
+      detail: `${modelName} consumió ${outTok} tokens pensando dentro de <think> hasta agotar toda la ventana de contexto sin cerrar </think> ni emitir ${isPlayableHtml ? 'HTML jugable' : 'código final'}.`,
+      rerunLabel: 'Si quieres darle otra oportunidad puntual sin repetir todo el benchmark:',
+    };
+  }
+  if (err.startsWith('REPEAT_LOOP')) {
+    return {
+      tone: 'error',
+      title: 'Paila — fue culpa del modelo: entró en bucle infinito y nunca respondió (REPEAT_LOOP)',
+      detail: `${modelName} repitió los mismos tokens en bucle tras ${outTok} tokens y fue abortado antes de entregar ${isPlayableHtml ? 'un juego jugable' : 'una respuesta válida'}.`,
+      rerunLabel: 'Si quieres darle otra oportunidad puntual sin repetir todo el benchmark:',
+    };
+  }
+  if (err || (!task.passed && (task.score ?? 0) === 0)) {
+    return {
+      tone: 'error',
+      title: `El modelo falló la prueba antes de generar un resultado (${err || '0/100'})`,
+      detail: `No fue fallo de captura del portal: ${modelName} no produjo una salida ejecutable válida en esta prueba.`,
+      rerunLabel: 'Para reintentar únicamente esta prueba sin repetir el resto:',
+    };
+  }
+  return {
+    tone: 'amber',
+    title: 'Este benchmark se corrió antes de habilitar el guardado del HTML jugable.',
+    detail: `Puedes ver su evaluación automática abajo, o capturar únicamente esta prueba jugable en ~20 segundos sin repetir las pruebas completas usando --rerun-task ${task.id}:`,
+    rerunLabel: '',
+  };
+}
+
 function InteractiveHtmlTaskCard({
   task,
   model,
@@ -187,28 +229,51 @@ function InteractiveHtmlTaskCard({
           )}
         </div>
       ) : (
-        <div className="chamfer-panel-frame mt-4 !bg-amber-300 dark:!bg-amber-500/40">
-          <div className="chamfer-panel-inner !bg-amber-50/90 p-4 text-xs text-amber-900 dark:!bg-amber-950/30 dark:text-amber-200">
-          <div className="font-semibold">
-            Este benchmark se corrió antes de habilitar el guardado del HTML jugable.
-          </div>
-          <p className="mt-1 leading-relaxed">
-            Puedes ver arriba su evaluación automática, o capturar únicamente esta prueba jugable en ~20 segundos sin repetir las pruebas completas usando <code className="font-mono-tech">--rerun-task {task.id}</code>:
-          </p>
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <code className="flex-1 overflow-x-auto rounded border border-amber-200 bg-white px-3 py-2 font-mono-tech text-[11px] text-slate-800 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200">
-              {rerunCmd}
-            </code>
-            <button
-              type="button"
-              onClick={copyRerunCmd}
-              className="chamfer-btn bg-amber-700 px-3.5 py-2 font-mono-tech text-[11px] font-semibold text-white hover:bg-amber-800 dark:bg-amber-500 dark:text-slate-950"
+        (() => {
+          const notice = describeMissingArenaOutput(task, model.name, true);
+          const isErrorTone = notice.tone === 'error';
+          return (
+            <div
+              className={`chamfer-panel-frame mt-4 ${
+                isErrorTone ? '!bg-red-300 dark:!bg-red-500/45' : '!bg-amber-300 dark:!bg-amber-500/40'
+              }`}
             >
-              {copiedCmd ? '✓ Copiado' : 'Copiar'}
-            </button>
-          </div>
-          </div>
-        </div>
+              <div
+                className={`chamfer-panel-inner p-4 text-xs ${
+                  isErrorTone
+                    ? '!bg-red-50/90 text-red-950 dark:!bg-red-950/35 dark:text-red-200'
+                    : '!bg-amber-50/90 text-amber-900 dark:!bg-amber-950/30 dark:text-amber-200'
+                }`}
+              >
+                <div className="font-semibold">{notice.title}</div>
+                <p className="mt-1 leading-relaxed">{notice.detail}</p>
+                {notice.rerunLabel && (
+                  <p className="mt-2 text-[11px] opacity-85">{notice.rerunLabel}</p>
+                )}
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <code
+                    className={`flex-1 overflow-x-auto rounded border bg-white px-3 py-2 font-mono-tech text-[11px] text-slate-800 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 ${
+                      isErrorTone ? 'border-red-200' : 'border-amber-200'
+                    }`}
+                  >
+                    {rerunCmd}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={copyRerunCmd}
+                    className={`chamfer-btn px-3.5 py-2 font-mono-tech text-[11px] font-semibold text-white ${
+                      isErrorTone
+                        ? 'bg-red-700 hover:bg-red-800 dark:bg-red-500 dark:text-slate-950'
+                        : 'bg-amber-700 hover:bg-amber-800 dark:bg-amber-500 dark:text-slate-950'
+                    }`}
+                  >
+                    {copiedCmd ? '✓ Copiado' : 'Copiar'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()
       )}
 
       {/* Automated Verifier Diagnostics */}
@@ -247,9 +312,14 @@ function InteractiveHtmlTaskCard({
   );
 }
 
-function PythonSuiteTaskCard({ task }: { task: EvalTaskDetailItem }) {
+function PythonSuiteTaskCard({ task, modelName }: { task: EvalTaskDetailItem; modelName: string }) {
   const [showCode, setShowCode] = useState(false);
   const [copied, setCopied] = useState(false);
+  const err = (task.error || '').trim();
+  const modelBlameNotice =
+    !task.artifact_code && (err.startsWith('UNCLOSED_THINK') || err.startsWith('REPEAT_LOOP'))
+      ? describeMissingArenaOutput(task, modelName, false)
+      : null;
 
   const copyCode = () => {
     if (!task.artifact_code) return;
@@ -313,6 +383,13 @@ function PythonSuiteTaskCard({ task }: { task: EvalTaskDetailItem }) {
           ))}
         </div>
       ) : null}
+
+      {modelBlameNotice && (
+        <div className="mt-2.5 rounded border border-red-200 bg-red-50/90 px-3 py-2 text-[11px] text-red-900 dark:border-red-500/35 dark:bg-red-950/35 dark:text-red-200">
+          <div className="font-semibold">{modelBlameNotice.title}</div>
+          <div className="mt-0.5 opacity-90">{modelBlameNotice.detail}</div>
+        </div>
+      )}
 
       {showCode && task.artifact_code && (
         <div className="mt-3 rounded-lg border border-slate-200 bg-slate-900 p-3 dark:border-zinc-700 dark:bg-[#07070A]">
@@ -381,7 +458,7 @@ export function CodeArenaPlayer({ model, quant }: CodeArenaPlayerProps) {
         {codeTasks.length > 0 && (
           <div className="grid gap-3 md:grid-cols-2">
             {codeTasks.map((t) => (
-              <PythonSuiteTaskCard key={t.id} task={t} />
+              <PythonSuiteTaskCard key={t.id} task={t} modelName={model.name} />
             ))}
           </div>
         )}

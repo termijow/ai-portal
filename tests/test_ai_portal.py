@@ -1846,6 +1846,9 @@ class KVStore:
         m_patch.assert_called_once()
         self.assertEqual(seen_bins, [patched_bin])
 
+        only_args = parse_args(["--queue", "runner/batches/v1_batch4.json", "--only-slug", "ling-3.0-tiny"])
+        self.assertEqual(only_args.only_slug, ["ling-3.0-tiny"])
+
 
 if __name__ == "__main__":
     unittest.main()

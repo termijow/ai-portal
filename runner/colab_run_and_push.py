@@ -346,6 +346,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         dest="queue",
         help="Optional JSON array or {models: [...]} queue file to run multiple models sequentially",
     )
+    parser.add_argument(
+        "--only-slug",
+        nargs="*",
+        default=[],
+        help="Optional slug filter when using --queue (run only the matching model slugs)",
+    )
     parser.add_argument("--hf-repo", help="Hugging Face GGUF repository (e.g. unsloth/Qwen3.5-9B-GGUF)")
     parser.add_argument("--hf-base-repo", help="Optional upstream HF base model repo")
     parser.add_argument("--quants", nargs="+", help="GGUF filenames to benchmark (first acts as reference if is_reference unset)")
@@ -1099,8 +1105,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.queue:
             raw_q = json.loads(Path(args.queue).read_text(encoding="utf-8"))
             jobs = raw_q if isinstance(raw_q, list) else raw_q.get("models", [])
+            only_slugs = {slugify(str(s)) for s in (getattr(args, "only_slug", None) or []) if str(s).strip()}
+            if only_slugs:
+                jobs = [j for j in jobs if slugify(str(j.get("slug", ""))) in only_slugs]
             if not jobs:
-                raise SystemExit(f"Queue file {args.queue} contains no jobs")
+                raise SystemExit(f"Queue file {args.queue} contains no matching jobs")
             print(f"[AI-Portal Colab] Multi-model queue loaded: {len(jobs)} models")
             failures = 0
             for idx, job in enumerate(jobs, 1):
