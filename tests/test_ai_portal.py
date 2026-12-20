@@ -1783,6 +1783,7 @@ class KVStore:
                 self.assertIsNone(path)
 
     def test_patched_llama_cpp_dispatch_and_sabi_batches(self) -> None:
+        import os
         from unittest import mock
         from runner.colab_run_and_push import _run_single_job, parse_args
         from runner.schema import ModelArchitecture, QuantBenchmark
@@ -1848,6 +1849,48 @@ class KVStore:
 
         only_args = parse_args(["--queue", "runner/batches/v1_batch4.json", "--only-slug", "ling-3.0-tiny"])
         self.assertEqual(only_args.only_slug, ["ling-3.0-tiny"])
+
+        bonsai_job = [
+            j
+            for j in json.loads((ROOT_DIR / "runner" / "batches" / "v2_l4_budget.json").read_text(encoding="utf-8"))
+            if j["slug"] == "ternary-bonsai-2-27b"
+        ][0]
+        self.assertEqual(bonsai_job["llama_fork"]["repo"], "PrismML-Eng/llama.cpp")
+        seen_fork_bins: list[Path] = []
+        seen_ld: list[str] = []
+
+        def _fake_fork_measure(**kwargs: object) -> QuantBenchmark:
+            seen_fork_bins.append(kwargs["llama_bin_dir"])  # type: ignore[arg-type]
+            seen_ld.append(os.environ.get("LD_LIBRARY_PATH", ""))
+            return dummy_q
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            fork_bin = tpath / "fork_bin"
+            fork_lib = str(tpath / "fork_lib")
+            args.out = tpath / "bonsai.json"
+            args.presets_dir = tpath / "presets"
+            prev_ld = os.environ.get("LD_LIBRARY_PATH")
+            with (
+                mock.patch("runner.colab_run_and_push.ensure_fork_llama_cpp_cuda", return_value=(fork_bin, [fork_lib])) as m_fork,
+                mock.patch("runner.colab_run_and_push.measure_quant_cuda", side_effect=_fake_fork_measure),
+            ):
+                status2, _ = _run_single_job(
+                    bonsai_job,
+                    args=args,
+                    bin_dir=tpath / "stock",
+                    eval_tasks=[],
+                    wikitext_path=tpath / "w.txt",
+                    cache_dir=tpath,
+                    gpu_label="NVIDIA L4 · 300 GB/s",
+                    gpu_vram_mib=23034.0,
+                    cuda_arch="89",
+                )
+            self.assertEqual(os.environ.get("LD_LIBRARY_PATH"), prev_ld)
+        self.assertEqual(status2, "done")
+        m_fork.assert_called_once()
+        self.assertEqual(seen_fork_bins, [fork_bin])
+        self.assertTrue(seen_ld[0].startswith(fork_lib))
 
 
 if __name__ == "__main__":

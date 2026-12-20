@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import select
 import shutil
 import subprocess
@@ -80,44 +81,53 @@ def detect_colab_cuda_profile() -> dict[str, Any]:
     }
 
 
-def _try_download_prebuilt_cuda(llama_dir: Path) -> Path | None:
-    """Attempt fast 15-second download of official llama.cpp CUDA 12.8 Ubuntu binaries."""
+def _download_prebuilt_cuda_release(
+    prebuilt_root: Path,
+    *,
+    github_repo: str = "ggml-org/llama.cpp",
+    asset_suffix: str = "ubuntu-cuda-12.8-x64.tar.gz",
+    fallback_suffix: str = "",
+) -> tuple[Path, list[str]] | None:
+    """Download & verify prebuilt CUDA llama.cpp release binaries from github_repo."""
     import urllib.request
 
-    prebuilt_root = llama_dir.parent / f"{llama_dir.name}_prebuilt"
     required = ["llama-bench", "llama-perplexity", "llama-server"]
-
     existing_bench = next(prebuilt_root.rglob("llama-bench"), None) if prebuilt_root.exists() else None
     if existing_bench is not None:
         cand_dir = existing_bench.parent
         if all((cand_dir / b).exists() for b in required):
-            lib_dirs = {str(p.parent) for p in prebuilt_root.rglob("*.so*")} | {str(cand_dir)}
-            ld_val = ":".join([*sorted(lib_dirs), os.environ.get("LD_LIBRARY_PATH", "")])
-            os.environ["LD_LIBRARY_PATH"] = ld_val
-            return cand_dir
+            lib_dirs = sorted({str(p.parent) for p in prebuilt_root.rglob("*.so*")} | {str(cand_dir)})
+            return cand_dir, lib_dirs
 
+    suffix_candidates = [s for s in (asset_suffix, fallback_suffix) if s]
     try:
         req = urllib.request.Request(
-            "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10",
+            f"https://api.github.com/repos/{github_repo.strip('/')}/releases?per_page=10",
             headers={"User-Agent": "ai-portal-colab-runner/1.0"},
         )
         with urllib.request.urlopen(req, timeout=15) as r:
             releases = json.loads(r.read().decode("utf-8"))
+
         tar_urls: list[str] = []
-        for rel in releases:
-            assets = rel.get("assets", [])
-            llama_asset = next(
-                (a["browser_download_url"] for a in assets if a["name"].startswith("llama-") and "ubuntu-cuda-12.8-x64.tar.gz" in a["name"]),
-                None,
-            )
-            cudart_asset = next(
-                (a["browser_download_url"] for a in assets if a["name"].startswith("cudart-llama-") and "ubuntu-cuda-12.8-x64.tar.gz" in a["name"]),
-                None,
-            )
-            if llama_asset:
-                if cudart_asset:
-                    tar_urls.append(cudart_asset)
-                tar_urls.append(llama_asset)
+        matched_suffix = asset_suffix
+        for suffix in suffix_candidates:
+            for rel in releases:
+                assets = rel.get("assets", [])
+                llama_asset = next(
+                    (a["browser_download_url"] for a in assets if a["name"].startswith("llama-") and suffix in a["name"]),
+                    None,
+                )
+                cudart_asset = next(
+                    (a["browser_download_url"] for a in assets if a["name"].startswith("cudart-llama-") and suffix in a["name"]),
+                    None,
+                )
+                if llama_asset:
+                    if cudart_asset:
+                        tar_urls.append(cudart_asset)
+                    tar_urls.append(llama_asset)
+                    matched_suffix = suffix
+                    break
+            if tar_urls:
                 break
         if not tar_urls:
             return None
@@ -125,7 +135,7 @@ def _try_download_prebuilt_cuda(llama_dir: Path) -> Path | None:
         prebuilt_root.mkdir(parents=True, exist_ok=True)
         for url in tar_urls:
             tgz = prebuilt_root / url.rsplit("/", 1)[-1]
-            print(f"[AI-Portal Colab] Downloading prebuilt binary: {tgz.name} ...")
+            print(f"[AI-Portal Colab] Downloading prebuilt binary ({github_repo}): {tgz.name} ...", flush=True)
             urllib.request.urlretrieve(url, tgz)
             subprocess.run(["tar", "-xzf", str(tgz), "-C", str(prebuilt_root)], check=True)
             tgz.unlink(missing_ok=True)
@@ -134,21 +144,71 @@ def _try_download_prebuilt_cuda(llama_dir: Path) -> Path | None:
         if bench_hit is not None:
             cand_dir = bench_hit.parent
             if all((cand_dir / b).exists() for b in required):
-                lib_dirs = {str(p.parent) for p in prebuilt_root.rglob("*.so*")} | {str(cand_dir)}
-                env = {**os.environ, "LD_LIBRARY_PATH": ":".join([*sorted(lib_dirs), os.environ.get("LD_LIBRARY_PATH", "")])}
+                lib_dirs = sorted({str(p.parent) for p in prebuilt_root.rglob("*.so*")} | {str(cand_dir)})
+                env = {**os.environ, "LD_LIBRARY_PATH": ":".join([*lib_dirs, os.environ.get("LD_LIBRARY_PATH", "")])}
                 probe = subprocess.run([str(cand_dir / "llama-bench"), "--list-devices"], capture_output=True, text=True, env=env, timeout=15)
                 out_txt = (probe.stdout or "") + (probe.stderr or "")
                 if probe.returncode == 0 and "CUDA" in out_txt.upper():
-                    os.environ["LD_LIBRARY_PATH"] = env["LD_LIBRARY_PATH"]
-                    os.environ["LLAMA_CPP_BUILD"] = "prebuilt-cuda-12.8"
-                    print("[AI-Portal Colab] Prebuilt CUDA binaries verified and ready!")
-                    return cand_dir
+                    print(f"[AI-Portal Colab] Prebuilt CUDA ({github_repo} / {matched_suffix}) verified and ready!", flush=True)
+                    return cand_dir, lib_dirs
                 print(f"[AI-Portal Colab] Prebuilt binary probe failed (rc={probe.returncode}): {out_txt[-260:]}")
     except Exception as exc:
-        print(f"[AI-Portal Colab] Prebuilt CUDA probe skipped ({exc}); falling back to source build...")
+        print(f"[AI-Portal Colab] Prebuilt CUDA probe for {github_repo} skipped ({exc}); falling back to source build...")
 
     shutil.rmtree(prebuilt_root, ignore_errors=True)
     return None
+
+
+def _try_download_prebuilt_cuda(llama_dir: Path) -> Path | None:
+    """Attempt fast 15-second download of official llama.cpp CUDA 12.8 Ubuntu binaries."""
+    prebuilt_root = llama_dir.parent / f"{llama_dir.name}_prebuilt"
+    res = _download_prebuilt_cuda_release(
+        prebuilt_root,
+        github_repo="ggml-org/llama.cpp",
+        asset_suffix="ubuntu-cuda-12.8-x64.tar.gz",
+    )
+    if res is None:
+        return None
+    cand_dir, lib_dirs = res
+    os.environ["LD_LIBRARY_PATH"] = ":".join([*lib_dirs, os.environ.get("LD_LIBRARY_PATH", "")])
+    os.environ["LLAMA_CPP_BUILD"] = "prebuilt-cuda-12.8"
+    return cand_dir
+
+
+def ensure_fork_llama_cpp_cuda(
+    base_llama_dir: Path,
+    cuda_arch: str,
+    *,
+    fork_repo: str,
+    asset_suffix: str = "bin-linux-cuda-12.8-x64.tar.gz",
+    fallback_suffix: str = "bin-linux-cuda-12.4-x64.tar.gz",
+) -> tuple[Path, list[str]]:
+    """Provide CUDA binaries from a custom llama.cpp fork (e.g. PrismML-Eng/llama.cpp for PTQ1_0)."""
+    slug = re.sub(r"[^a-zA-Z0-9._-]+", "_", fork_repo.strip("/"))
+    prebuilt_root = base_llama_dir.parent / f"{base_llama_dir.name}_fork_prebuilt_{slug}"
+    res = _download_prebuilt_cuda_release(
+        prebuilt_root,
+        github_repo=fork_repo,
+        asset_suffix=asset_suffix,
+        fallback_suffix=fallback_suffix,
+    )
+    if res is not None:
+        return res
+
+    fork_dir = base_llama_dir.parent / f"{base_llama_dir.name}_fork_{slug}"
+    bin_dir = fork_dir / "build" / "bin"
+    required = ["llama-bench", "llama-perplexity", "llama-server"]
+    if all((bin_dir / b).exists() for b in required):
+        return bin_dir, [str(bin_dir)]
+
+    if not (fork_dir / "CMakeLists.txt").exists():
+        if fork_dir.exists():
+            shutil.rmtree(fork_dir, ignore_errors=True)
+        subprocess.run(
+            ["git", "clone", "--depth", "1", f"https://github.com/{fork_repo.strip('/')}", str(fork_dir)],
+            check=True,
+        )
+    return _build_llama_cpp_cuda_from_source(fork_dir, cuda_arch, build_shared=False), [str(bin_dir)]
 
 
 def _build_llama_cpp_cuda_from_source(
@@ -858,6 +918,7 @@ def _run_single_job(
 
     ran_any = False
     job_bin_dir: Path | None = None
+    job_lib_dirs: list[str] = []
     try:
         for q in quant_specs:
             q_info = plan["per_quant"][_quant_lookup_key(job, q, qzr_override)] if resume_mode else None
@@ -891,8 +952,17 @@ def _run_single_job(
                     continue
             ran_any = True
             if job_bin_dir is None:
+                fork_cfg = job.get("llama_fork") if isinstance(job.get("llama_fork"), dict) else None
                 patch_cfg = job.get("llama_patch") if isinstance(job.get("llama_patch"), dict) else None
-                if patch_cfg and patch_cfg.get("repo") and patch_cfg.get("file"):
+                if fork_cfg and fork_cfg.get("repo"):
+                    job_bin_dir, job_lib_dirs = ensure_fork_llama_cpp_cuda(
+                        args.llama_dir,
+                        cuda_arch or "80",
+                        fork_repo=str(fork_cfg["repo"]),
+                        asset_suffix=str(fork_cfg.get("asset_suffix", "bin-linux-cuda-12.8-x64.tar.gz")),
+                        fallback_suffix=str(fork_cfg.get("fallback_asset_suffix", "bin-linux-cuda-12.4-x64.tar.gz")),
+                    )
+                elif patch_cfg and patch_cfg.get("repo") and patch_cfg.get("file"):
                     job_bin_dir = ensure_patched_llama_cpp_cuda(
                         args.llama_dir,
                         cuda_arch or "80",
@@ -925,26 +995,36 @@ def _run_single_job(
                     existing_tasks=list((eq_data or {}).get("eval_tasks_detail") or []),
                 )
             print(f"\n==> [{job['name']}] Benchmarking {q['gguf_file']} ...")
-            res = measure_quant_cuda(
-                arch=arch,
-                hf_repo=q.get("hf_repo", job["hf_gguf_repo"]),
-                gguf_file=q["gguf_file"],
-                shard_files=q.get("shard_files", []),
-                is_reference=bool(q.get("is_reference", False)),
-                llama_bin_dir=job_bin_dir,
-                wikitext_path=wikitext_path,
-                eval_tasks=eval_tasks,
-                logits_file=logits_file,
-                runtime_cfg=rt,
-                ppl_chunks=args.ppl_chunks,
-                quantizer=qzr_lbl,
-                stream_tokens=not args.no_stream,
-                artifacts_dir=args.presets_dir,
-                existing_quant_data=(q_info["existing_q"] if q_info else None),
-                on_checkpoint=(lambda snap: _save_and_push(snap, is_final=False)),
-                hud=hud,
-                rerun_task_ids=rerun_ids,
-            )
+            prev_ld = os.environ.get("LD_LIBRARY_PATH")
+            if job_lib_dirs:
+                os.environ["LD_LIBRARY_PATH"] = ":".join([*job_lib_dirs, prev_ld or ""])
+            try:
+                res = measure_quant_cuda(
+                    arch=arch,
+                    hf_repo=q.get("hf_repo", job["hf_gguf_repo"]),
+                    gguf_file=q["gguf_file"],
+                    shard_files=q.get("shard_files", []),
+                    is_reference=bool(q.get("is_reference", False)),
+                    llama_bin_dir=job_bin_dir,
+                    wikitext_path=wikitext_path,
+                    eval_tasks=eval_tasks,
+                    logits_file=logits_file,
+                    runtime_cfg=rt,
+                    ppl_chunks=args.ppl_chunks,
+                    quantizer=qzr_lbl,
+                    stream_tokens=not args.no_stream,
+                    artifacts_dir=args.presets_dir,
+                    existing_quant_data=(q_info["existing_q"] if q_info else None),
+                    on_checkpoint=(lambda snap: _save_and_push(snap, is_final=False)),
+                    hud=hud,
+                    rerun_task_ids=rerun_ids,
+                )
+            finally:
+                if job_lib_dirs:
+                    if prev_ld is None:
+                        os.environ.pop("LD_LIBRARY_PATH", None)
+                    else:
+                        os.environ["LD_LIBRARY_PATH"] = prev_ld
             res.intelligence_index = compute_intelligence_index(res)
             res.overall_score = compute_overall_score(res)
             _save_and_push(res, is_final=True)
