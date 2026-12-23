@@ -629,7 +629,9 @@ def is_task_result_complete(item: dict[str, Any] | None) -> bool:
     )
     if is_playable and not item.get("artifact_html") and not item.get("artifact_html_url"):
         score = float(item.get("score", 0.0) or 0.0)
-        if score > 0.0 or not err:
+        if score > 0.0 or bool(item.get("passed")):
+            return False
+        if not err and not item.get("failed_checks") and int(item.get("output_tokens", 0) or 0) <= 0:
             return False
     return True
 

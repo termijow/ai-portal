@@ -730,6 +730,10 @@ def run_eval_suite(
             timeout_s=request_timeout,
             on_token=tok_callback,
         )
+        task_error = res.error
+        if res.unclosed_thinking and task_error.upper().startswith("TIMEOUT") and res.output_tokens >= 1024:
+            task_error = f"UNCLOSED_THINK ({res.output_tokens} tok, {res.error})"
+
         if res.unclosed_thinking:
             eval_res: dict[str, Any] = {
                 "passed": False,
@@ -737,19 +741,19 @@ def run_eval_suite(
                 "passed_checks": [],
                 "failed_checks": [f"Model exhausted {res.output_tokens} tokens inside <think> without emitting a final answer."],
             }
-        elif res.error.startswith("REPEAT_LOOP"):
+        elif task_error.startswith("REPEAT_LOOP"):
             eval_res = {
                 "passed": False,
                 "score": 0.0,
                 "passed_checks": [],
                 "failed_checks": [f"Aborted degenerate verbatim repetition loop ({res.output_tokens} tok)."],
             }
-        elif res.error:
+        elif task_error:
             eval_res = {
                 "passed": False,
                 "score": 0.0,
                 "passed_checks": [],
-                "failed_checks": [f"Stream error: {res.error}"],
+                "failed_checks": [f"Stream error: {task_error}"],
             }
         else:
             eval_res = evaluate_task_detailed(task, res.raw_combined)
@@ -784,8 +788,8 @@ def run_eval_suite(
             detail_item["artifact_html"] = str(eval_res["artifact_html"])[:262144]
         if eval_res.get("artifact_code"):
             detail_item["artifact_code"] = str(eval_res["artifact_code"])[:65536]
-        if res.error:
-            detail_item["error"] = res.error
+        if task_error:
+            detail_item["error"] = task_error
 
         complete = is_task_result_complete(detail_item)
         if hud is not None:
@@ -796,7 +800,7 @@ def run_eval_suite(
                 if task.get("check_type") in ("snake_arena_html", "web_arena_html", "python_suite_exec")
                 else ""
             )
-            status_lbl = ("PASS" if ok else (res.error or "FAIL")) + score_note
+            status_lbl = ("PASS" if ok else (task_error or "FAIL")) + score_note
             print(
                 f"\n  -> {status_lbl} | In:{res.input_tokens} Out:{res.output_tokens} "
                 f"| ${res.cost_usd_1_5:.5f} ($1/$5) | {res.latency_s:.2f}s | TTFT:{res.ttft_ms:.0f}ms | {res.gen_tps:.1f} tok/s"
@@ -812,7 +816,7 @@ def run_eval_suite(
             if on_task_done is not None:
                 on_task_done(_current_summary())
         elif stream_tokens:
-            print(f"     [WARN] Fallo transitorio ({res.error}); no se guarda como terminada para permitir reintento.")
+            print(f"     [WARN] Fallo transitorio ({task_error}); no se guarda como terminada para permitir reintento.")
 
     if include_vending_sim:
         vending_id = "commerce-vending-capital-sim-25"

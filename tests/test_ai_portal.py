@@ -1892,6 +1892,167 @@ class KVStore:
         self.assertEqual(seen_fork_bins, [fork_bin])
         self.assertTrue(seen_ld[0].startswith(fork_lib))
 
+    def test_failed_playable_html_task_is_final_and_not_retried(self) -> None:
+        from unittest import mock
+        from runner.colab_quant_bench import diff_pending_eval_tasks, run_eval_suite
+        from runner.schema import is_task_result_complete
+        from runner.vending_sim import StreamCallResult
+
+        snake_task = {
+            "id": "code-arena-snake-html-25",
+            "category": "code",
+            "check_type": "snake_arena_html",
+            "prompt": "Build snake",
+        }
+
+        # 1. Final 0/100 failure with no HTML (empty/non-HTML output, no error string) must be complete
+        self.assertTrue(
+            is_task_result_complete(
+                {
+                    "id": "code-arena-snake-html-25",
+                    "category": "code",
+                    "check_type": "snake_arena_html",
+                    "passed": False,
+                    "score": 0.0,
+                    "output_tokens": 0,
+                    "failed_checks": ["No final HTML emitted (unclosed <think> or empty response)."],
+                }
+            )
+        )
+        self.assertTrue(
+            is_task_result_complete(
+                {
+                    "id": "code-arena-snake-html-25",
+                    "category": "code",
+                    "check_type": "snake_arena_html",
+                    "passed": False,
+                    "score": 0.0,
+                    "output_tokens": 12000,
+                }
+            )
+        )
+        # 2. Legacy/blank playable entries without artifact_html remain incomplete so they get recaptured
+        self.assertFalse(
+            is_task_result_complete(
+                {
+                    "id": "code-arena-snake-html-25",
+                    "category": "code",
+                    "check_type": "snake_arena_html",
+                    "passed": True,
+                    "score": 90.0,
+                }
+            )
+        )
+        self.assertFalse(
+            is_task_result_complete(
+                {
+                    "id": "code-arena-snake-html-25",
+                    "category": "code",
+                    "check_type": "snake_arena_html",
+                    "passed": False,
+                    "score": 0.0,
+                    "output_tokens": 0,
+                }
+            )
+        )
+        self.assertFalse(
+            is_task_result_complete(
+                {
+                    "id": "code-arena-snake-html-25",
+                    "category": "code",
+                    "check_type": "snake_arena_html",
+                    "passed": False,
+                    "score": 0.0,
+                    "error": "TIMEOUT(900s)",
+                }
+            )
+        )
+
+        # 3. Empty HTML fence (error="") through run_eval_suite must persist and NOT stay pending
+        saved_snapshots: list[dict[str, object]] = []
+        empty_fence_res = StreamCallResult(
+            content="```html\n```",
+            reasoning="",
+            raw_combined="```html\n```",
+            input_tokens=200,
+            output_tokens=1500,
+            reasoning_tokens=0,
+            cost_usd_1_5=0.0077,
+            latency_s=12.0,
+            ttft_ms=50.0,
+            gen_tps=125.0,
+            error="",
+            unclosed_thinking=False,
+        )
+        with mock.patch("runner.colab_quant_bench.stream_chat_completion", return_value=empty_fence_res):
+            out = run_eval_suite(
+                "http://127.0.0.1:1",
+                [snake_task],
+                stream_tokens=False,
+                include_vending_sim=False,
+                on_task_done=saved_snapshots.append,
+            )
+        self.assertEqual(len(saved_snapshots), 1)
+        self.assertEqual(len(out["eval_tasks_detail"]), 1)
+        diff_after = diff_pending_eval_tasks([snake_task], out["eval_tasks_detail"], include_vending_sim=False)
+        self.assertEqual(diff_after["pending_tasks"], [])
+
+        # 4. TIMEOUT inside <think> after >=1024 tokens becomes final UNCLOSED_THINK failure
+        saved_snapshots.clear()
+        timeout_think_res = StreamCallResult(
+            content="",
+            reasoning="still thinking...",
+            raw_combined="",
+            input_tokens=250,
+            output_tokens=20000,
+            reasoning_tokens=20000,
+            cost_usd_1_5=0.10025,
+            latency_s=900.0,
+            ttft_ms=60.0,
+            gen_tps=22.2,
+            error="TIMEOUT(900s)",
+            unclosed_thinking=True,
+        )
+        with mock.patch("runner.colab_quant_bench.stream_chat_completion", return_value=timeout_think_res):
+            out_t = run_eval_suite(
+                "http://127.0.0.1:1",
+                [snake_task],
+                stream_tokens=False,
+                include_vending_sim=False,
+                on_task_done=saved_snapshots.append,
+            )
+        self.assertEqual(len(saved_snapshots), 1)
+        self.assertTrue(str(out_t["eval_tasks_detail"][0]["error"]).startswith("UNCLOSED_THINK (20000 tok, TIMEOUT(900s))"))
+        diff_t = diff_pending_eval_tasks([snake_task], out_t["eval_tasks_detail"], include_vending_sim=False)
+        self.assertEqual(diff_t["pending_tasks"], [])
+
+        # 5. Early TIMEOUT (<1024 tokens) remains transient so server stalls still retry
+        saved_snapshots.clear()
+        early_timeout_res = StreamCallResult(
+            content="",
+            reasoning="hi",
+            raw_combined="",
+            input_tokens=250,
+            output_tokens=120,
+            reasoning_tokens=120,
+            cost_usd_1_5=0.00085,
+            latency_s=900.0,
+            ttft_ms=60.0,
+            gen_tps=0.13,
+            error="TIMEOUT(900s)",
+            unclosed_thinking=True,
+        )
+        with mock.patch("runner.colab_quant_bench.stream_chat_completion", return_value=early_timeout_res):
+            out_e = run_eval_suite(
+                "http://127.0.0.1:1",
+                [snake_task],
+                stream_tokens=False,
+                include_vending_sim=False,
+                on_task_done=saved_snapshots.append,
+            )
+        self.assertEqual(len(saved_snapshots), 0)
+        self.assertEqual(out_e["eval_tasks_detail"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
