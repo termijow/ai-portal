@@ -7,9 +7,13 @@
 ## 1. Seguridad y Credenciales
 - [ ] **Rotar la API key `aip_...` del portal** desde el panel admin (quedó escrita en texto plano en la conversación y en celdas de Colab).
 - [ ] Confirmar en el homelab (`deploy/.env`) que `AI_PORTAL_REQUIRE_AUTH=1` y que la contraseña admin / `AI_PORTAL_SESSION_SECRET` no estén usando valores por defecto.
+  - Nota de revisión (2026-12-23): **ya está bien configurado** en `~/ai-portal/deploy/.env` (`chmod 600`) y dentro del contenedor `ai-portal-homelab` (`auth_enforced: true` en `/api/health`): `AI_PORTAL_REQUIRE_AUTH=1`, `AI_PORTAL_ADMIN_USER=termijow@gmail.com`, `AI_PORTAL_ADMIN_PASSWORD_HASH` PBKDF2-SHA256 (`118` chars), `AI_PORTAL_ADMIN_PASSWORD` vacío, `AI_PORTAL_SESSION_SECRET` (`64` chars) y `AI_PORTAL_INGEST_KEY` vacío. No hace falta corregirlo salvo que quieras cambiar la contraseña o rotar el secret.
 - [ ] Guardar el nuevo token en **Colab Secrets** (`google.colab.userdata.get('AI_PORTAL_API_KEY')`) en lugar de pegarlo en celdas compartidas.
+  - Nota del usuario (2026-12-23): no requerido por ahora (uso personal; se revoca desde el portal si hace falta).
 - [ ] Verificar que no existan `.env`, tokens ni backups locales subidos a Git en `ai-portal` ni en `ai-cli`.
-
+  - Nota de revisión (2026-12-23):
+    - `ai-portal`: **limpio** (`.env`, `deploy/.env` y `data/auth/` ignorados y sin historial en Git; [deploy/.env.example](deploy/.env.example) actualizado con el schema completo de auth + AdSense).
+    - `ai-cli`: **atención — `.env` está trackeado en Git** y `.gitignore` solo ignora `.env.local`. Hoy no contiene secretos reales (solo parámetros de `llama.cpp`), pero conviene ejecutar `git rm --cached .env` y agregar `.env` a `.gitignore` cuando termine el trabajo actual de STT.
 ---
 
 ## 2. Estado de Datos y Parciales en el Homelab
@@ -66,4 +70,5 @@
   - `/models/?slug=...` (etiquetas de `MODEL_TIMEOUT`, `UNCLOSED_THINK`, `REPEAT_LOOP` y filtro por lab/tamaño/VRAM).
 - [ ] Revisar colores y etiquetas de laboratorio en el frontend para los nuevos creadores (`Maincode`, `Cohere Labs`, `IFM`, `Turintech`, `Jackrong`, `banyohavlusu23`, `peculiar-ragdoll`, `verycoololiver`, `AGofficial`, `macncrash`, `Theunixroot`, `XxACCOxX`, `AJ-Gonzalez`, `AtomicChat`).
 - [ ] Confirmar si ya configuraste AdSense (`PUBLIC_ADSENSE_CLIENT` / `ca-pub-...`) en producción y que no degrade CLS ni aparezcan banners placeholder.
+  - Nota de revisión (2026-12-23): `PUBLIC_ADSENSE_*` y `AI_PORTAL_ADSENSE_PUB_ID` están vacíos en el homelab; `showPlaceholderPreview` está en `false` (no muestra placeholders) y `/ads.txt` actualmente devuelve el archivo plantilla comentado. Para activarlo, agrega tu `ca-pub-...` y los 3 slot IDs reales en `~/ai-portal/deploy/.env` y ejecuta `docker compose -f docker-compose.infra.yml up -d --build`.
 - [ ] Revisar que los fine-tunes/destilados (`v5_community_distills.json`) se distingan claramente de los modelos oficiales/base en la tabla y el filtro (por ejemplo, tag `community` / `distill` / `experimental`).
