@@ -733,6 +733,8 @@ def run_eval_suite(
         task_error = res.error
         if res.unclosed_thinking and task_error.upper().startswith("TIMEOUT") and res.output_tokens >= 1024:
             task_error = f"UNCLOSED_THINK ({res.output_tokens} tok, {res.error})"
+        elif task_error.upper().startswith("TIMEOUT") and res.output_tokens >= 1024:
+            task_error = f"MODEL_TIMEOUT ({res.output_tokens} tok, {res.error})"
 
         if res.unclosed_thinking:
             eval_res: dict[str, Any] = {
@@ -780,6 +782,8 @@ def run_eval_suite(
             "ttft_ms": res.ttft_ms,
             "gen_tps": res.gen_tps,
         }
+        if task.get("weight") is not None and float(task["weight"]) != 1.0:
+            detail_item["weight"] = float(task["weight"])
         if eval_res.get("passed_checks"):
             detail_item["passed_checks"] = eval_res["passed_checks"]
         if eval_res.get("failed_checks"):

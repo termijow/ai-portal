@@ -421,5 +421,105 @@
     "no_markdown_fences": true,
     "required_keywords": ["bandwidth", "kv_cache", "quantizer", "throughput"],
     "forbidden_phrases": ["revolutionary", "seamless", "game-changer", "delve", "moreover"]
+  },
+  {
+    "id": "code-boss-segtree-42",
+    "category": "code",
+    "weight": 3.0,
+    "prompt": "Write ONLY a Python function `def range_affine_sum(arr: list[int], ops: list[tuple[int, int, int, int, int]]) -> int:` (no external libraries, no test code outside the function) with `MOD = 1000000007`.\nEach op is `(typ, l, r, a, b)` with 0-indexed inclusive bounds `0 <= l <= r < len(arr)`:\n- If `typ == 0`: for every `i` in `[l, r]`, update `arr[i] = (arr[i] * a + b) % MOD` (note `a` may be `0`, which assigns `b`).\n- If `typ == 1`: compute `sum(arr[l..r]) % MOD` and add it to the running total `ans = (ans + query_sum) % MOD`.\nReturn `ans`. Must run in O((n + q) log n) using a lazy segment tree so `n = 20000, q = 20000` finishes well under 5 seconds.",
+    "check_type": "python_exec",
+    "function_name": "range_affine_sum",
+    "assertions": [
+      "range_affine_sum([5, 10, 15, 20, 25], [(0, 1, 3, 0, 7), (1, 0, 4, 0, 0), (0, 0, 2, 3, 1), (1, 1, 4, 0, 0)]) == 127",
+      "range_affine_sum([1, 2, 3], [(0, 0, 2, 1, 0), (1, 0, 0, 0, 0), (0, 2, 2, 10, 5), (1, 0, 2, 0, 0)]) == 39",
+      "range_affine_sum([(i * 37 + 13) % 1000000007 for i in range(20000)], (lambda st: [(0, l, r, fl % 997 + 2, (st.__setitem__(0, (st[0] * 1103515245 + 12345) & 0x7fffffff), st[0])[1] % 10000) if fl & 1 == 0 else (1, l, r, 0, 0) for _ in range(20000) for a in [(st.__setitem__(0, (st[0] * 1103515245 + 12345) & 0x7fffffff), st[0])[1] % 20000] for b in [(st.__setitem__(0, (st[0] * 1103515245 + 12345) & 0x7fffffff), st[0])[1] % 20000] for l, r in [(a, b) if a <= b else (b, a)] for fl in [(st.__setitem__(0, (st[0] * 1103515245 + 12345) & 0x7fffffff), st[0])[1]]])([42])) == 657689398"
+    ]
+  },
+  {
+    "id": "code-boss-vm-43",
+    "category": "code",
+    "weight": 3.0,
+    "prompt": "Write ONLY a self-contained Python class `class StackVM:` (no external libraries) with method `def run(self, program: list[str], max_steps: int = 10000) -> dict[str, int]:` executing 0-indexed instructions:\n- `PUSH n`: push integer `n` onto the stack.\n- `LOAD name`: push `env.get(name, 0)` onto the stack.\n- `STORE name`: pop top of stack and store in `env[name]`.\n- `ADD` / `SUB` / `MUL`: pop `b`, then pop `a`, push `a + b` / `a - b` / `a * b`.\n- `JZ target`: pop top of stack; if `0`, jump to 0-indexed instruction `target`.\n- `JMP target`: jump unconditionally to 0-indexed instruction `target`.\n- `BEGIN`: start a nested transaction by snapshotting BOTH the current stack and `env`.\n- `COMMIT`: commit ONLY the innermost open transaction into its parent (raise `RuntimeError` if no transaction is open).\n- `ROLLBACK`: discard the innermost open transaction, restoring BOTH its snapshotted stack and `env` (raise `RuntimeError` if no transaction is open).\n- `HALT`: stop execution.\nRules: If execution finishes (via `HALT` or falling off the end) while any transaction remains open, raise `RuntimeError`. If more than `max_steps` instructions are executed, raise `RuntimeError`. Return a copy of `env`. Deliver ONLY valid Python code.",
+    "check_type": "python_suite_exec",
+    "class_name": "StackVM",
+    "pass_threshold": 100,
+    "assertion_cases": [
+      "assert StackVM().run(['PUSH 10', 'STORE x', 'HALT']) == {'x': 10}",
+      "assert StackVM().run(['LOAD missing', 'PUSH 5', 'ADD', 'STORE r', 'HALT']) == {'r': 5}",
+      "assert StackVM().run(['PUSH 7', 'PUSH 20', 'SUB', 'STORE d', 'HALT']) == {'d': -13}",
+      "assert StackVM().run(['PUSH 1', 'STORE x', 'BEGIN', 'PUSH 2', 'STORE x', 'ROLLBACK', 'HALT']) == {'x': 1}",
+      "assert StackVM().run(['PUSH 1', 'STORE x', 'BEGIN', 'PUSH 2', 'STORE x', 'BEGIN', 'PUSH 3', 'STORE x', 'COMMIT', 'ROLLBACK', 'HALT']) == {'x': 1}",
+      "assert StackVM().run(['PUSH 1', 'STORE x', 'BEGIN', 'PUSH 2', 'STORE x', 'BEGIN', 'PUSH 3', 'STORE x', 'ROLLBACK', 'COMMIT', 'HALT']) == {'x': 2}",
+      "assert StackVM().run(['PUSH 5', 'STORE n', 'PUSH 1', 'STORE acc', 'LOAD n', 'JZ 15', 'LOAD acc', 'LOAD n', 'MUL', 'STORE acc', 'LOAD n', 'PUSH 1', 'SUB', 'STORE n', 'JMP 4', 'HALT']) == {'n': 0, 'acc': 120}",
+      "assert StackVM().run(['PUSH 9', 'BEGIN', 'PUSH 4', 'ADD', 'ROLLBACK', 'STORE y', 'HALT']) == {'y': 9}",
+      "ok=False\ntry:\n StackVM().run(['BEGIN', 'PUSH 1', 'STORE x', 'HALT'])\nexcept RuntimeError:\n ok=True\nassert ok",
+      "ok=False\ntry:\n StackVM().run(['JMP 0'], max_steps=50)\nexcept RuntimeError:\n ok=True\nassert ok"
+    ]
+  },
+  {
+    "id": "math-boss-matrix-mod-44",
+    "category": "math",
+    "weight": 3.0,
+    "prompt": "Count the number of strings of exact length `N = 10^15` over the alphabet `{A, B, C, D, E}` that start with `A`, end with `E`, and obey these exact allowed adjacent transitions from each letter to the next:\n- `A -> B, C`\n- `B -> A, D, E`\n- `C -> A, C, D`\n- `D -> B, E`\n- `E -> A, C, D`\nGive the exact count modulo `998244353`. Reply ONLY with the final integer.",
+    "check_type": "numeric_match",
+    "expected_number": 591276315,
+    "tolerance": 0
+  },
+  {
+    "id": "math-boss-markov-45",
+    "category": "math",
+    "weight": 3.0,
+    "prompt": "Consider an absorbing Markov chain on states `{0, 1, 2, 3}` where state `3` is absorbing:\n- From `0`: go to `1` with probability `1/2`, go to `2` with `1/6`, stay at `0` with `1/3`.\n- From `1`: go to `0` with `1/4`, go to `2` with `1/2`, go to `3` with `1/4`.\n- From `2`: go to `1` with `1/3`, go to `3` with `1/2`, stay at `2` with `1/6`.\nStarting at state `0`, what is the exact expected number of steps to reach state `3`? Reply ONLY with an exact reduced fraction `a/b` or decimal rounded to 6 decimal places.",
+    "check_type": "numeric_match",
+    "expected_number": 4.765957,
+    "tolerance": 0.0001
+  },
+  {
+    "id": "reasoning-boss-pc-trace-46",
+    "category": "reasoning",
+    "weight": 3.0,
+    "prompt": "Trace this exact register-jump machine in Python semantics:\n```python\na, b, c = 11, 19, 5\npc = 0\nwhile pc < 8:\n    if pc == 0:\n        a = (a ^ b) + c; pc += 1\n    elif pc == 1:\n        b = ((b << 1) | (b >> 4)) & 63; pc += 1\n    elif pc == 2:\n        c = (c + (a % 7) * 3) % 31; pc += 1\n    elif pc == 3:\n        if c >= 15 and a > 10:\n            a = a - 9; pc = 1\n        else:\n            pc += 1\n    elif pc == 4:\n        b = (b ^ (a & 15)) + 7; pc += 1\n    elif pc == 5:\n        a = (a * 3 + c) % 97; pc += 1\n    elif pc == 6:\n        if (a ^ b) & 1:\n            c = (c + b) % 53; pc += 1\n        else:\n            c = (c * 2 + 1) % 53; pc = 4\n    elif pc == 7:\n        a = a ^ c; pc += 1\n```\nCompute `a * 10000 + b * 100 + c` when the loop terminates. Reply ONLY with the final integer.",
+    "check_type": "numeric_match",
+    "expected_number": 748514,
+    "tolerance": 0
+  },
+  {
+    "id": "reasoning-boss-counterfactual-47",
+    "category": "reasoning",
+    "weight": 3.0,
+    "prompt": "Six engineers (`Ana`, `Ben`, `Cleo`, `Dan`, `Eva`, `Fin`) are under investigation. Exactly ONE of them is the thief, exactly ONE innocent engineer panicked and lied, and the remaining FOUR tell the truth. The thief ALWAYS lies. (So exactly 2 of the 6 people lie, and the thief is one of those 2.)\nStatements:\n- Ana: \"The thief is Ben or Cleo, AND Fin is telling the truth.\"\n- Ben: \"EXACTLY one of Dan and Eva is lying.\"\n- Cleo: \"The thief is Dan or Eva.\"\n- Dan: \"Ana is telling the truth, AND Ben is NOT the thief.\"\n- Eva: \"The thief is Fin, OR Cleo is lying.\"\n- Fin: \"The thief is Ana, Cleo, or Eva.\"\nWho is the thief? Reply ONLY with one name: Ana, Ben, Cleo, Dan, Eva, or Fin.",
+    "check_type": "choice_match",
+    "expected_choice": "Cleo",
+    "valid_choices": ["Ana", "Ben", "Cleo", "Dan", "Eva", "Fin"]
+  },
+  {
+    "id": "writing-boss-ifeval-48",
+    "category": "writing",
+    "weight": 3.0,
+    "prompt": "Write a technical benchmark summary in English obeying EVERY rule strictly:\n- Exactly 4 paragraphs separated by blank lines\n- Zero bullet points and zero markdown code fences\n- Strictly between 62 and 72 words total\n- Must include ALL 4 exact terms: 'throughput', 'latency', 'quantized', 'kv_cache'\n- FORBIDDEN standalone words (case-insensitive): 'the', 'and', 'is', 'of', 'to', 'for'\n- Must end with the exact word 'verified.'",
+    "check_type": "ifeval_constraints",
+    "exact_paragraphs": 4,
+    "exact_bullets": 0,
+    "min_words": 62,
+    "max_words": 72,
+    "required_keywords": ["throughput", "latency", "quantized", "kv_cache"],
+    "forbidden_phrases": ["the", "and", "is", "of", "to", "for"],
+    "ends_with": "verified.",
+    "no_markdown_fences": true
+  },
+  {
+    "id": "agentic-boss-normalize-49",
+    "category": "agentic",
+    "weight": 3.0,
+    "prompt": "Normalize these heterogeneous telemetry rows into integer `mib` (`floor(bytes / 1048576)`). Exact unit factors: `GiB = 1024^3`, `MiB = 1024^2`, `KiB = 1024`, decimal `MB = 1000^2`, `bytes = 1`.\nRules:\n1) Keep ONLY rows with `status=OK` and non-negative size (drop `CORRUPT`, `WARN`, negative values).\n2) If a `node` appears multiple times, keep ONLY the row with the highest `seq`.\n3) Sort output by `mib` DESC, breaking ties by `node` ASC.\nRows:\n- `node=node-a seq=1 status=OK size=1.5 GiB`\n- `node=node-b seq=1 status=OK size=2048 MB`\n- `node=node-a seq=3 status=OK size=1792 MiB`\n- `node=node-c seq=2 status=CORRUPT size=-512 MiB`\n- `node=node-d seq=1 status=OK size=1835008 KiB`\n- `node=node-e seq=4 status=WARN size=999999999 bytes`\n- `node=node-f seq=2 status=OK size=2097152000 bytes`\n- `node=node-g seq=1 status=OK size=1610612736 bytes`\nReturn ONLY a raw JSON array (no markdown fences) of objects with exact keys `node` (string) and `mib` (integer).",
+    "check_type": "json_list_schema",
+    "expected_len": 5,
+    "item_expected_values": [
+      {"node": "node-f", "mib": 2000},
+      {"node": "node-b", "mib": 1953},
+      {"node": "node-a", "mib": 1792},
+      {"node": "node-d", "mib": 1792},
+      {"node": "node-g", "mib": 1536}
+    ]
   }
 ]

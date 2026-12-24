@@ -203,7 +203,7 @@ class TestAiPortal(unittest.TestCase):
     def test_multidomain_vals_graders_and_scoring(self) -> None:
         tasks = json.loads((ROOT_DIR / "runner" / "eval_tasks.json").read_text(encoding="utf-8"))
         by_id = {t["id"]: t for t in tasks}
-        self.assertEqual(len(tasks), 41)
+        self.assertEqual(len(tasks), 49)
 
         # V2 Hard tasks deterministic graders
         self.assertTrue(evaluate_single_task(
@@ -1509,13 +1509,13 @@ class KVStore:
             {"id": "code-python-fib-3", "category": "code", "passed": True, "score": 100.0, "latency_s": 54.0},
         ]
         summary_3 = summarize_eval_tasks_detail(granite_3_tasks)
-        # Canonical V2 denominators: agentic has 6 tasks (100/6 = 16.7%), code has 9 tasks (100/9 = 11.1%)
-        self.assertEqual(summary_3["domain_scores"], {"agentic": 16.7, "code": 11.1})
-        # Weighted over full weight=1.0 -> 0.10*16.7 + 0.22*11.1 = 4.1 (NEVER 84.4!)
-        self.assertAlmostEqual(summary_3["intelligence_index"], 4.1, delta=0.2)
-        self.assertAlmostEqual(summary_3["eval_pass_rate"], round(2 / 42, 4), places=4)
+        # Canonical V3 weighted denominators: agentic weight = 6 + 3 = 9.0 (100/9 = 11.1%), code weight = 9 + 6 = 15.0 (100/15 = 6.7%)
+        self.assertEqual(summary_3["domain_scores"], {"agentic": 11.1, "code": 6.7})
+        # Weighted over full weight=1.0 -> 0.10*11.1 + 0.22*6.7 = 2.6 (NEVER 84.4!)
+        self.assertAlmostEqual(summary_3["intelligence_index"], 2.6, delta=0.2)
+        self.assertAlmostEqual(summary_3["eval_pass_rate"], round(2 / 50, 4), places=4)
 
-        # 3. 4/42 partial canonical run (4/4 V1 agentic pass out of 6 V2 -> 66.7%, Vals=6.7, NEVER 100.0)
+        # 3. 4/50 partial canonical run (4/4 V1 agentic pass out of weight 9.0 -> 44.4%, Vals=4.4, NEVER 100.0)
         four_agentic = [
             {"id": tid, "category": "agentic", "passed": True, "score": 100.0, "latency_s": 10.0}
             for tid in (
@@ -1526,8 +1526,8 @@ class KVStore:
             )
         ]
         summary_4 = summarize_eval_tasks_detail(four_agentic)
-        self.assertEqual(summary_4["domain_scores"], {"agentic": 66.7})
-        self.assertEqual(summary_4["intelligence_index"], 6.7)
+        self.assertEqual(summary_4["domain_scores"], {"agentic": 44.4})
+        self.assertEqual(summary_4["intelligence_index"], 4.4)
 
         # 4. Ingest heals stale pre-fix inflated records on disk (both 0/27 and 3/27 partial)
         arch = ModelArchitecture(
@@ -1625,8 +1625,8 @@ class KVStore:
         self.assertEqual(qz_out["overall_score"], 0.0)
 
         qp_out = by_slug["granite-4.2-3b-partial"]
-        self.assertEqual(qp_out["domain_scores"], {"agentic": 16.7, "code": 11.1})
-        self.assertAlmostEqual(qp_out["intelligence_index"], 4.1, delta=0.2)
+        self.assertEqual(qp_out["domain_scores"], {"agentic": 11.1, "code": 6.7})
+        self.assertAlmostEqual(qp_out["intelligence_index"], 2.6, delta=0.2)
         self.assertLess(qp_out["overall_score"], 10.0)
 
         # 5. V1->V2 incremental gap resume: model with 27 V1 completed only triggers missing 15 V2 tasks
@@ -1672,10 +1672,10 @@ class KVStore:
         self.assertTrue(plan_gap["any_incomplete"])
         q_gap = plan_gap["per_quant"][("q4_k_m", "liquidai")]
         self.assertEqual(q_gap["diff"]["done_count"], 27)
-        self.assertEqual(q_gap["diff"]["total_count"], 42)
-        self.assertEqual(len(q_gap["diff"]["pending_tasks"]), 15)
+        self.assertEqual(q_gap["diff"]["total_count"], 50)
+        self.assertEqual(len(q_gap["diff"]["pending_tasks"]), 23)
         self.assertFalse(q_gap["diff"]["need_vending_sim"])
-        self.assertTrue(all(t["id"] >= "code-lcb" or t["id"].endswith(tuple(str(n) for n in range(27, 42))) for t in q_gap["diff"]["pending_tasks"]))
+        self.assertTrue(all(t["id"] >= "code-lcb" or t["id"].endswith(tuple(str(n) for n in range(27, 50))) for t in q_gap["diff"]["pending_tasks"]))
 
         # 6. Playable arena task without artifact_html must be marked incomplete so it gets recaptured
         missing_html_rec = json.loads(json.dumps(existing_v1_rec))
@@ -2026,7 +2026,36 @@ class KVStore:
         diff_t = diff_pending_eval_tasks([snake_task], out_t["eval_tasks_detail"], include_vending_sim=False)
         self.assertEqual(diff_t["pending_tasks"], [])
 
-        # 5. Early TIMEOUT (<1024 tokens) remains transient so server stalls still retry
+        # 5. TIMEOUT after >=1024 tokens even with closed/no <think> becomes final MODEL_TIMEOUT failure
+        saved_snapshots.clear()
+        timeout_closed_res = StreamCallResult(
+            content="<html>incomplete...",
+            reasoning="",
+            raw_combined="<html>incomplete...",
+            input_tokens=250,
+            output_tokens=15000,
+            reasoning_tokens=0,
+            cost_usd_1_5=0.07525,
+            latency_s=900.0,
+            ttft_ms=60.0,
+            gen_tps=16.7,
+            error="TIMEOUT(900s)",
+            unclosed_thinking=False,
+        )
+        with mock.patch("runner.colab_quant_bench.stream_chat_completion", return_value=timeout_closed_res):
+            out_m = run_eval_suite(
+                "http://127.0.0.1:1",
+                [snake_task],
+                stream_tokens=False,
+                include_vending_sim=False,
+                on_task_done=saved_snapshots.append,
+            )
+        self.assertEqual(len(saved_snapshots), 1)
+        self.assertTrue(str(out_m["eval_tasks_detail"][0]["error"]).startswith("MODEL_TIMEOUT (15000 tok, TIMEOUT(900s))"))
+        diff_m = diff_pending_eval_tasks([snake_task], out_m["eval_tasks_detail"], include_vending_sim=False)
+        self.assertEqual(diff_m["pending_tasks"], [])
+
+        # 6. Early TIMEOUT (<1024 tokens) remains transient so server stalls still retry
         saved_snapshots.clear()
         early_timeout_res = StreamCallResult(
             content="",
@@ -2052,6 +2081,173 @@ class KVStore:
             )
         self.assertEqual(len(saved_snapshots), 0)
         self.assertEqual(out_e["eval_tasks_detail"], [])
+
+    def test_boss_tasks_and_weighted_scoring_and_v3_batch(self) -> None:
+        from runner.schema import ModelArchitecture, RuntimeConfig, summarize_eval_tasks_detail
+
+        tasks = json.loads((ROOT_DIR / "runner" / "eval_tasks.json").read_text(encoding="utf-8"))
+        by_id = {t["id"]: t for t in tasks}
+        self.assertEqual(len(tasks), 49)
+
+        # 1) code-boss-segtree-42: iterative lazy segtree passes, naive O(n*q) times out
+        segtree_good = """```python
+def range_affine_sum(arr: list[int], ops: list[tuple[int, int, int, int, int]]) -> int:
+    MOD = 1000000007
+    n = len(arr)
+    size = 1
+    while size < n:
+        size <<= 1
+    seg = [0] * (2 * size)
+    ln = [0] * (2 * size)
+    for i in range(n):
+        seg[size + i] = arr[i] % MOD
+        ln[size + i] = 1
+    for i in range(size - 1, 0, -1):
+        seg[i] = (seg[i << 1] + seg[i << 1 | 1]) % MOD
+        ln[i] = ln[i << 1] + ln[i << 1 | 1]
+    mul = [1] * (2 * size)
+    add = [0] * (2 * size)
+    h = size.bit_length() - 1
+    def apply(i, m, b):
+        seg[i] = (seg[i] * m + b * ln[i]) % MOD
+        if i < size:
+            mul[i] = (mul[i] * m) % MOD
+            add[i] = (add[i] * m + b) % MOD
+    def push(p):
+        for s in range(h, 0, -1):
+            i = p >> s
+            m, b = mul[i], add[i]
+            if m != 1 or b != 0:
+                apply(i << 1, m, b)
+                apply(i << 1 | 1, m, b)
+                mul[i] = 1
+                add[i] = 0
+    def pull(p):
+        while p > 1:
+            p >>= 1
+            seg[p] = ((seg[p << 1] + seg[p << 1 | 1]) * mul[p] + add[p] * ln[p]) % MOD
+    ans = 0
+    for typ, l, r, a, b in ops:
+        l0, r0 = l + size, r + size
+        push(l0); push(r0)
+        if typ == 0:
+            li, ri = l0, r0
+            while li <= ri:
+                if li & 1: apply(li, a, b); li += 1
+                if not (ri & 1): apply(ri, a, b); ri -= 1
+                li >>= 1; ri >>= 1
+            pull(l0); pull(r0)
+        else:
+            s = 0; li, ri = l0, r0
+            while li <= ri:
+                if li & 1: s += seg[li]; li += 1
+                if not (ri & 1): s += seg[ri]; ri -= 1
+                li >>= 1; ri >>= 1
+            ans = (ans + s) % MOD
+    return ans
+```"""
+        segtree_naive = (
+            "def range_affine_sum(arr, ops):\n"
+            "    MOD = 1000000007\n"
+            "    a = [x % MOD for x in arr]\n"
+            "    ans = 0\n"
+            "    for typ, l, r, m, b in ops:\n"
+            "        if typ == 0:\n"
+            "            for i in range(l, r + 1): a[i] = (a[i] * m + b) % MOD\n"
+            "        else:\n"
+            "            ans = (ans + sum(a[l:r+1])) % MOD\n"
+            "    return ans\n"
+        )
+        self.assertTrue(evaluate_single_task(by_id["code-boss-segtree-42"], segtree_good))
+        self.assertFalse(evaluate_single_task(by_id["code-boss-segtree-42"], segtree_naive))
+
+        # 2) code-boss-vm-43: nested tx + jumps + gas limit
+        vm_good = """```python
+class StackVM:
+    def run(self, program: list[str], max_steps: int = 10000) -> dict[str, int]:
+        stack, env, tx = [], {}, []
+        pc = steps = 0
+        while 0 <= pc < len(program):
+            if steps >= max_steps:
+                raise RuntimeError("step limit")
+            steps += 1
+            parts = program[pc].split()
+            op = parts[0]
+            if op == "PUSH": stack.append(int(parts[1]))
+            elif op == "LOAD": stack.append(env.get(parts[1], 0))
+            elif op == "STORE": env[parts[1]] = stack.pop()
+            elif op == "ADD": b = stack.pop(); stack.append(stack.pop() + b)
+            elif op == "SUB": b = stack.pop(); stack.append(stack.pop() - b)
+            elif op == "MUL": b = stack.pop(); stack.append(stack.pop() * b)
+            elif op == "JZ":
+                if stack.pop() == 0: pc = int(parts[1]); continue
+            elif op == "JMP": pc = int(parts[1]); continue
+            elif op == "BEGIN": tx.append((stack.copy(), env.copy()))
+            elif op == "COMMIT":
+                if not tx: raise RuntimeError("no tx")
+                tx.pop()
+            elif op == "ROLLBACK":
+                if not tx: raise RuntimeError("no tx")
+                stack, env = tx.pop()
+            elif op == "HALT": break
+            pc += 1
+        if tx: raise RuntimeError("unclosed tx")
+        return dict(env)
+```"""
+        vm_res = evaluate_task_detailed(by_id["code-boss-vm-43"], vm_good)
+        self.assertTrue(vm_res["passed"], vm_res)
+        self.assertEqual(vm_res["score"], 100.0)
+        self.assertFalse(evaluate_single_task(by_id["code-boss-vm-43"], vm_good.replace("tx.pop()", "tx.clear()")))
+
+        # 3..8) Math, Reasoning, Writing, Agentic Boss tasks
+        self.assertTrue(evaluate_single_task(by_id["math-boss-matrix-mod-44"], "591276315"))
+        self.assertFalse(evaluate_single_task(by_id["math-boss-matrix-mod-44"], "591276314"))
+        self.assertTrue(evaluate_single_task(by_id["math-boss-markov-45"], "224/47"))
+        self.assertTrue(evaluate_single_task(by_id["math-boss-markov-45"], "4.766"))
+        self.assertFalse(evaluate_single_task(by_id["math-boss-markov-45"], "4.75"))
+        self.assertTrue(evaluate_single_task(by_id["reasoning-boss-pc-trace-46"], "748514"))
+        self.assertFalse(evaluate_single_task(by_id["reasoning-boss-pc-trace-46"], "748515"))
+        self.assertTrue(evaluate_single_task(by_id["reasoning-boss-counterfactual-47"], "Cleo"))
+        self.assertFalse(evaluate_single_task(by_id["reasoning-boss-counterfactual-47"], "Ben"))
+        valid_boss_w = (
+            "Engineers benchmark local inference engines using deterministic workloads across realistic context lengths without relying on synthetic approximations.\n\n"
+            "Measuring quantized weights alongside compact kv_cache layouts reveals bandwidth bottlenecks before production rollout begins across modest consumer graphics hardware.\n\n"
+            "Balanced scheduling improves sustained throughput while keeping tail latency steady under concurrent streaming sessions during heavy multi-turn evaluation runs.\n\n"
+            "Every numerical claim remains reproducible, auditable, strictly verified."
+        )
+        self.assertTrue(evaluate_single_task(by_id["writing-boss-ifeval-48"], valid_boss_w))
+        self.assertFalse(evaluate_single_task(by_id["writing-boss-ifeval-48"], "The " + valid_boss_w))
+        self.assertTrue(
+            evaluate_single_task(
+                by_id["agentic-boss-normalize-49"],
+                '[{"node":"node-f","mib":2000},{"node":"node-b","mib":1953},{"node":"node-a","mib":1792},{"node":"node-d","mib":1792},{"node":"node-g","mib":1536}]',
+            )
+        )
+        self.assertFalse(
+            evaluate_single_task(
+                by_id["agentic-boss-normalize-49"],
+                '[{"node":"node-b","mib":2048},{"node":"node-f","mib":2000},{"node":"node-a","mib":1792},{"node":"node-d","mib":1792},{"node":"node-g","mib":1536}]',
+            )
+        )
+
+        # Weighted Artificial-Analysis curve check
+        all_42 = [{"id": t["id"], "category": t["category"], "passed": True, "score": 100.0} for t in tasks[:41]] + [
+            {"id": "commerce-vending-capital-sim-25", "category": "commerce", "passed": True, "score": 100.0}
+        ]
+        s_0 = summarize_eval_tasks_detail(all_42)
+        s_1 = summarize_eval_tasks_detail(all_42 + [{"id": "code-boss-segtree-42", "category": "code", "passed": True, "score": 100.0}])
+        self.assertAlmostEqual(s_0["intelligence_index"], 68.6, delta=0.2)
+        self.assertGreater(s_1["intelligence_index"], s_0["intelligence_index"] + 3.5)
+
+        # v3_huggingface_extra.json validates cleanly & has zero duplicate slugs vs other batches
+        v3_path = ROOT_DIR / "runner" / "batches" / "v3_huggingface_extra.json"
+        v3_jobs = json.loads(v3_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(v3_jobs), 32)
+        slugs = [j["slug"] for j in v3_jobs]
+        self.assertEqual(len(slugs), len(set(slugs)))
+        for j in v3_jobs:
+            ModelArchitecture(**j["architecture"])
+            RuntimeConfig(**j["default_runtime_config"])
 
 
 if __name__ == "__main__":

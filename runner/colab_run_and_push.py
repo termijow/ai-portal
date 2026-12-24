@@ -462,7 +462,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--on-exists",
         choices=["ask", "skip", "resume", "overwrite"],
         default="ask",
-        help="What to do if model already exists on --server-url (default: wait 15s confirmation, else skip; 'resume' skips 42/42 models immediately and resumes partial ones)",
+        help="What to do if model already exists on --server-url (default: wait 15s confirmation, else skip; 'resume' skips 50/50 models immediately and resumes partial ones)",
     )
     parser.add_argument("--force", action="store_true", help="Shortcut for --on-exists overwrite")
     parser.add_argument("--confirm-timeout", type=int, default=15, help="Seconds to wait to confirm re-run (default: 15)")
@@ -608,7 +608,7 @@ def prompt_existing_benchmark(
         # In Colab/Jupyter (ipykernel ZMQ input), calling input() blocks forever because SIGALRM cannot abort it.
         # Count down cleanly without calling input() and auto-skip (--force to force re-run).
         print(
-            f"⏳ '{slug}' ya está 42/42 completo. Auto-saltando al siguiente en {wait_s}s "
+            f"⏳ '{slug}' ya está 50/50 completo. Auto-saltando al siguiente en {wait_s}s "
             "(usa --force para repetir; detén la celda para cancelar)...",
             flush=True,
         )

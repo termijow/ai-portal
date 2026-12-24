@@ -501,16 +501,46 @@ def get_canonical_suite_metadata(
             pass
     if not counts:
         counts = {
-            "agentic": 6,
-            "code": 9,
-            "math": 7,
-            "reasoning": 7,
-            "writing": 5,
+            "agentic": 7,
+            "code": 11,
+            "math": 9,
+            "reasoning": 9,
+            "writing": 6,
             "knowledge": 7,
         }
     counts["commerce"] = counts.get("commerce", 0) + 1
     task_ids.add("commerce-vending-capital-sim-25")
     return counts, task_ids
+
+
+def get_canonical_task_weights(
+    eval_tasks_path: Path | None = None,
+) -> tuple[dict[str, float], dict[str, float]]:
+    """Return ({task_id: weight}, {domain: sum_of_weights}) across eval_tasks.json + vending sim."""
+    weights: dict[str, float] = {}
+    domain_totals: dict[str, float] = {}
+    path = eval_tasks_path or (Path(__file__).resolve().parent / "eval_tasks.json")
+    if path.exists():
+        try:
+            raw_tasks = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(raw_tasks, list):
+                for item in raw_tasks:
+                    if not isinstance(item, dict):
+                        continue
+                    cat = str(item.get("category") or "").strip()
+                    tid = str(item.get("id") or "").strip()
+                    w = float(item.get("weight", 1.0) or 1.0)
+                    if w <= 0:
+                        w = 1.0
+                    if tid:
+                        weights[tid] = w
+                    if cat:
+                        domain_totals[cat] = domain_totals.get(cat, 0.0) + w
+        except Exception:
+            pass
+    weights["commerce-vending-capital-sim-25"] = 1.0
+    domain_totals["commerce"] = domain_totals.get("commerce", 0.0) + 1.0
+    return weights, domain_totals
 
 
 def compute_intelligence_index(quant: QuantBenchmark) -> float:
@@ -554,7 +584,7 @@ def compute_overall_score(
     vram_score = max(15.0, min(100.0, 100.0 * math.exp(-0.08 * max(0.0, vram_gb_8k - 3.0))))
     if completion_ratio is None:
         canonical_counts, canonical_ids = get_canonical_suite_metadata()
-        canonical_total = sum(canonical_counts.values()) or 42
+        canonical_total = sum(canonical_counts.values()) or 50
         completed_tasks = [t for t in (quant.eval_tasks_detail or []) if is_task_result_complete(t)]
         if completed_tasks and any(str(t.get("id") or "") in canonical_ids for t in completed_tasks):
             completion_ratio = min(1.0, len(completed_tasks) / canonical_total)
@@ -640,14 +670,15 @@ def summarize_eval_tasks_detail(
     tasks_detail: list[dict[str, Any]],
     *,
     expected_domain_counts: dict[str, int] | None = None,
+    task_weights: dict[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Compute canonical domain scores, Intelligence Index, token totals, and speeds from tasks_detail."""
+    """Compute canonical weighted domain scores, Intelligence Index, token totals, and speeds from tasks_detail."""
     passed = 0
     json_total = 0
     json_passed = 0
     code_total = 0
     code_passed = 0
-    per_domain_scores: dict[str, list[float]] = {}
+    per_domain_scores: dict[str, list[tuple[float, float]]] = {}
     total_in = 0
     total_out = 0
     total_reason = 0
@@ -658,11 +689,34 @@ def summarize_eval_tasks_detail(
     vending_nw: float | None = None
     vending_roi: float | None = None
 
+    canonical_counts, canonical_ids = get_canonical_suite_metadata()
+    canonical_weights, canonical_dom_weights = get_canonical_task_weights()
+    has_canonical = bool(tasks_detail) and any(str(item.get("id") or "") in canonical_ids for item in tasks_detail)
+    counts_map: dict[str, int] | None = None
+    if expected_domain_counts is not None:
+        counts_map = {str(k): int(v) for k, v in expected_domain_counts.items() if int(v) > 0}
+    elif has_canonical:
+        counts_map = canonical_counts
+
+    use_canonical_weights = (
+        task_weights is None
+        and counts_map is not None
+        and counts_map == canonical_counts
+    )
+    active_weights = task_weights if task_weights is not None else (canonical_weights if has_canonical or use_canonical_weights else {})
+
     for item in tasks_detail:
+        tid = str(item.get("id") or "")
         cat = str(item.get("category", "other"))
         ok = bool(item.get("passed"))
         score = float(item.get("score", 100.0 if ok else 0.0))
-        per_domain_scores.setdefault(cat, []).append(score)
+        if item.get("weight") is not None:
+            w = max(0.0, float(item["weight"])) or 1.0
+        elif tid in active_weights:
+            w = max(0.0, float(active_weights[tid])) or 1.0
+        else:
+            w = 1.0
+        per_domain_scores.setdefault(cat, []).append((score, w))
         if ok:
             passed += 1
         if cat in ("json", "agentic"):
@@ -694,19 +748,18 @@ def summarize_eval_tasks_detail(
             if item.get("roi_pct") is not None:
                 vending_roi = float(item["roi_pct"])
 
-    canonical_counts, canonical_ids = get_canonical_suite_metadata()
-    counts_map: dict[str, int] | None = None
-    if expected_domain_counts is not None:
-        counts_map = {str(k): int(v) for k, v in expected_domain_counts.items() if int(v) > 0}
-    elif tasks_detail and any(str(item.get("id") or "") in canonical_ids for item in tasks_detail):
-        counts_map = canonical_counts
-
     if counts_map:
-        domain_scores = {
-            cat: round(sum(scores_list) / max(counts_map.get(cat, len(scores_list)), len(scores_list)), 1)
-            for cat, scores_list in per_domain_scores.items()
-            if scores_list
-        }
+        domain_scores: dict[str, float] = {}
+        for cat, pairs in per_domain_scores.items():
+            if not pairs:
+                continue
+            w_num = sum(sc * w for sc, w in pairs)
+            w_seen = sum(w for _, w in pairs)
+            if use_canonical_weights:
+                denom_w = max(canonical_dom_weights.get(cat, w_seen), w_seen)
+            else:
+                denom_w = max(float(counts_map.get(cat, len(pairs))), w_seen)
+            domain_scores[cat] = round(w_num / denom_w, 1) if denom_w > 0 else 0.0
         full_weight_tot = sum(DOMAIN_WEIGHTS.get(dom, 0.0) for dom in counts_map)
         weighted_sum = sum(
             domain_scores.get(dom, 0.0) * weight
@@ -728,9 +781,9 @@ def summarize_eval_tasks_detail(
         eval_json_valid_rate = round(json_passed / expected_json, 4) if (json_total and expected_json > 0) else None
     else:
         domain_scores = {
-            cat: round(sum(scores_list) / len(scores_list), 1)
-            for cat, scores_list in per_domain_scores.items()
-            if scores_list
+            cat: round(sum(sc * w for sc, w in pairs) / sum(w for _, w in pairs), 1)
+            for cat, pairs in per_domain_scores.items()
+            if pairs and sum(w for _, w in pairs) > 0
         }
         weighted_sum = 0.0
         weight_tot = 0.0

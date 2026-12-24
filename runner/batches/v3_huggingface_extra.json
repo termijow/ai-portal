@@ -1,0 +1,1831 @@
+[
+  {
+    "slug": "seed-oss-36b-instruct",
+    "name": "Seed-OSS 36B Instruct",
+    "creator": "ByteDance Seed",
+    "hf_base_repo": "ByteDance-Seed/Seed-OSS-36B-Instruct",
+    "hf_gguf_repo": "unsloth/Seed-OSS-36B-Instruct-GGUF",
+    "description": "Seed-OSS 36B Instruct (36.15B totales, 36.15B activos, 20.52 GB en Seed-OSS-36B-Instruct-UD-Q4_K_XL.gguf). Colab L4/A100.",
+    "tags": [
+      "36b",
+      "bytedance",
+      "reasoning",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 36.15,
+      "active_params_b": 36.15,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 524288,
+      "license": "apache-2.0",
+      "family": "SeedOSS",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-08-20"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Seed-OSS-36B-Instruct-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "granite-4.0-h-small",
+    "name": "Granite 4.0-H Small",
+    "creator": "IBM Granite",
+    "hf_base_repo": "ibm-granite/granite-4.0-h-small",
+    "hf_gguf_repo": "unsloth/granite-4.0-h-small-GGUF",
+    "description": "Granite 4.0-H Small (32.21B totales, 9.0B activos, 17.47 GB en granite-4.0-h-small-UD-Q4_K_XL.gguf). Colab L4/A100.",
+    "tags": [
+      "32b",
+      "moe",
+      "mamba",
+      "hybrid",
+      "ibm",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 32.21,
+      "active_params_b": 9.0,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "GraniteMoeHybrid",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-09-16"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "granite-4.0-h-small-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "exaone-4.0-32b",
+    "name": "EXAONE 4.0 32B",
+    "creator": "LG AI Research",
+    "hf_base_repo": "LGAI-EXAONE/EXAONE-4.0-32B",
+    "hf_gguf_repo": "LGAI-EXAONE/EXAONE-4.0-32B-GGUF",
+    "description": "EXAONE 4.0 32B (32.0B totales, 32.0B activos, 18.02 GB en EXAONE-4.0-32B-Q4_K_M.gguf). Colab L4/A100.",
+    "tags": [
+      "32b",
+      "exaone4",
+      "hybrid",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 32.0,
+      "active_params_b": 32.0,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "other",
+      "family": "EXAONE4",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-07-11"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "EXAONE-4.0-32B-Q4_K_M.gguf",
+        "quantizer": "LGAI-EXAONE"
+      }
+    ]
+  },
+  {
+    "slug": "glm-4.7-flash",
+    "name": "GLM-4.7 Flash",
+    "creator": "Z.ai / Zhipu",
+    "hf_base_repo": "zai-org/GLM-4.7-Flash",
+    "hf_gguf_repo": "unsloth/GLM-4.7-Flash-GGUF",
+    "description": "GLM-4.7 Flash (31.22B totales, 3.6B activos (MLA kv_lora=512+64), 16.32 GB en GLM-4.7-Flash-UD-Q4_K_XL.gguf). Colab L4/A100.",
+    "tags": [
+      "31b",
+      "moe",
+      "mla",
+      "glm4",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 31.22,
+      "active_params_b": 3.6,
+      "is_moe": true,
+      "num_layers": 47,
+      "num_kv_heads": 1,
+      "head_dim": 288,
+      "context_limit": 202752,
+      "license": "mit",
+      "family": "GLM4-MoE-MLA",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-01-19"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "GLM-4.7-Flash-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-30b-a3b",
+    "name": "Qwen 3 30B-A3B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen3-30B-A3B",
+    "hf_gguf_repo": "unsloth/Qwen3-30B-A3B-GGUF",
+    "description": "Qwen 3 30B-A3B (30.53B totales, 3.3B activos, 16.5 GB en Qwen3-30B-A3B-UD-Q4_K_XL.gguf). Colab L4/A100.",
+    "tags": [
+      "30b",
+      "moe",
+      "qwen3",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 30.53,
+      "active_params_b": 3.3,
+      "is_moe": true,
+      "num_layers": 48,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 40960,
+      "license": "apache-2.0",
+      "family": "Qwen3-MoE",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-04-27"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-30B-A3B-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-coder-30b-a3b-instruct",
+    "name": "Qwen 3 Coder 30B-A3B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+    "hf_gguf_repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+    "description": "Qwen 3 Coder 30B-A3B (30.53B totales, 3.3B activos, 16.45 GB en Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf). Colab L4/A100.",
+    "tags": [
+      "30b",
+      "moe",
+      "qwen3",
+      "coding",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 30.53,
+      "active_params_b": 3.3,
+      "is_moe": true,
+      "num_layers": 48,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3-MoE",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-07-31"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "devstral-small-2-24b-instruct-2512",
+    "name": "Devstral Small 2 24B",
+    "creator": "Mistral AI",
+    "hf_base_repo": "mistralai/Devstral-Small-2-24B-Instruct-2512",
+    "hf_gguf_repo": "unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF",
+    "description": "Devstral Small 2 24B (24.01B totales, 24.01B activos, 13.51 GB en Devstral-Small-2-24B-Instruct-2512-UD-Q4_K_XL.gguf). Colab L4/A100.",
+    "tags": [
+      "24b",
+      "mistral",
+      "coding",
+      "agentic",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 24.01,
+      "active_params_b": 24.01,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 393216,
+      "license": "other",
+      "family": "Mistral",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-11-28"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Devstral-Small-2-24B-Instruct-2512-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "magistral-small-2509",
+    "name": "Magistral Small 2509",
+    "creator": "Mistral AI",
+    "hf_base_repo": "mistralai/Magistral-Small-2509",
+    "hf_gguf_repo": "unsloth/Magistral-Small-2509-GGUF",
+    "description": "Magistral Small 2509 (24.01B totales, 24.01B activos, 13.51 GB en Magistral-Small-2509-UD-Q4_K_XL.gguf). Colab L4/A100.",
+    "tags": [
+      "24b",
+      "mistral",
+      "reasoning",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 24.01,
+      "active_params_b": 24.01,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "Mistral",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-09-12"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Magistral-Small-2509-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "ernie-4.5-21b-a3b-thinking",
+    "name": "ERNIE 4.5 21B-A3B Thinking",
+    "creator": "Baidu",
+    "hf_base_repo": "baidu/ERNIE-4.5-21B-A3B-Thinking",
+    "hf_gguf_repo": "unsloth/ERNIE-4.5-21B-A3B-Thinking-GGUF",
+    "description": "ERNIE 4.5 21B-A3B Thinking (21.83B totales, 3.0B activos, 12.48 GB en ERNIE-4.5-21B-A3B-Thinking-UD-Q4_K_XL.gguf). Colab L4/A100.",
+    "tags": [
+      "21b",
+      "moe",
+      "ernie",
+      "reasoning",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 21.83,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 28,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "ERNIE4.5-MoE",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-09-08"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "ERNIE-4.5-21B-A3B-Thinking-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "gpt-oss-20b",
+    "name": "gpt-oss 20B",
+    "creator": "OpenAI",
+    "hf_base_repo": "openai/gpt-oss-20b",
+    "hf_gguf_repo": "unsloth/gpt-oss-20b-GGUF",
+    "description": "gpt-oss 20B (20.91B totales, 3.6B activos, 11.06 GB en gpt-oss-20b-UD-Q4_K_XL.gguf). Colab L4/A100.",
+    "tags": [
+      "20b",
+      "moe",
+      "openai",
+      "reasoning",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 20.91,
+      "active_params_b": 3.6,
+      "is_moe": true,
+      "num_layers": 24,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "GptOss",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-08-04"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "gpt-oss-20b-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "apriel-1.5-15b-thinker",
+    "name": "Apriel 1.5 15B Thinker",
+    "creator": "ServiceNow AI",
+    "hf_base_repo": "ServiceNow-AI/Apriel-1.5-15b-Thinker",
+    "hf_gguf_repo": "unsloth/Apriel-1.5-15b-Thinker-GGUF",
+    "description": "Apriel 1.5 15B Thinker (14.86B totales, 14.86B activos, 8.26 GB en Apriel-1.5-15b-Thinker-UD-Q4_K_XL.gguf). T4/PC 15GiB.",
+    "tags": [
+      "15b",
+      "reasoning",
+      "servicenow",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 14.86,
+      "active_params_b": 14.86,
+      "is_moe": false,
+      "num_layers": 48,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 262400,
+      "license": "mit",
+      "family": "Apriel",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-09-24"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Apriel-1.5-15b-Thinker-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "phi-4-14b",
+    "name": "Phi-4 14B",
+    "creator": "Microsoft",
+    "hf_base_repo": "microsoft/phi-4",
+    "hf_gguf_repo": "unsloth/phi-4-GGUF",
+    "description": "Phi-4 14B (14.66B totales, 14.66B activos, 8.28 GB en phi-4-Q4_K_M.gguf). T4/PC 15GiB.",
+    "tags": [
+      "14b",
+      "phi4",
+      "microsoft",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 14.66,
+      "active_params_b": 14.66,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 10,
+      "head_dim": 128,
+      "context_limit": 16384,
+      "license": "mit",
+      "family": "Phi3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-12-11"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 16384,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "phi-4-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "ministral-3-14b-instruct-2512",
+    "name": "Ministral 3 14B Instruct",
+    "creator": "Mistral AI",
+    "hf_base_repo": "mistralai/Ministral-3-14B-Instruct-2512",
+    "hf_gguf_repo": "unsloth/Ministral-3-14B-Instruct-2512-GGUF",
+    "description": "Ministral 3 14B Instruct (13.95B totales, 13.95B activos, 7.79 GB en Ministral-3-14B-Instruct-2512-UD-Q4_K_XL.gguf). T4/PC 15GiB.",
+    "tags": [
+      "14b",
+      "mistral",
+      "ministral3",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 13.95,
+      "active_params_b": 13.95,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Ministral3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-31"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Ministral-3-14B-Instruct-2512-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "ministral-3-14b-reasoning-2512",
+    "name": "Ministral 3 14B Reasoning",
+    "creator": "Mistral AI",
+    "hf_base_repo": "mistralai/Ministral-3-14B-Reasoning-2512",
+    "hf_gguf_repo": "unsloth/Ministral-3-14B-Reasoning-2512-GGUF",
+    "description": "Ministral 3 14B Reasoning (13.95B totales, 13.95B activos, 7.79 GB en Ministral-3-14B-Reasoning-2512-UD-Q4_K_XL.gguf). T4/PC 15GiB.",
+    "tags": [
+      "14b",
+      "mistral",
+      "reasoning",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 13.95,
+      "active_params_b": 13.95,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Ministral3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-10-31"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Ministral-3-14B-Reasoning-2512-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "gemma-3-12b-it",
+    "name": "Gemma 3 12B IT",
+    "creator": "Google DeepMind",
+    "hf_base_repo": "google/gemma-3-12b-it",
+    "hf_gguf_repo": "unsloth/gemma-3-12b-it-GGUF",
+    "description": "Gemma 3 12B IT (12.2B totales, 12.2B activos, 6.92 GB en gemma-3-12b-it-UD-Q4_K_XL.gguf). T4/PC 15GiB.",
+    "tags": [
+      "12b",
+      "gemma3",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 12.2,
+      "active_params_b": 12.2,
+      "is_moe": false,
+      "num_layers": 48,
+      "num_kv_heads": 8,
+      "head_dim": 256,
+      "context_limit": 131072,
+      "license": "gemma",
+      "family": "Gemma3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-03-12"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "gemma-3-12b-it-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "rnj-1-instruct",
+    "name": "rnj-1 Instruct 8B",
+    "creator": "EssentialAI",
+    "hf_base_repo": "EssentialAI/rnj-1-instruct",
+    "hf_gguf_repo": "unsloth/rnj-1-instruct-GGUF",
+    "description": "rnj-1 Instruct 8B (8.31B totales, 8.31B activos, 4.89 GB en rnj-1-instruct-UD-Q4_K_XL.gguf). PC local / T4.",
+    "tags": [
+      "8b",
+      "coding",
+      "science",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 8.31,
+      "active_params_b": 8.31,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "rnj1",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-12-04"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "rnj-1-instruct-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "deepseek-r1-0528-qwen3-8b",
+    "name": "DeepSeek-R1 0528 Qwen3 8B",
+    "creator": "DeepSeek",
+    "hf_base_repo": "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
+    "hf_gguf_repo": "unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF",
+    "description": "DeepSeek-R1 0528 Qwen3 8B (8.19B totales, 8.19B activos, 4.77 GB en DeepSeek-R1-0528-Qwen3-8B-UD-Q4_K_XL.gguf). PC local / T4.",
+    "tags": [
+      "8b",
+      "deepseek",
+      "r1",
+      "reasoning",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 8.19,
+      "active_params_b": 8.19,
+      "is_moe": false,
+      "num_layers": 36,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "mit",
+      "family": "Qwen3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-05-29"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "DeepSeek-R1-0528-Qwen3-8B-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-8b",
+    "name": "Qwen 3 8B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen3-8B",
+    "hf_gguf_repo": "unsloth/Qwen3-8B-GGUF",
+    "description": "Qwen 3 8B (8.19B totales, 8.19B activos, 4.78 GB en Qwen3-8B-UD-Q4_K_XL.gguf). PC local / T4.",
+    "tags": [
+      "8b",
+      "qwen3",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 8.19,
+      "active_params_b": 8.19,
+      "is_moe": false,
+      "num_layers": 36,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 40960,
+      "license": "apache-2.0",
+      "family": "Qwen3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-04-27"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-8B-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "gemma-3n-e4b-it",
+    "name": "Gemma 3n E4B IT",
+    "creator": "Google DeepMind",
+    "hf_base_repo": "google/gemma-3n-E4B-it",
+    "hf_gguf_repo": "unsloth/gemma-3n-E4B-it-GGUF",
+    "description": "Gemma 3n E4B IT (7.85B totales, 4.0B activos, 5.02 GB en gemma-3n-E4B-it-UD-Q4_K_XL.gguf). PC local / T4.",
+    "tags": [
+      "e4b",
+      "gemma3n",
+      "mobile",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 7.85,
+      "active_params_b": 4.0,
+      "is_moe": false,
+      "num_layers": 35,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 32768,
+      "license": "gemma",
+      "family": "Gemma3n",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-06-26"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "gemma-3n-E4B-it-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "olmo-3-7b-instruct",
+    "name": "OLMo 3 7B Instruct",
+    "creator": "AllenAI",
+    "hf_base_repo": "allenai/Olmo-3-7B-Instruct",
+    "hf_gguf_repo": "unsloth/Olmo-3-7B-Instruct-GGUF",
+    "description": "OLMo 3 7B Instruct (7.3B totales, 7.3B activos, 4.26 GB en Olmo-3-7B-Instruct-UD-Q4_K_XL.gguf). PC local / T4.",
+    "tags": [
+      "7b",
+      "olmo3",
+      "open-data",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 7.3,
+      "active_params_b": 7.3,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 32,
+      "head_dim": 128,
+      "context_limit": 65536,
+      "license": "apache-2.0",
+      "family": "OLMo3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-11-19"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Olmo-3-7B-Instruct-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "gemma-3-4b-it",
+    "name": "Gemma 3 4B IT",
+    "creator": "Google DeepMind",
+    "hf_base_repo": "google/gemma-3-4b-it",
+    "hf_gguf_repo": "unsloth/gemma-3-4b-it-GGUF",
+    "description": "Gemma 3 4B IT (4.3B totales, 4.3B activos, 2.37 GB en gemma-3-4b-it-UD-Q4_K_XL.gguf). PC local / T4.",
+    "tags": [
+      "4b",
+      "gemma3",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 4.3,
+      "active_params_b": 4.3,
+      "is_moe": false,
+      "num_layers": 34,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 131072,
+      "license": "gemma",
+      "family": "Gemma3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-03-12"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "gemma-3-4b-it-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-4b",
+    "name": "Qwen 3 4B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen3-4B",
+    "hf_gguf_repo": "unsloth/Qwen3-4B-GGUF",
+    "description": "Qwen 3 4B (4.02B totales, 4.02B activos, 2.37 GB en Qwen3-4B-UD-Q4_K_XL.gguf). PC local / T4.",
+    "tags": [
+      "4b",
+      "qwen3",
+      "small",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 4.02,
+      "active_params_b": 4.02,
+      "is_moe": false,
+      "num_layers": 36,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 40960,
+      "license": "apache-2.0",
+      "family": "Qwen3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-04-27"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-4B-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "phi-4-mini-instruct",
+    "name": "Phi-4 Mini Instruct",
+    "creator": "Microsoft",
+    "hf_base_repo": "microsoft/Phi-4-mini-instruct",
+    "hf_gguf_repo": "unsloth/Phi-4-mini-instruct-GGUF",
+    "description": "Phi-4 Mini Instruct (3.84B totales, 3.84B activos, 2.32 GB en Phi-4-mini-instruct-Q4_K_M.gguf). PC local / T4.",
+    "tags": [
+      "3.8b",
+      "phi4",
+      "microsoft",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 3.84,
+      "active_params_b": 3.84,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "mit",
+      "family": "Phi3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-02-19"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Phi-4-mini-instruct-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "falcon-h1-3b-instruct",
+    "name": "Falcon-H1 3B Instruct",
+    "creator": "TII",
+    "hf_base_repo": "tiiuae/Falcon-H1-3B-Instruct",
+    "hf_gguf_repo": "unsloth/Falcon-H1-3B-Instruct-GGUF",
+    "description": "Falcon-H1 3B Instruct (3.15B totales, 3.15B activos, 1.79 GB en Falcon-H1-3B-Instruct-UD-Q4_K_XL.gguf). PC local / T4.",
+    "tags": [
+      "3b",
+      "hybrid",
+      "mamba",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 3.15,
+      "active_params_b": 3.15,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 2,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "other",
+      "family": "FalconH1",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-05-01"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Falcon-H1-3B-Instruct-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "smollm3-3b",
+    "name": "SmolLM3 3B",
+    "creator": "HuggingFaceTB",
+    "hf_base_repo": "HuggingFaceTB/SmolLM3-3B",
+    "hf_gguf_repo": "unsloth/SmolLM3-3B-GGUF",
+    "description": "SmolLM3 3B (3.08B totales, 3.08B activos, 1.81 GB en SmolLM3-3B-UD-Q4_K_XL.gguf). PC local / T4.",
+    "tags": [
+      "3b",
+      "smollm3",
+      "dual-thinking",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 3.08,
+      "active_params_b": 3.08,
+      "is_moe": false,
+      "num_layers": 36,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 65536,
+      "license": "apache-2.0",
+      "family": "SmolLM3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-07-08"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "SmolLM3-3B-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-1.7b",
+    "name": "Qwen 3 1.7B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen3-1.7B",
+    "hf_gguf_repo": "unsloth/Qwen3-1.7B-GGUF",
+    "description": "Qwen 3 1.7B (2.03B totales, 2.03B activos, 1.06 GB en Qwen3-1.7B-UD-Q4_K_XL.gguf). PC local / T4.",
+    "tags": [
+      "1.7b",
+      "qwen3",
+      "small",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 2.03,
+      "active_params_b": 2.03,
+      "is_moe": false,
+      "num_layers": 28,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 40960,
+      "license": "apache-2.0",
+      "family": "Qwen3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-04-27"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-1.7B-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "exaone-4.0-1.2b",
+    "name": "EXAONE 4.0 1.2B",
+    "creator": "LG AI Research",
+    "hf_base_repo": "LGAI-EXAONE/EXAONE-4.0-1.2B",
+    "hf_gguf_repo": "LGAI-EXAONE/EXAONE-4.0-1.2B-GGUF",
+    "description": "EXAONE 4.0 1.2B (1.28B totales, 1.28B activos, 0.76 GB en EXAONE-4.0-1.2B-Q4_K_M.gguf). PC local / T4.",
+    "tags": [
+      "1.2b",
+      "exaone4",
+      "hybrid",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 1.28,
+      "active_params_b": 1.28,
+      "is_moe": false,
+      "num_layers": 30,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 65536,
+      "license": "other",
+      "family": "EXAONE4",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-07-11"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "EXAONE-4.0-1.2B-Q4_K_M.gguf",
+        "quantizer": "LGAI-EXAONE"
+      }
+    ]
+  },
+  {
+    "slug": "lfm2-1.2b",
+    "name": "LFM2 1.2B",
+    "creator": "Liquid AI",
+    "hf_base_repo": "LiquidAI/LFM2-1.2B",
+    "hf_gguf_repo": "LiquidAI/LFM2-1.2B-GGUF",
+    "description": "LFM2 1.2B (1.17B totales, 1.17B activos, 0.68 GB en LFM2-1.2B-Q4_K_M.gguf). PC local / T4.",
+    "tags": [
+      "1.2b",
+      "lfm2",
+      "edge",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 1.17,
+      "active_params_b": 1.17,
+      "is_moe": false,
+      "num_layers": 16,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 128000,
+      "license": "other",
+      "family": "LFM2",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-07-10"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "LFM2-1.2B-Q4_K_M.gguf",
+        "quantizer": "LiquidAI"
+      }
+    ]
+  },
+  {
+    "slug": "gemma-3-1b-it",
+    "name": "Gemma 3 1B IT",
+    "creator": "Google DeepMind",
+    "hf_base_repo": "google/gemma-3-1b-it",
+    "hf_gguf_repo": "unsloth/gemma-3-1b-it-GGUF",
+    "description": "Gemma 3 1B IT (1.0B totales, 1.0B activos, 0.75 GB en gemma-3-1b-it-UD-Q4_K_XL.gguf). PC local / T4.",
+    "tags": [
+      "1b",
+      "gemma3",
+      "edge",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 1.0,
+      "active_params_b": 1.0,
+      "is_moe": false,
+      "num_layers": 26,
+      "num_kv_heads": 1,
+      "head_dim": 256,
+      "context_limit": 32768,
+      "license": "gemma",
+      "family": "Gemma3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-03-12"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "gemma-3-1b-it-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-0.6b",
+    "name": "Qwen 3 0.6B",
+    "creator": "Alibaba / Qwen",
+    "hf_base_repo": "Qwen/Qwen3-0.6B",
+    "hf_gguf_repo": "unsloth/Qwen3-0.6B-GGUF",
+    "description": "Qwen 3 0.6B (0.75B totales, 0.75B activos, 0.38 GB en Qwen3-0.6B-UD-Q4_K_XL.gguf). PC local / T4.",
+    "tags": [
+      "0.6b",
+      "qwen3",
+      "small",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 0.75,
+      "active_params_b": 0.75,
+      "is_moe": false,
+      "num_layers": 28,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 40960,
+      "license": "apache-2.0",
+      "family": "Qwen3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-04-27"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-0.6B-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "lfm2-350m",
+    "name": "LFM2 350M",
+    "creator": "Liquid AI",
+    "hf_base_repo": "LiquidAI/LFM2-350M",
+    "hf_gguf_repo": "LiquidAI/LFM2-350M-GGUF",
+    "description": "LFM2 350M (0.35B totales, 0.35B activos, 0.21 GB en LFM2-350M-Q4_K_M.gguf). PC local / T4.",
+    "tags": [
+      "350m",
+      "lfm2",
+      "edge",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 0.35,
+      "active_params_b": 0.35,
+      "is_moe": false,
+      "num_layers": 16,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 128000,
+      "license": "other",
+      "family": "LFM2",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-07-10"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "LFM2-350M-Q4_K_M.gguf",
+        "quantizer": "LiquidAI"
+      }
+    ]
+  },
+  {
+    "slug": "gemma-3-270m-it",
+    "name": "Gemma 3 270M IT",
+    "creator": "Google DeepMind",
+    "hf_base_repo": "google/gemma-3-270m-it",
+    "hf_gguf_repo": "unsloth/gemma-3-270m-it-GGUF",
+    "description": "Gemma 3 270M IT (0.27B totales, 0.27B activos, 0.24 GB en gemma-3-270m-it-UD-Q4_K_XL.gguf). PC local / T4.",
+    "tags": [
+      "270m",
+      "gemma3",
+      "edge",
+      "v3-hf-extra"
+    ],
+    "architecture": {
+      "params_b": 0.27,
+      "active_params_b": 0.27,
+      "is_moe": false,
+      "num_layers": 18,
+      "num_kv_heads": 1,
+      "head_dim": 256,
+      "context_limit": 32768,
+      "license": "gemma",
+      "family": "Gemma3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-08-13"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "off",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "gemma-3-270m-it-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  }
+]
