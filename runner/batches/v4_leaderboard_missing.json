@@ -1,0 +1,1317 @@
+[
+  {
+    "slug": "k2-horizon-mova-36b-a4b",
+    "name": "K2 Horizon MoVA 36B-A4B",
+    "creator": "IFM",
+    "hf_base_repo": "IFM/K2-Horizon-MoVA-36B-A4B",
+    "hf_gguf_repo": "bartowski/K2-Horizon-MoVA-36B-A4B-GGUF",
+    "description": "K2 Horizon MoVA 36B-A4B (37.44B totales, 4.0B activos, 21.14 GB en K2-Horizon-MoVA-36B-A4B-Q4_K_M.gguf).",
+    "tags": [
+      "36b",
+      "moe",
+      "k2-horizon",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 37.44,
+      "active_params_b": 4.0,
+      "is_moe": true,
+      "num_layers": 48,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 524288,
+      "license": "apache-2.0",
+      "family": "K2Horizon",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-09-01"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "K2-Horizon-MoVA-36B-A4B-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "k2-horizon-32b",
+    "name": "K2 Horizon 32B",
+    "creator": "IFM",
+    "hf_base_repo": "IFM/K2-Horizon-32B",
+    "hf_gguf_repo": "IFM/K2-Horizon-32B-GGUF",
+    "description": "K2 Horizon 32B (34.78B totales, 34.78B activos, 19.63 GB en K2-Horizon-32B-Q4_K_M.gguf).",
+    "tags": [
+      "32b",
+      "dense",
+      "k2-horizon",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 34.78,
+      "active_params_b": 34.78,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 524288,
+      "license": "apache-2.0",
+      "family": "K2Horizon",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-09-01"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "K2-Horizon-32B-Q4_K_M.gguf",
+        "quantizer": "IFM"
+      }
+    ]
+  },
+  {
+    "slug": "nanbeige4.3-33b",
+    "name": "Nanbeige 4.3 33B",
+    "creator": "Nanbeige",
+    "hf_base_repo": "Nanbeige/Nanbeige4.3-33B",
+    "hf_gguf_repo": "bartowski/Nanbeige_Nanbeige4.3-33B-GGUF",
+    "description": "Nanbeige 4.3 33B (33.12B totales, 33.12B activos, 19.36 GB en Nanbeige_Nanbeige4.3-33B-Q4_K_M.gguf).",
+    "tags": [
+      "33b",
+      "dense",
+      "nanbeige",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 33.12,
+      "active_params_b": 33.12,
+      "is_moe": false,
+      "num_layers": 52,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 524288,
+      "license": "apache-2.0",
+      "family": "Nanbeige4.3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-10-24"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Nanbeige_Nanbeige4.3-33B-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-32b",
+    "name": "Qwen 3 32B",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen3-32B",
+    "hf_gguf_repo": "unsloth/Qwen3-32B-GGUF",
+    "description": "Qwen 3 32B (32.76B totales, 32.76B activos, 18.40 GB en Qwen3-32B-Q4_K_M.gguf).",
+    "tags": [
+      "32b",
+      "dense",
+      "qwen3",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 32.76,
+      "active_params_b": 32.76,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 40960,
+      "license": "apache-2.0",
+      "family": "Qwen3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-04-27"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-32B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "nemotron-3-nano-30b-a3b",
+    "name": "NVIDIA Nemotron 3 Nano 30B-A3B",
+    "creator": "NVIDIA",
+    "hf_base_repo": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16",
+    "hf_gguf_repo": "unsloth/Nemotron-3-Nano-30B-A3B-GGUF",
+    "description": "NVIDIA Nemotron 3 Nano 30B-A3B (31.58B totales, 3.2B activos, 22.89 GB en Nemotron-3-Nano-30B-A3B-Q4_K_M.gguf).",
+    "tags": [
+      "30b",
+      "moe",
+      "nvidia",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 31.58,
+      "active_params_b": 3.2,
+      "is_moe": true,
+      "num_layers": 52,
+      "num_kv_heads": 2,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "nvidia-open",
+      "family": "NemotronH",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-12-04"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Nemotron-3-Nano-30B-A3B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "gemma-4-31b-it",
+    "name": "Gemma 4 31B IT",
+    "creator": "Google DeepMind",
+    "hf_base_repo": "google/gemma-4-31B-it",
+    "hf_gguf_repo": "unsloth/gemma-4-31B-it-GGUF",
+    "description": "Gemma 4 31B IT (31.27B totales, 31.27B activos, 17.07 GB en gemma-4-31B-it-Q4_K_M.gguf).",
+    "tags": [
+      "31b",
+      "dense",
+      "gemma4",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 31.27,
+      "active_params_b": 31.27,
+      "is_moe": false,
+      "num_layers": 60,
+      "num_kv_heads": 16,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Gemma4",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-03-11"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "gemma-4-31B-it-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-30b-a3b-instruct-2507",
+    "name": "Qwen 3 30B-A3B Instruct 2507",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+    "hf_gguf_repo": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+    "description": "Qwen 3 30B-A3B Instruct 2507 (30.53B totales, 3.3B activos, 17.28 GB en Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf).",
+    "tags": [
+      "30b",
+      "moe",
+      "qwen3",
+      "2507",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 30.53,
+      "active_params_b": 3.3,
+      "is_moe": true,
+      "num_layers": 48,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3Moe",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-07-28"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "north-mini-code-1.0",
+    "name": "North Mini Code 1.0",
+    "creator": "Cohere Labs",
+    "hf_base_repo": "CohereLabs/North-Mini-Code-1.0",
+    "hf_gguf_repo": "unsloth/North-Mini-Code-1.0-GGUF",
+    "description": "North Mini Code 1.0 (30.48B totales, 3.0B activos, 17.88 GB en North-Mini-Code-1.0-UD-Q4_K_M.gguf).",
+    "tags": [
+      "30b",
+      "moe",
+      "coding",
+      "cohere",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 30.48,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 49,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 500000,
+      "license": "apache-2.0",
+      "family": "Cohere2Moe",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-06-05"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 1.0,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "North-Mini-Code-1.0-UD-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "muse-glimmer-1.5-30b",
+    "name": "Muse Glimmer 1.5 30B",
+    "creator": "Meta",
+    "hf_base_repo": "meta-models/Muse-Glimmer-1.5-30B",
+    "hf_gguf_repo": "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+    "description": "Muse Glimmer 1.5 30B (29.78B totales, 29.78B activos, 14.61 GB en Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf).",
+    "tags": [
+      "30b",
+      "meta",
+      "agentic",
+      "dflash",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 29.78,
+      "active_params_b": 29.78,
+      "is_moe": false,
+      "num_layers": 52,
+      "num_kv_heads": 2,
+      "head_dim": 128,
+      "context_limit": 1048576,
+      "license": "apache-2.0",
+      "family": "MuseGlimmer",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-12-10"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "draft-dflash",
+      "draft_repo": "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+      "draft_file": "dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf",
+      "draft_n_max": 7,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "muse-glimmer-30b",
+    "name": "Muse Glimmer 30B",
+    "creator": "Meta",
+    "hf_base_repo": "meta-models/Muse-Glimmer-30B",
+    "hf_gguf_repo": "unsloth/Muse-Glimmer-30B-GGUF",
+    "description": "Muse Glimmer 30B (29.78B totales, 29.78B activos, 14.79 GB en Muse-Glimmer-30B-UD-Q4_K_XL.gguf).",
+    "tags": [
+      "30b",
+      "meta",
+      "agentic",
+      "dflash",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 29.78,
+      "active_params_b": 29.78,
+      "is_moe": false,
+      "num_layers": 52,
+      "num_kv_heads": 2,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "MuseGlimmer",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-08-09"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "draft-dflash",
+      "draft_repo": "unsloth/Muse-Glimmer-30B-GGUF",
+      "draft_file": "dflash-kquant.gguf",
+      "draft_n_max": 7,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Muse-Glimmer-30B-UD-Q4_K_XL.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "granite-4.2-30b",
+    "name": "Granite 4.2 30B",
+    "creator": "IBM Granite",
+    "hf_base_repo": "ibm-granite/granite-4.2-30b",
+    "hf_gguf_repo": "ibm-granite/granite-4.2-30b-GGUF",
+    "description": "Granite 4.2 30B (29.28B totales, 29.28B activos, 16.50 GB en granite-4.2-30b-Q4_K_M.gguf).",
+    "tags": [
+      "30b",
+      "ibm",
+      "reasoning",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 29.28,
+      "active_params_b": 29.28,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "Granite",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-08-07"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "granite-4.2-30b-Q4_K_M.gguf",
+        "quantizer": "ibm-granite"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3.6-27b",
+    "name": "Qwen 3.6 27B",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen3.6-27B",
+    "hf_gguf_repo": "unsloth/Qwen3.6-27B-GGUF",
+    "description": "Qwen 3.6 27B (27.78B totales, 27.78B activos, 15.66 GB en Qwen3.6-27B-Q4_K_M.gguf).",
+    "tags": [
+      "27b",
+      "dense",
+      "qwen3.6",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 27.78,
+      "active_params_b": 27.78,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3.6",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-04-21"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.6-27B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "gemma-3-27b-it",
+    "name": "Gemma 3 27B IT",
+    "creator": "Google DeepMind",
+    "hf_base_repo": "google/gemma-3-27b-it",
+    "hf_gguf_repo": "unsloth/gemma-3-27b-it-GGUF",
+    "description": "Gemma 3 27B IT (27.43B totales, 27.43B activos, 15.41 GB en gemma-3-27b-it-Q4_K_M.gguf).",
+    "tags": [
+      "27b",
+      "dense",
+      "gemma3",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 27.43,
+      "active_params_b": 27.43,
+      "is_moe": false,
+      "num_layers": 62,
+      "num_kv_heads": 16,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "gemma",
+      "family": "Gemma3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-03-01"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "gemma-3-27b-it-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "mistral-small-3.2-24b-instruct-2506",
+    "name": "Mistral Small 3.2 24B",
+    "creator": "Mistral AI",
+    "hf_base_repo": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
+    "hf_gguf_repo": "unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF",
+    "description": "Mistral Small 3.2 24B (24.01B totales, 24.01B activos, 13.35 GB en Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf).",
+    "tags": [
+      "24b",
+      "dense",
+      "mistral",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 24.01,
+      "active_params_b": 24.01,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "Mistral3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-06-19"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.15,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "mistral-small-3.1-24b-instruct-2503",
+    "name": "Mistral Small 3.1 24B",
+    "creator": "Mistral AI",
+    "hf_base_repo": "mistralai/Mistral-Small-3.1-24B-Instruct-2503",
+    "hf_gguf_repo": "unsloth/Mistral-Small-3.1-24B-Instruct-2503-GGUF",
+    "description": "Mistral Small 3.1 24B (24.01B totales, 24.01B activos, 13.35 GB en Mistral-Small-3.1-24B-Instruct-2503-Q4_K_M.gguf).",
+    "tags": [
+      "24b",
+      "dense",
+      "mistral",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 24.01,
+      "active_params_b": 24.01,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "Mistral3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-03-11"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.15,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Mistral-Small-3.1-24B-Instruct-2503-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-14b",
+    "name": "Qwen 3 14B",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen3-14B",
+    "hf_gguf_repo": "unsloth/Qwen3-14B-GGUF",
+    "description": "Qwen 3 14B (14.77B totales, 14.77B activos, 8.38 GB en Qwen3-14B-Q4_K_M.gguf).",
+    "tags": [
+      "14b",
+      "dense",
+      "qwen3",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 14.77,
+      "active_params_b": 14.77,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 40960,
+      "license": "apache-2.0",
+      "family": "Qwen3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-04-27"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 40960,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-14B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "gemma-4-12b-it",
+    "name": "Gemma 4 12B IT",
+    "creator": "Google DeepMind",
+    "hf_base_repo": "google/gemma-4-12B-it",
+    "hf_gguf_repo": "unsloth/gemma-4-12b-it-GGUF",
+    "description": "Gemma 4 12B IT (11.96B totales, 11.96B activos, 6.63 GB en gemma-4-12b-it-Q4_K_M.gguf).",
+    "tags": [
+      "12b",
+      "dense",
+      "gemma4",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 11.96,
+      "active_params_b": 11.96,
+      "is_moe": false,
+      "num_layers": 48,
+      "num_kv_heads": 8,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Gemma4",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-05-23"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "gemma-4-12b-it-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "ministral-3-8b-instruct-2512",
+    "name": "Ministral 3 8B Instruct",
+    "creator": "Mistral AI",
+    "hf_base_repo": "mistralai/Ministral-3-8B-Instruct-2512",
+    "hf_gguf_repo": "unsloth/Ministral-3-8B-Instruct-2512-GGUF",
+    "description": "Ministral 3 8B Instruct (8.92B totales, 8.92B activos, 4.84 GB en Ministral-3-8B-Instruct-2512-Q4_K_M.gguf).",
+    "tags": [
+      "8b",
+      "dense",
+      "mistral",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 8.92,
+      "active_params_b": 8.92,
+      "is_moe": false,
+      "num_layers": 34,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Mistral3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-31"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.15,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Ministral-3-8B-Instruct-2512-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "granite-4.2-8b",
+    "name": "Granite 4.2 8B",
+    "creator": "IBM Granite",
+    "hf_base_repo": "ibm-granite/granite-4.2-8b",
+    "hf_gguf_repo": "ibm-granite/granite-4.2-8b-GGUF",
+    "description": "Granite 4.2 8B (8.79B totales, 8.79B activos, 4.98 GB en granite-4.2-8b-Q4_K_M.gguf).",
+    "tags": [
+      "8b",
+      "ibm",
+      "reasoning",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 8.79,
+      "active_params_b": 8.79,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "Granite",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-08-07"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "granite-4.2-8b-Q4_K_M.gguf",
+        "quantizer": "ibm-granite"
+      }
+    ]
+  },
+  {
+    "slug": "nvidia-nemotron-3-nano-4b",
+    "name": "NVIDIA Nemotron 3 Nano 4B",
+    "creator": "NVIDIA",
+    "hf_base_repo": "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16",
+    "hf_gguf_repo": "unsloth/NVIDIA-Nemotron-3-Nano-4B-GGUF",
+    "description": "NVIDIA Nemotron 3 Nano 4B (3.97B totales, 3.97B activos, 2.70 GB en NVIDIA-Nemotron-3-Nano-4B-Q4_K_M.gguf).",
+    "tags": [
+      "4b",
+      "nvidia",
+      "reasoning",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 3.97,
+      "active_params_b": 3.97,
+      "is_moe": false,
+      "num_layers": 42,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "nvidia-open",
+      "family": "NemotronH",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-03-07"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "NVIDIA-Nemotron-3-Nano-4B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "ministral-3-3b-instruct-2512",
+    "name": "Ministral 3 3B Instruct",
+    "creator": "Mistral AI",
+    "hf_base_repo": "mistralai/Ministral-3-3B-Instruct-2512",
+    "hf_gguf_repo": "unsloth/Ministral-3-3B-Instruct-2512-GGUF",
+    "description": "Ministral 3 3B Instruct (3.85B totales, 3.85B activos, 2.00 GB en Ministral-3-3B-Instruct-2512-Q4_K_M.gguf).",
+    "tags": [
+      "3b",
+      "dense",
+      "mistral",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 3.85,
+      "active_params_b": 3.85,
+      "is_moe": false,
+      "num_layers": 26,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Mistral3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-31"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.15,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Ministral-3-3B-Instruct-2512-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "lfm3-vl-2b",
+    "name": "LFM3-VL 2B",
+    "creator": "Liquid AI",
+    "hf_base_repo": "LiquidAI/LFM3-VL-2B",
+    "hf_gguf_repo": "LiquidAI/LFM3-VL-2B-GGUF",
+    "description": "LFM3-VL 2B (1.92B totales, 1.92B activos, 1.02 GB en LFM3-VL-2B-Q4_K_M.gguf).",
+    "tags": [
+      "2b",
+      "liquid",
+      "vl",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 1.92,
+      "active_params_b": 1.92,
+      "is_moe": false,
+      "num_layers": 24,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 128000,
+      "license": "lfm1.0",
+      "family": "LFM3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-10-19"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "LFM3-VL-2B-Q4_K_M.gguf",
+        "quantizer": "LiquidAI"
+      }
+    ]
+  },
+  {
+    "slug": "k2-horizon-0.9b",
+    "name": "K2 Horizon 0.9B",
+    "creator": "IFM",
+    "hf_base_repo": "IFM/K2-Horizon-0.9B",
+    "hf_gguf_repo": "IFM/K2-Horizon-0.9B-GGUF",
+    "description": "K2 Horizon 0.9B (1.08B totales, 1.08B activos, 0.62 GB en K2-Horizon-1B-Q4_K_M.gguf).",
+    "tags": [
+      "1b",
+      "k2-horizon",
+      "edge",
+      "v4-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 1.08,
+      "active_params_b": 1.08,
+      "is_moe": false,
+      "num_layers": 28,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "K2Horizon",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-09-01"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "K2-Horizon-1B-Q4_K_M.gguf",
+        "quantizer": "IFM"
+      }
+    ]
+  }
+]
