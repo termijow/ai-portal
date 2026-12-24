@@ -1,0 +1,4733 @@
+[
+  {
+    "slug": "qwen3.5-27b",
+    "name": "Qwen3.5 27B",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen3.5-27B",
+    "hf_gguf_repo": "unsloth/Qwen3.5-27B-GGUF",
+    "description": "Qwen3.5 27B (27B totales, 27B activos, 15.59 GiB en Qwen3.5-27B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "qwen",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 27.0,
+      "active_params_b": 27.0,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3.5",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-02-24"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.5-27B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3.5-35b-a3b",
+    "name": "Qwen3.5 35B-A3B",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen3.5-35B-A3B",
+    "hf_gguf_repo": "unsloth/Qwen3.5-35B-A3B-GGUF",
+    "description": "Qwen3.5 35B-A3B (35B totales, 3B activos, 20.50 GiB en Qwen3.5-35B-A3B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "moe",
+      "qwen",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 35.0,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3.5",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-02-24"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.5-35B-A3B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "g9v3-39a5b",
+    "name": "G9v3 39A5B",
+    "creator": "ai9stars",
+    "hf_base_repo": "linuxid10t/G9v3-39A5B-GGUF",
+    "hf_gguf_repo": "linuxid10t/G9v3-39A5B-GGUF",
+    "description": "G9v3 39A5B (39B totales, 5B activos, 21.94 GiB en G9v3-39A5B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "ai9stars",
+      "moe",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 39.0,
+      "active_params_b": 5.0,
+      "is_moe": true,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "G9v3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-08-15"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "G9v3-39A5B-Q4_K_M.gguf",
+        "quantizer": "linuxid10t"
+      }
+    ]
+  },
+  {
+    "slug": "apriel-1.6-15b-thinker",
+    "name": "Apriel v1.6 15B Thinker",
+    "creator": "ServiceNow-AI",
+    "hf_base_repo": "ServiceNow-AI/Apriel-1.6-15b-Thinker",
+    "hf_gguf_repo": "bartowski/ServiceNow-AI_Apriel-1.6-15b-Thinker-GGUF",
+    "description": "Apriel v1.6 15B Thinker (15B totales, 15B activos, 8.18 GiB en ServiceNow-AI_Apriel-1.6-15b-Thinker-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "reasoning",
+      "servicenow-ai",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 15.0,
+      "active_params_b": 15.0,
+      "is_moe": false,
+      "num_layers": 48,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 262400,
+      "license": "mit",
+      "family": "Apriel",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-12-07"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "ServiceNow-AI_Apriel-1.6-15b-Thinker-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "exaone-4.5-33b",
+    "name": "EXAONE 4.5 33B",
+    "creator": "LGAI-EXAONE",
+    "hf_base_repo": "LGAI-EXAONE/EXAONE-4.5-33B",
+    "hf_gguf_repo": "LGAI-EXAONE/EXAONE-4.5-33B-GGUF",
+    "description": "EXAONE 4.5 33B (33B totales, 33B activos, 18.67 GiB en EXAONE-4.5-33B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "lgai-exaone",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 33.0,
+      "active_params_b": 33.0,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "other",
+      "family": "EXAONE",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-04-08"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "EXAONE-4.5-33B-Q4_K_M.gguf",
+        "quantizer": "LGAI-EXAONE"
+      }
+    ]
+  },
+  {
+    "slug": "nemotron-cascade-2-30b-a3b",
+    "name": "Nemotron Cascade 2 30B-A3B",
+    "creator": "nvidia",
+    "hf_base_repo": "nvidia/Nemotron-Cascade-2-30B-A3B",
+    "hf_gguf_repo": "bartowski/nvidia_Nemotron-Cascade-2-30B-A3B-GGUF",
+    "description": "Nemotron Cascade 2 30B-A3B (30B totales, 3B activos, 23.03 GiB en nvidia_Nemotron-Cascade-2-30B-A3B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "moe",
+      "nvidia",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 30.0,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 52,
+      "num_kv_heads": 2,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "other",
+      "family": "Nemotron",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-03-21"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "nvidia_Nemotron-Cascade-2-30B-A3B-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-vl-32b-instruct",
+    "name": "Qwen3-VL 32B Instruct",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen3-VL-32B-Instruct",
+    "hf_gguf_repo": "unsloth/Qwen3-VL-32B-Instruct-GGUF",
+    "description": "Qwen3-VL 32B Instruct (32B totales, 32B activos, 18.40 GiB en Qwen3-VL-32B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "qwen",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 32.0,
+      "active_params_b": 32.0,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3-VL",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-30"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-VL-32B-Instruct-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-vl-30b-a3b-instruct",
+    "name": "Qwen3-VL 30B-A3B Instruct",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen3-VL-30B-A3B-Instruct",
+    "hf_gguf_repo": "unsloth/Qwen3-VL-30B-A3B-Instruct-GGUF",
+    "description": "Qwen3-VL 30B-A3B Instruct (30B totales, 3B activos, 17.28 GiB en Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "instruct",
+      "moe",
+      "qwen",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 30.0,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 48,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3-VL",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-30"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "diffusiongemma-26b-a4b",
+    "name": "DiffusionGemma 26B-A4B IT",
+    "creator": "Google",
+    "hf_base_repo": "unsloth/diffusiongemma-26B-A4B-it-GGUF",
+    "hf_gguf_repo": "unsloth/diffusiongemma-26B-A4B-it-GGUF",
+    "description": "DiffusionGemma 26B-A4B IT (26B totales, 4B activos, 15.65 GiB en diffusiongemma-26B-A4B-it-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "google",
+      "moe",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 26.0,
+      "active_params_b": 4.0,
+      "is_moe": true,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "DiffusionGemma",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-06-10"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "diffusiongemma-26B-A4B-it-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-4b-instruct-2507",
+    "name": "Qwen3 4B Instruct 2507",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen3-4B-Instruct-2507",
+    "hf_gguf_repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+    "description": "Qwen3 4B Instruct 2507 (4B totales, 4B activos, 2.33 GiB en Qwen3-4B-Instruct-2507-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "qwen",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 4.0,
+      "active_params_b": 4.0,
+      "is_moe": false,
+      "num_layers": 36,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-08-06"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "hyperclova-x-seed-think-32b",
+    "name": "HyperCLOVA X SEED Think 32B",
+    "creator": "naver-hyperclovax",
+    "hf_base_repo": "naver-ellm/HyperCLOVAX-SEED-Think-32B-GGUF",
+    "hf_gguf_repo": "naver-ellm/HyperCLOVAX-SEED-Think-32B-GGUF",
+    "description": "HyperCLOVA X SEED Think 32B (32B totales, 32B activos, 19.88 GiB en HyperCLOVAX-SEED-Think-32B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "naver-hyperclovax",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 32.0,
+      "active_params_b": 32.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "other",
+      "family": "HyperCLOVA",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-01-13"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "HyperCLOVAX-SEED-Think-32B-Q4_K_M.gguf",
+        "quantizer": "naver-ellm"
+      }
+    ]
+  },
+  {
+    "slug": "falcon-h1r-7b",
+    "name": "Falcon-H1R 7B",
+    "creator": "tiiuae",
+    "hf_base_repo": "tiiuae/Falcon-H1R-7B",
+    "hf_gguf_repo": "unsloth/Falcon-H1R-7B-GGUF",
+    "description": "Falcon-H1R 7B (7.6B totales, 7.6B activos, 4.28 GiB en Falcon-H1R-7B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "reasoning",
+      "tiiuae",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 7.6,
+      "active_params_b": 7.6,
+      "is_moe": false,
+      "num_layers": 44,
+      "num_kv_heads": 2,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "other",
+      "family": "Falcon-H1R",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-01-06"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Falcon-H1R-7B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "olmo-3.1-32b-think",
+    "name": "OLMo 3.1 32B Think",
+    "creator": "allenai",
+    "hf_base_repo": "allenai/Olmo-3.1-32B-Think",
+    "hf_gguf_repo": "unsloth/Olmo-3.1-32B-Think-GGUF",
+    "description": "OLMo 3.1 32B Think (32B totales, 32B activos, 18.14 GiB en Olmo-3.1-32B-Think-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "allenai",
+      "dense",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 32.0,
+      "active_params_b": 32.0,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 65536,
+      "license": "apache-2.0",
+      "family": "OLMo",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-12-13"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Olmo-3.1-32B-Think-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwq-32b",
+    "name": "QwQ 32B",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/QwQ-32B",
+    "hf_gguf_repo": "unsloth/QwQ-32B-GGUF",
+    "description": "QwQ 32B (32.5B totales, 32.5B activos, 18.49 GiB en QwQ-32B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "qwen",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 32.5,
+      "active_params_b": 32.5,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 40960,
+      "license": "apache-2.0",
+      "family": "QwQ",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-03-05"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "QwQ-32B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-omni-30b-a3b",
+    "name": "Qwen3 Omni 30B-A3B Instruct",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen3-Omni-30B-A3B-Instruct",
+    "hf_gguf_repo": "ggml-org/Qwen3-Omni-30B-A3B-Instruct-GGUF",
+    "description": "Qwen3 Omni 30B-A3B Instruct (30B totales, 3B activos, 17.28 GiB en Qwen3-Omni-30B-A3B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "instruct",
+      "moe",
+      "qwen",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 30.0,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "unknown",
+      "family": "Qwen3",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2026-04-13"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-Omni-30B-A3B-Instruct-Q4_K_M.gguf",
+        "quantizer": "ggml-org"
+      }
+    ]
+  },
+  {
+    "slug": "nemotron-nano-12b-v2-vl",
+    "name": "NVIDIA Nemotron Nano 12B v2 VL",
+    "creator": "nvidia",
+    "hf_base_repo": "brunopio/NVIDIA-Nemotron-Nano-12B-v2-VL-BF16-Q4_K_M-GGUF",
+    "hf_gguf_repo": "brunopio/NVIDIA-Nemotron-Nano-12B-v2-VL-BF16-Q4_K_M-GGUF",
+    "description": "NVIDIA Nemotron Nano 12B v2 VL (12B totales, 12B activos, 6.99 GiB en nvidia-nemotron-nano-12b-v2-vl-bf16-q4_k_m.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "nvidia",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 12.0,
+      "active_params_b": 12.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "other",
+      "family": "NVIDIA",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-04-27"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "nvidia-nemotron-nano-12b-v2-vl-bf16-q4_k_m.gguf",
+        "quantizer": "brunopio"
+      }
+    ]
+  },
+  {
+    "slug": "olmo-3-32b-think",
+    "name": "OLMo 3 32B Think",
+    "creator": "allenai",
+    "hf_base_repo": "allenai/Olmo-3-32B-Think",
+    "hf_gguf_repo": "unsloth/Olmo-3-32B-Think-GGUF",
+    "description": "OLMo 3 32B Think (32B totales, 32B activos, 18.14 GiB en Olmo-3-32B-Think-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "allenai",
+      "dense",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 32.0,
+      "active_params_b": 32.0,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 65536,
+      "license": "apache-2.0",
+      "family": "OLMo",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-11-21"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Olmo-3-32B-Think-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "nemotron-3-nano-omni-30b-a3b",
+    "name": "Nemotron 3 Nano Omni 30B-A3B",
+    "creator": "nvidia",
+    "hf_base_repo": "unsloth/NVIDIA-Nemotron-3-Nano-Omni-30B-A3B-Reasoning-GGUF",
+    "hf_gguf_repo": "unsloth/NVIDIA-Nemotron-3-Nano-Omni-30B-A3B-Reasoning-GGUF",
+    "description": "Nemotron 3 Nano Omni 30B-A3B (30B totales, 3B activos, 22.25 GiB en NVIDIA-Nemotron-3-Nano-Omni-30B-A3B-Reasoning-UD-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "moe",
+      "nvidia",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 30.0,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "other",
+      "family": "Nemotron",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-04-27"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "NVIDIA-Nemotron-3-Nano-Omni-30B-A3B-Reasoning-UD-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "nemotron-nano-9b-v2",
+    "name": "NVIDIA Nemotron Nano 9B v2",
+    "creator": "nvidia",
+    "hf_base_repo": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+    "hf_gguf_repo": "bartowski/nvidia_NVIDIA-Nemotron-Nano-9B-v2-GGUF",
+    "description": "NVIDIA Nemotron Nano 9B v2 (9B totales, 9B activos, 6.08 GiB en nvidia_NVIDIA-Nemotron-Nano-9B-v2-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "nvidia",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 9.0,
+      "active_params_b": 9.0,
+      "is_moe": false,
+      "num_layers": 56,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "unknown",
+      "family": "NVIDIA",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-08-29"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "nvidia_NVIDIA-Nemotron-Nano-9B-v2-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "tri-21b-think",
+    "name": "Tri-21B Think",
+    "creator": "trillionlabs",
+    "hf_base_repo": "mykor/Tri-21B-Think-GGUF",
+    "hf_gguf_repo": "mykor/Tri-21B-Think-GGUF",
+    "description": "Tri-21B Think (21B totales, 21B activos, 11.72 GiB en Tri-21B-Think-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "reasoning",
+      "trillionlabs",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 21.0,
+      "active_params_b": 21.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "Tri-21B",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-03-06"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Tri-21B-Think-Q4_K_M.gguf",
+        "quantizer": "mykor"
+      }
+    ]
+  },
+  {
+    "slug": "magistral-small-2506",
+    "name": "Magistral Small 1 (2506)",
+    "creator": "Mistral AI",
+    "hf_base_repo": "mistralai/Magistral-Small-2506",
+    "hf_gguf_repo": "unsloth/Magistral-Small-2506-GGUF",
+    "description": "Magistral Small 1 (2506) (24B totales, 24B activos, 13.35 GiB en Magistral-Small-2506-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "mistral-ai",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 24.0,
+      "active_params_b": 24.0,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 40960,
+      "license": "apache-2.0",
+      "family": "Magistral",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-06-10"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Magistral-Small-2506-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "g9v3-3b",
+    "name": "G9v3 3B",
+    "creator": "ai9stars",
+    "hf_base_repo": "bartowski/ai9stars_G9v3-3B-GGUF",
+    "hf_gguf_repo": "bartowski/ai9stars_G9v3-3B-GGUF",
+    "description": "G9v3 3B (3B totales, 3B activos, 1.77 GiB en ai9stars_G9v3-3B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "ai9stars",
+      "dense",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 3.0,
+      "active_params_b": 3.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "G9v3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-07-23"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "ai9stars_G9v3-3B-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "deepseek-r1-distill-qwen-32b",
+    "name": "DeepSeek R1 Distill Qwen 32B",
+    "creator": "DeepSeek",
+    "hf_base_repo": "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
+    "hf_gguf_repo": "unsloth/DeepSeek-R1-Distill-Qwen-32B-GGUF",
+    "description": "DeepSeek R1 Distill Qwen 32B (32.5B totales, 32.5B activos, 18.49 GiB en DeepSeek-R1-Distill-Qwen-32B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "deepseek",
+      "dense",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 32.5,
+      "active_params_b": 32.5,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "DeepSeek",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-01-20"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "DeepSeek-R1-Distill-Qwen-32B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "deepseek-r1-distill-qwen-14b",
+    "name": "DeepSeek R1 Distill Qwen 14B",
+    "creator": "DeepSeek",
+    "hf_base_repo": "deepseek-ai/DeepSeek-R1-Distill-Qwen-14B",
+    "hf_gguf_repo": "unsloth/DeepSeek-R1-Distill-Qwen-14B-GGUF",
+    "description": "DeepSeek R1 Distill Qwen 14B (14.8B totales, 14.8B activos, 8.37 GiB en DeepSeek-R1-Distill-Qwen-14B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "deepseek",
+      "dense",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 14.8,
+      "active_params_b": 14.8,
+      "is_moe": false,
+      "num_layers": 48,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "DeepSeek",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-01-20"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "DeepSeek-R1-Distill-Qwen-14B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "olmo-3-7b-think",
+    "name": "OLMo 3 7B Think",
+    "creator": "allenai",
+    "hf_base_repo": "allenai/Olmo-3-7B-Think",
+    "hf_gguf_repo": "unsloth/Olmo-3-7B-Think-GGUF",
+    "description": "OLMo 3 7B Think (7B totales, 7B activos, 4.16 GiB en Olmo-3-7B-Think-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "allenai",
+      "dense",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 7.0,
+      "active_params_b": 7.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 32,
+      "head_dim": 128,
+      "context_limit": 65536,
+      "license": "apache-2.0",
+      "family": "OLMo",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-11-21"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Olmo-3-7B-Think-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "step3-vl-10b",
+    "name": "Step3 VL 10B",
+    "creator": "stepfun-ai",
+    "hf_base_repo": "seanbailey518/Step3-VL-10B-GGUF",
+    "hf_gguf_repo": "seanbailey518/Step3-VL-10B-GGUF",
+    "description": "Step3 VL 10B (10B totales, 10B activos, 4.68 GiB en Step3-VL-10B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "reasoning",
+      "stepfun-ai",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 10.0,
+      "active_params_b": 10.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "other",
+      "family": "Step3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-01-30"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Step3-VL-10B-Q4_K_M.gguf",
+        "quantizer": "seanbailey518"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-vl-8b-instruct",
+    "name": "Qwen3-VL 8B Instruct",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen3-VL-8B-Instruct",
+    "hf_gguf_repo": "unsloth/Qwen3-VL-8B-Instruct-GGUF",
+    "description": "Qwen3-VL 8B Instruct (8B totales, 8B activos, 4.68 GiB en Qwen3-VL-8B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "qwen",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 8.0,
+      "active_params_b": 8.0,
+      "is_moe": false,
+      "num_layers": 36,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3-VL",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-30"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-VL-8B-Instruct-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "llama-3.1-nemotron-nano-4b-v1.1",
+    "name": "Llama 3.1 Nemotron Nano 4B v1.1",
+    "creator": "nvidia",
+    "hf_base_repo": "nvidia/Llama-3.1-Nemotron-Nano-4B-v1.1",
+    "hf_gguf_repo": "bartowski/nvidia_Llama-3.1-Nemotron-Nano-4B-v1.1-GGUF",
+    "description": "Llama 3.1 Nemotron Nano 4B v1.1 (4B totales, 4B activos, 2.59 GiB en nvidia_Llama-3.1-Nemotron-Nano-4B-v1.1-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "nvidia",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 4.0,
+      "active_params_b": 4.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "other",
+      "family": "Llama",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-05-20"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "nvidia_Llama-3.1-Nemotron-Nano-4B-v1.1-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "reka-flash-3",
+    "name": "Reka Flash 3 21B",
+    "creator": "RekaAI",
+    "hf_base_repo": "RekaAI/reka-flash-3",
+    "hf_gguf_repo": "bartowski/RekaAI_reka-flash-3-GGUF",
+    "description": "Reka Flash 3 21B (21B totales, 21B activos, 12.68 GiB en RekaAI_reka-flash-3-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "reasoning",
+      "rekaai",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 21.0,
+      "active_params_b": 21.0,
+      "is_moe": false,
+      "num_layers": 44,
+      "num_kv_heads": 8,
+      "head_dim": 96,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "Reka",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-03-11"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "RekaAI_reka-flash-3-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "nanbeige4.1-3b",
+    "name": "Nanbeige 4.1 3B",
+    "creator": "Nanbeige",
+    "hf_base_repo": "Nanbeige/Nanbeige4.1-3B",
+    "hf_gguf_repo": "mradermacher/Nanbeige4.1-3B-GGUF",
+    "description": "Nanbeige 4.1 3B (3B totales, 3B activos, 2.28 GiB en Nanbeige4.1-3B.Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "nanbeige",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 3.0,
+      "active_params_b": 3.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Nanbeige",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-02-12"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Nanbeige4.1-3B.Q4_K_M.gguf",
+        "quantizer": "mradermacher"
+      }
+    ]
+  },
+  {
+    "slug": "granite-4.1-30b",
+    "name": "Granite 4.1 30B",
+    "creator": "ibm-granite",
+    "hf_base_repo": "ibm-granite/granite-4.1-30b",
+    "hf_gguf_repo": "ibm-granite/granite-4.1-30b-GGUF",
+    "description": "Granite 4.1 30B (30B totales, 3B activos, 16.29 GiB en granite-4.1-30b-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "ibm-granite",
+      "moe",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 30.0,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "Granite",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-04-17"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "granite-4.1-30b-Q4_K_M.gguf",
+        "quantizer": "ibm-granite"
+      }
+    ]
+  },
+  {
+    "slug": "qwq-32b-preview",
+    "name": "QwQ 32B Preview",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/QwQ-32B-Preview",
+    "hf_gguf_repo": "bartowski/QwQ-32B-Preview-GGUF",
+    "description": "QwQ 32B Preview (32.5B totales, 32.5B activos, 18.49 GiB en QwQ-32B-Preview-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "qwen",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 32.5,
+      "active_params_b": 32.5,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "QwQ",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2024-11-27"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "QwQ-32B-Preview-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "ling-mini-2.0",
+    "name": "Ling-mini 2.0",
+    "creator": "inclusionAI",
+    "hf_base_repo": "inclusionAI/Ling-mini-2.0",
+    "hf_gguf_repo": "bartowski/inclusionAI_Ling-mini-2.0-GGUF",
+    "description": "Ling-mini 2.0 (16B totales, 1.4B activos, 9.26 GiB en inclusionAI_Ling-mini-2.0-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "inclusionai",
+      "instruct",
+      "moe",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 16.0,
+      "active_params_b": 1.4,
+      "is_moe": true,
+      "num_layers": 20,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "unknown",
+      "family": "Ling-mini",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-20"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "inclusionAI_Ling-mini-2.0-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3-vl-4b-instruct",
+    "name": "Qwen3-VL 4B Instruct",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen3-VL-4B-Instruct",
+    "hf_gguf_repo": "unsloth/Qwen3-VL-4B-Instruct-GGUF",
+    "description": "Qwen3-VL 4B Instruct (4B totales, 4B activos, 2.33 GiB en Qwen3-VL-4B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "qwen",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 4.0,
+      "active_params_b": 4.0,
+      "is_moe": false,
+      "num_layers": 36,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3-VL",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-30"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3-VL-4B-Instruct-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "sarvam-30b",
+    "name": "Sarvam 30B",
+    "creator": "sarvamai",
+    "hf_base_repo": "shreenidhics13/sarvam-30b-GGUF",
+    "hf_gguf_repo": "shreenidhics13/sarvam-30b-GGUF",
+    "description": "Sarvam 30B (30B totales, 2.5B activos, 18.48 GiB en sarvam-30b-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "moe",
+      "reasoning",
+      "sarvamai",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 30.0,
+      "active_params_b": 2.5,
+      "is_moe": true,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "Sarvam",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-12-02"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "sarvam-30b-Q4_K_M.gguf",
+        "quantizer": "shreenidhics13"
+      }
+    ]
+  },
+  {
+    "slug": "minicpm5-1b",
+    "name": "MiniCPM5 1B",
+    "creator": "openbmb",
+    "hf_base_repo": "openbmb/MiniCPM5-1B",
+    "hf_gguf_repo": "openbmb/MiniCPM5-1B-GGUF",
+    "description": "MiniCPM5 1B (1B totales, 1B activos, 0.64 GiB en MiniCPM5-1B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "openbmb",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 1.0,
+      "active_params_b": 1.0,
+      "is_moe": false,
+      "num_layers": 24,
+      "num_kv_heads": 2,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "MiniCPM5",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-05-24"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "MiniCPM5-1B-Q4_K_M.gguf",
+        "quantizer": "openbmb"
+      }
+    ]
+  },
+  {
+    "slug": "lfm2.5-8b-a1b",
+    "name": "LFM2.5 8B-A1B",
+    "creator": "LiquidAI",
+    "hf_base_repo": "LiquidAI/LFM2.5-8B-A1B",
+    "hf_gguf_repo": "LiquidAI/LFM2.5-8B-A1B-GGUF",
+    "description": "LFM2.5 8B-A1B (8.3B totales, 1.5B activos, 4.80 GiB en LFM2.5-8B-A1B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "instruct",
+      "liquidai",
+      "moe",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 8.3,
+      "active_params_b": 1.5,
+      "is_moe": true,
+      "num_layers": 24,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 128000,
+      "license": "other",
+      "family": "LFM2.5",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2026-05-24"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "LFM2.5-8B-A1B-Q4_K_M.gguf",
+        "quantizer": "LiquidAI"
+      }
+    ]
+  },
+  {
+    "slug": "deepseek-r1-distill-llama-8b",
+    "name": "DeepSeek R1 Distill Llama 8B",
+    "creator": "DeepSeek",
+    "hf_base_repo": "deepseek-ai/DeepSeek-R1-Distill-Llama-8B",
+    "hf_gguf_repo": "unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF",
+    "description": "DeepSeek R1 Distill Llama 8B (8B totales, 8B activos, 4.58 GiB en DeepSeek-R1-Distill-Llama-8B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "deepseek",
+      "dense",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 8.0,
+      "active_params_b": 8.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "llama3.1",
+      "family": "DeepSeek",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-01-20"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "DeepSeek-R1-Distill-Llama-8B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "granite-4.1-8b",
+    "name": "Granite 4.1 8B",
+    "creator": "ibm-granite",
+    "hf_base_repo": "ibm-granite/granite-4.1-8b",
+    "hf_gguf_repo": "ibm-granite/granite-4.1-8b-GGUF",
+    "description": "Granite 4.1 8B (8B totales, 8B activos, 4.98 GiB en granite-4.1-8b-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "ibm-granite",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 8.0,
+      "active_params_b": 8.0,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "Granite",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-04-16"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "granite-4.1-8b-Q4_K_M.gguf",
+        "quantizer": "ibm-granite"
+      }
+    ]
+  },
+  {
+    "slug": "sarvam-m",
+    "name": "Sarvam M 24B",
+    "creator": "sarvamai",
+    "hf_base_repo": "sarvamai/sarvam-m",
+    "hf_gguf_repo": "bartowski/sarvamai_sarvam-m-GGUF",
+    "description": "Sarvam M 24B (24B totales, 24B activos, 13.35 GiB en sarvamai_sarvam-m-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "reasoning",
+      "sarvamai",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 24.0,
+      "active_params_b": 24.0,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "Sarvam",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-05-26"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "sarvamai_sarvam-m-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "olmo-3.1-32b-instruct",
+    "name": "OLMo 3.1 32B Instruct",
+    "creator": "allenai",
+    "hf_base_repo": "allenai/Olmo-3.1-32B-Instruct",
+    "hf_gguf_repo": "unsloth/Olmo-3.1-32B-Instruct-GGUF",
+    "description": "OLMo 3.1 32B Instruct (32B totales, 32B activos, 18.14 GiB en Olmo-3.1-32B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "allenai",
+      "dense",
+      "instruct",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 32.0,
+      "active_params_b": 32.0,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 65536,
+      "license": "apache-2.0",
+      "family": "OLMo",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-12-17"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Olmo-3.1-32B-Instruct-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "devstral-small-2505",
+    "name": "Devstral Small (2505)",
+    "creator": "Mistral AI",
+    "hf_base_repo": "mistralai/Devstral-Small-2505",
+    "hf_gguf_repo": "unsloth/Devstral-Small-2505-GGUF",
+    "description": "Devstral Small (2505) (24B totales, 24B activos, 13.35 GiB en Devstral-Small-2505-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "mistral-ai",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 24.0,
+      "active_params_b": 24.0,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "Devstral",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-05-21"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Devstral-Small-2505-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "devstral-small-2507",
+    "name": "Devstral Small (2507)",
+    "creator": "Mistral AI",
+    "hf_base_repo": "mistralai/Devstral-Small-2507",
+    "hf_gguf_repo": "unsloth/Devstral-Small-2507-GGUF",
+    "description": "Devstral Small (2507) (24B totales, 24B activos, 13.35 GiB en Devstral-Small-2507-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "mistral-ai",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 24.0,
+      "active_params_b": 24.0,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "Devstral",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-07-10"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Devstral-Small-2507-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen2.5-32b-instruct",
+    "name": "Qwen2.5 32B Instruct",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen2.5-32B-Instruct",
+    "hf_gguf_repo": "bartowski/Qwen2.5-32B-Instruct-GGUF",
+    "description": "Qwen2.5 32B Instruct (32.5B totales, 32.5B activos, 18.49 GiB en Qwen2.5-32B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "qwen",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 32.5,
+      "active_params_b": 32.5,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "Qwen2.5",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-09-17"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen2.5-32B-Instruct-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "qwen2.5-coder-32b-instruct",
+    "name": "Qwen2.5 Coder 32B Instruct",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen2.5-Coder-32B-Instruct",
+    "hf_gguf_repo": "unsloth/Qwen2.5-Coder-32B-Instruct-GGUF",
+    "description": "Qwen2.5 Coder 32B Instruct (32.5B totales, 32.5B activos, 18.49 GiB en Qwen2.5-Coder-32B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "qwen",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 32.5,
+      "active_params_b": 32.5,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "Qwen2.5",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-11-12"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen2.5-Coder-32B-Instruct-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "lfm2-24b-a2b",
+    "name": "LFM2 24B-A2B",
+    "creator": "LiquidAI",
+    "hf_base_repo": "LiquidAI/LFM2-24B-A2B",
+    "hf_gguf_repo": "LiquidAI/LFM2-24B-A2B-GGUF",
+    "description": "LFM2 24B-A2B (24B totales, 2.3B activos, 13.43 GiB en LFM2-24B-A2B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "instruct",
+      "liquidai",
+      "moe",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 24.0,
+      "active_params_b": 2.3,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 128000,
+      "license": "other",
+      "family": "LFM2",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2026-02-17"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "LFM2-24B-A2B-Q4_K_M.gguf",
+        "quantizer": "LiquidAI"
+      }
+    ]
+  },
+  {
+    "slug": "mistral-small-24b-instruct-2501",
+    "name": "Mistral Small 3 (2501)",
+    "creator": "Mistral AI",
+    "hf_base_repo": "mistralai/Mistral-Small-24B-Instruct-2501",
+    "hf_gguf_repo": "unsloth/Mistral-Small-24B-Instruct-2501-GGUF",
+    "description": "Mistral Small 3 (2501) (24B totales, 24B activos, 13.35 GiB en Mistral-Small-24B-Instruct-2501-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "mistral-ai",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 24.0,
+      "active_params_b": 24.0,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "Mistral",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-01-30"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Mistral-Small-24B-Instruct-2501-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "jamba-reasoning-3b",
+    "name": "Jamba Reasoning 3B",
+    "creator": "ai21labs",
+    "hf_base_repo": "ai21labs/AI21-Jamba-Reasoning-3B",
+    "hf_gguf_repo": "ai21labs/AI21-Jamba-Reasoning-3B-GGUF",
+    "description": "Jamba Reasoning 3B (3B totales, 3B activos, 1.80 GiB en jamba-reasoning-3b-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "ai21labs",
+      "dense",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 3.0,
+      "active_params_b": 3.0,
+      "is_moe": false,
+      "num_layers": 28,
+      "num_kv_heads": 1,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Jamba",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-10-05"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "jamba-reasoning-3b-Q4_K_M.gguf",
+        "quantizer": "ai21labs"
+      }
+    ]
+  },
+  {
+    "slug": "molmo2-8b",
+    "name": "Molmo2 8B",
+    "creator": "allenai",
+    "hf_base_repo": "mu2solutions/Molmo2-8B-GGUF",
+    "hf_gguf_repo": "mu2solutions/Molmo2-8B-GGUF",
+    "description": "Molmo2 8B (8B totales, 8B activos, 4.68 GiB en Molmo2-8B-text-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "allenai",
+      "dense",
+      "instruct",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 8.0,
+      "active_params_b": 8.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "Molmo2",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2026-09-03"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Molmo2-8B-text-Q4_K_M.gguf",
+        "quantizer": "mu2solutions"
+      }
+    ]
+  },
+  {
+    "slug": "granite-4.1-3b",
+    "name": "Granite 4.1 3B",
+    "creator": "ibm-granite",
+    "hf_base_repo": "ibm-granite/granite-4.1-3b",
+    "hf_gguf_repo": "ibm-granite/granite-4.1-3b-GGUF",
+    "description": "Granite 4.1 3B (3B totales, 3B activos, 1.96 GiB en granite-4.1-3b-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "ibm-granite",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 3.0,
+      "active_params_b": 3.0,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "Granite",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-04-16"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "granite-4.1-3b-Q4_K_M.gguf",
+        "quantizer": "ibm-granite"
+      }
+    ]
+  },
+  {
+    "slug": "deephermes-3-mistral-24b",
+    "name": "DeepHermes 3 Mistral 24B",
+    "creator": "NousResearch",
+    "hf_base_repo": "NousResearch/DeepHermes-3-Mistral-24B-Preview",
+    "hf_gguf_repo": "bartowski/NousResearch_DeepHermes-3-Mistral-24B-Preview-GGUF",
+    "description": "DeepHermes 3 Mistral 24B (24B totales, 24B activos, 13.35 GiB en NousResearch_DeepHermes-3-Mistral-24B-Preview-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "nousresearch",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 24.0,
+      "active_params_b": 24.0,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "DeepHermes",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-03-13"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "NousResearch_DeepHermes-3-Mistral-24B-Preview-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "qwen2.5-coder-7b-instruct",
+    "name": "Qwen2.5 Coder 7B Instruct",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen2.5-Coder-7B-Instruct",
+    "hf_gguf_repo": "unsloth/Qwen2.5-Coder-7B-Instruct-GGUF",
+    "description": "Qwen2.5 Coder 7B Instruct (7.6B totales, 7.6B activos, 4.36 GiB en Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "qwen",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 7.6,
+      "active_params_b": 7.6,
+      "is_moe": false,
+      "num_layers": 28,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "Qwen2.5",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-11-12"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "lfm2.5-1.2b-thinking",
+    "name": "LFM2.5 1.2B Thinking",
+    "creator": "LiquidAI",
+    "hf_base_repo": "LiquidAI/LFM2.5-1.2B-Thinking",
+    "hf_gguf_repo": "LiquidAI/LFM2.5-1.2B-Thinking-GGUF",
+    "description": "LFM2.5 1.2B Thinking (1.2B totales, 1.2B activos, 0.68 GiB en LFM2.5-1.2B-Thinking-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "liquidai",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 1.2,
+      "active_params_b": 1.2,
+      "is_moe": false,
+      "num_layers": 16,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 128000,
+      "license": "other",
+      "family": "LFM2.5",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-01-16"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "LFM2.5-1.2B-Thinking-Q4_K_M.gguf",
+        "quantizer": "LiquidAI"
+      }
+    ]
+  },
+  {
+    "slug": "mistral-small-instruct-2409",
+    "name": "Mistral Small 22B (2409)",
+    "creator": "Mistral AI",
+    "hf_base_repo": "mistralai/Mistral-Small-Instruct-2409",
+    "hf_gguf_repo": "bartowski/Mistral-Small-Instruct-2409-GGUF",
+    "description": "Mistral Small 22B (2409) (22B totales, 22B activos, 12.43 GiB en Mistral-Small-Instruct-2409-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "mistral-ai",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 22.0,
+      "active_params_b": 22.0,
+      "is_moe": false,
+      "num_layers": 56,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "other",
+      "family": "Mistral",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-09-17"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Mistral-Small-Instruct-2409-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "lfm2-8b-a1b",
+    "name": "LFM2 8B-A1B",
+    "creator": "LiquidAI",
+    "hf_base_repo": "LiquidAI/LFM2-8B-A1B",
+    "hf_gguf_repo": "LiquidAI/LFM2-8B-A1B-GGUF",
+    "description": "LFM2 8B-A1B (8.3B totales, 1.5B activos, 4.70 GiB en LFM2-8B-A1B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "instruct",
+      "liquidai",
+      "moe",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 8.3,
+      "active_params_b": 1.5,
+      "is_moe": true,
+      "num_layers": 24,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 128000,
+      "license": "other",
+      "family": "LFM2",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-06"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "LFM2-8B-A1B-Q4_K_M.gguf",
+        "quantizer": "LiquidAI"
+      }
+    ]
+  },
+  {
+    "slug": "llama-3.1-8b-instruct",
+    "name": "Llama 3.1 8B Instruct",
+    "creator": "Meta",
+    "hf_base_repo": "meta-llama/Llama-3.1-8B-Instruct",
+    "hf_gguf_repo": "bartowski/Meta-Llama-3.1-8B-Instruct-GGUF",
+    "description": "Llama 3.1 8B Instruct (8B totales, 8B activos, 4.58 GiB en Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "meta",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 8.0,
+      "active_params_b": 8.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "llama3.1",
+      "family": "Llama",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-07-23"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "lfm2.5-1.2b-instruct",
+    "name": "LFM2.5 1.2B Instruct",
+    "creator": "LiquidAI",
+    "hf_base_repo": "LiquidAI/LFM2.5-1.2B-Instruct",
+    "hf_gguf_repo": "LiquidAI/LFM2.5-1.2B-Instruct-GGUF",
+    "description": "LFM2.5 1.2B Instruct (1.2B totales, 1.2B activos, 0.68 GiB en LFM2.5-1.2B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "liquidai",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 1.2,
+      "active_params_b": 1.2,
+      "is_moe": false,
+      "num_layers": 16,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 128000,
+      "license": "other",
+      "family": "LFM2.5",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2026-01-04"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "LFM2.5-1.2B-Instruct-Q4_K_M.gguf",
+        "quantizer": "LiquidAI"
+      }
+    ]
+  },
+  {
+    "slug": "granite-3.3-8b-instruct",
+    "name": "Granite 3.3 8B Instruct",
+    "creator": "ibm-granite",
+    "hf_base_repo": "ibm-granite/granite-3.3-8b-instruct",
+    "hf_gguf_repo": "unsloth/granite-3.3-8b-instruct-GGUF",
+    "description": "Granite 3.3 8B Instruct (8B totales, 8B activos, 4.60 GiB en granite-3.3-8b-instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "ibm-granite",
+      "instruct",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 8.0,
+      "active_params_b": 8.0,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "Granite",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-05-10"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "granite-3.3-8b-instruct-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "llama-3.2-11b-vision-instruct",
+    "name": "Llama 3.2 11B Vision",
+    "creator": "Meta",
+    "hf_base_repo": "leafspark/Llama-3.2-11B-Vision-Instruct-GGUF",
+    "hf_gguf_repo": "leafspark/Llama-3.2-11B-Vision-Instruct-GGUF",
+    "description": "Llama 3.2 11B Vision (11B totales, 11B activos, 5.55 GiB en Llama-3.2-11B-Vision-Instruct.Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "meta",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 11.0,
+      "active_params_b": 11.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "llama3.2",
+      "family": "Llama",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-10-26"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Llama-3.2-11B-Vision-Instruct.Q4_K_M.gguf",
+        "quantizer": "leafspark"
+      }
+    ]
+  },
+  {
+    "slug": "deepseek-coder-v2-lite-instruct",
+    "name": "DeepSeek Coder V2 Lite",
+    "creator": "DeepSeek",
+    "hf_base_repo": "deepseek-ai/DeepSeek-Coder-V2-Lite-Instruct",
+    "hf_gguf_repo": "bartowski/DeepSeek-Coder-V2-Lite-Instruct-GGUF",
+    "description": "DeepSeek Coder V2 Lite (16B totales, 2.4B activos, 9.65 GiB en DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "deepseek",
+      "instruct",
+      "moe",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 16.0,
+      "active_params_b": 2.4,
+      "is_moe": true,
+      "num_layers": 27,
+      "num_kv_heads": 16,
+      "head_dim": 128,
+      "context_limit": 163840,
+      "license": "other",
+      "family": "DeepSeek",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-06-17"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "granite-4.0-micro",
+    "name": "Granite 4.0 Micro",
+    "creator": "ibm-granite",
+    "hf_base_repo": "ibm-granite/granite-4.0-micro",
+    "hf_gguf_repo": "unsloth/granite-4.0-micro-GGUF",
+    "description": "Granite 4.0 Micro (3.4B totales, 3.4B activos, 1.96 GiB en granite-4.0-micro-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "ibm-granite",
+      "instruct",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 3.4,
+      "active_params_b": 3.4,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "Granite",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-01"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "granite-4.0-micro-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "olmo-2-32b-instruct",
+    "name": "OLMo 2 32B Instruct",
+    "creator": "allenai",
+    "hf_base_repo": "allenai/OLMo-2-0325-32B-Instruct",
+    "hf_gguf_repo": "unsloth/OLMo-2-0325-32B-Instruct-GGUF",
+    "description": "OLMo 2 32B Instruct (32B totales, 32B activos, 18.14 GiB en OLMo-2-0325-32B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "allenai",
+      "dense",
+      "instruct",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 32.0,
+      "active_params_b": 32.0,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 4096,
+      "license": "apache-2.0",
+      "family": "OLMo",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-03-14"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "OLMo-2-0325-32B-Instruct-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "gemma-3n-e2b-it",
+    "name": "Gemma 3n E2B IT",
+    "creator": "Google",
+    "hf_base_repo": "google/gemma-3n-E2B-it",
+    "hf_gguf_repo": "unsloth/gemma-3n-E2B-it-GGUF",
+    "description": "Gemma 3n E2B IT (2B totales, 2B activos, 2.82 GiB en gemma-3n-E2B-it-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "google",
+      "instruct",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 2.0,
+      "active_params_b": 2.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "gemma",
+      "family": "Gemma",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-06-26"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "gemma-3n-E2B-it-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "deepseek-r1-distill-qwen-1.5b",
+    "name": "DeepSeek R1 Distill Qwen 1.5B",
+    "creator": "DeepSeek",
+    "hf_base_repo": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B",
+    "hf_gguf_repo": "unsloth/DeepSeek-R1-Distill-Qwen-1.5B-GGUF",
+    "description": "DeepSeek R1 Distill Qwen 1.5B (1.5B totales, 1.5B activos, 1.04 GiB en DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "deepseek",
+      "dense",
+      "reasoning",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 1.5,
+      "active_params_b": 1.5,
+      "is_moe": false,
+      "num_layers": 28,
+      "num_kv_heads": 2,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "DeepSeek",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2025-01-20"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "llama-3-8b-instruct",
+    "name": "Llama 3 8B Instruct",
+    "creator": "Meta",
+    "hf_base_repo": "meta-llama/Meta-Llama-3-8B-Instruct",
+    "hf_gguf_repo": "bartowski/Meta-Llama-3-8B-Instruct-GGUF",
+    "description": "Llama 3 8B Instruct (8B totales, 8B activos, 4.58 GiB en Meta-Llama-3-8B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "meta",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 8.0,
+      "active_params_b": 8.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "other",
+      "family": "Llama",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-04-29"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Meta-Llama-3-8B-Instruct-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "llama-3.2-3b-instruct",
+    "name": "Llama 3.2 3B Instruct",
+    "creator": "Meta",
+    "hf_base_repo": "meta-llama/Llama-3.2-3B-Instruct",
+    "hf_gguf_repo": "unsloth/Llama-3.2-3B-Instruct-GGUF",
+    "description": "Llama 3.2 3B Instruct (3.2B totales, 3.2B activos, 1.88 GiB en Llama-3.2-3B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "meta",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 3.2,
+      "active_params_b": 3.2,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "llama3.2",
+      "family": "Llama",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-09-25"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "lfm2.5-vl-1.6b",
+    "name": "LFM2.5-VL 1.6B",
+    "creator": "LiquidAI",
+    "hf_base_repo": "LiquidAI/LFM2.5-VL-1.6B",
+    "hf_gguf_repo": "LiquidAI/LFM2.5-VL-1.6B-GGUF",
+    "description": "LFM2.5-VL 1.6B (1.6B totales, 1.6B activos, 0.68 GiB en LFM2.5-VL-1.6B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "liquidai",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 1.6,
+      "active_params_b": 1.6,
+      "is_moe": false,
+      "num_layers": 16,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 128000,
+      "license": "other",
+      "family": "LFM2.5-VL",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2026-01-04"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "LFM2.5-VL-1.6B-Q4_K_M.gguf",
+        "quantizer": "LiquidAI"
+      }
+    ]
+  },
+  {
+    "slug": "granite-4.0-1b",
+    "name": "Granite 4.0 1B",
+    "creator": "ibm-granite",
+    "hf_base_repo": "ibm-granite/granite-4.0-1b",
+    "hf_gguf_repo": "ibm-granite/granite-4.0-1b-GGUF",
+    "description": "Granite 4.0 1B (1B totales, 1B activos, 0.95 GiB en granite-4.0-1b-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "ibm-granite",
+      "instruct",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 1.0,
+      "active_params_b": 1.0,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "Granite",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-23"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "granite-4.0-1b-Q4_K_M.gguf",
+        "quantizer": "ibm-granite"
+      }
+    ]
+  },
+  {
+    "slug": "openchat-3.5-0106",
+    "name": "OpenChat 3.5",
+    "creator": "openchat",
+    "hf_base_repo": "openchat/openchat-3.5-0106",
+    "hf_gguf_repo": "TheBloke/openchat-3.5-0106-GGUF",
+    "description": "OpenChat 3.5 (7B totales, 7B activos, 4.07 GiB en openchat-3.5-0106.Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "openchat",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 7.0,
+      "active_params_b": 7.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 8192,
+      "license": "apache-2.0",
+      "family": "OpenChat",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-01-10"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "openchat-3.5-0106.Q4_K_M.gguf",
+        "quantizer": "TheBloke"
+      }
+    ]
+  },
+  {
+    "slug": "granite-4.0-h-1b",
+    "name": "Granite 4.0 H 1B",
+    "creator": "ibm-granite",
+    "hf_base_repo": "ibm-granite/granite-4.0-h-1b",
+    "hf_gguf_repo": "ibm-granite/granite-4.0-h-1b-GGUF",
+    "description": "Granite 4.0 H 1B (1B totales, 1B activos, 0.84 GiB en granite-4.0-h-1b-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "ibm-granite",
+      "instruct",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 1.0,
+      "active_params_b": 1.0,
+      "is_moe": false,
+      "num_layers": 40,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 131072,
+      "license": "apache-2.0",
+      "family": "Granite",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-23"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "granite-4.0-h-1b-Q4_K_M.gguf",
+        "quantizer": "ibm-granite"
+      }
+    ]
+  },
+  {
+    "slug": "lfm2-2.6b",
+    "name": "LFM2 2.6B",
+    "creator": "LiquidAI",
+    "hf_base_repo": "LiquidAI/LFM2-2.6B",
+    "hf_gguf_repo": "LiquidAI/LFM2-2.6B-GGUF",
+    "description": "LFM2 2.6B (2.6B totales, 2.6B activos, 1.46 GiB en LFM2-2.6B-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "liquidai",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 2.6,
+      "active_params_b": 2.6,
+      "is_moe": false,
+      "num_layers": 30,
+      "num_kv_heads": 8,
+      "head_dim": 64,
+      "context_limit": 128000,
+      "license": "other",
+      "family": "LFM2",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-09-23"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "LFM2-2.6B-Q4_K_M.gguf",
+        "quantizer": "LiquidAI"
+      }
+    ]
+  },
+  {
+    "slug": "phi-3.5-mini-instruct",
+    "name": "Phi-3.5 Mini Instruct",
+    "creator": "Microsoft",
+    "hf_base_repo": "microsoft/Phi-3.5-mini-instruct",
+    "hf_gguf_repo": "bartowski/Phi-3.5-mini-instruct-GGUF",
+    "description": "Phi-3.5 Mini Instruct (3.8B totales, 3.8B activos, 2.23 GiB en Phi-3.5-mini-instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "microsoft",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 3.8,
+      "active_params_b": 3.8,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 32,
+      "head_dim": 96,
+      "context_limit": 131072,
+      "license": "mit",
+      "family": "Phi-3.5",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-08-20"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Phi-3.5-mini-instruct-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "deephermes-3-llama-3.1-8b",
+    "name": "DeepHermes 3 Llama 3.1 8B",
+    "creator": "NousResearch",
+    "hf_base_repo": "Joseph717171/DeepHermes-3-Llama-3.1-8B-Preview-OQ8_0-F32.EF32.IQ4_K-Q8_0-GGUF",
+    "hf_gguf_repo": "Joseph717171/DeepHermes-3-Llama-3.1-8B-Preview-OQ8_0-F32.EF32.IQ4_K-Q8_0-GGUF",
+    "description": "DeepHermes 3 Llama 3.1 8B (8B totales, 8B activos, 4.95 GiB en DeepHermes-3-Llama-3-8B-Preview-OQ8_0.EQ8_0.IQ4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "nousresearch",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 8.0,
+      "active_params_b": 8.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "unknown",
+      "family": "DeepHermes",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-02-14"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "DeepHermes-3-Llama-3-8B-Preview-OQ8_0.EQ8_0.IQ4_K_M.gguf",
+        "quantizer": "Joseph717171"
+      }
+    ]
+  },
+  {
+    "slug": "apertus-8b-instruct",
+    "name": "Apertus 8B Instruct",
+    "creator": "swiss-ai",
+    "hf_base_repo": "swiss-ai/Apertus-8B-Instruct-2509",
+    "hf_gguf_repo": "unsloth/Apertus-8B-Instruct-2509-GGUF",
+    "description": "Apertus 8B Instruct (8B totales, 8B activos, 4.71 GiB en Apertus-8B-Instruct-2509-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "swiss-ai",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 8.0,
+      "active_params_b": 8.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 65536,
+      "license": "apache-2.0",
+      "family": "Apertus",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-02"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Apertus-8B-Instruct-2509-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "tiny-aya-global",
+    "name": "Tiny Aya Global",
+    "creator": "CohereLabs",
+    "hf_base_repo": "CohereLabs/tiny-aya-global",
+    "hf_gguf_repo": "CohereLabs/tiny-aya-global-GGUF",
+    "description": "Tiny Aya Global (3.3B totales, 3.3B activos, 2.00 GiB en tiny-aya-global-q4_k_m.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "coherelabs",
+      "dense",
+      "instruct",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 3.3,
+      "active_params_b": 3.3,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "cc-by-nc-4.0",
+      "family": "Tiny",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2026-02-16"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "tiny-aya-global-q4_k_m.gguf",
+        "quantizer": "CohereLabs"
+      }
+    ]
+  },
+  {
+    "slug": "olmo-2-7b-instruct",
+    "name": "OLMo 2 7B Instruct",
+    "creator": "allenai",
+    "hf_base_repo": "allenai/OLMo-2-1124-7B-Instruct",
+    "hf_gguf_repo": "bartowski/OLMo-2-1124-7B-Instruct-GGUF",
+    "description": "OLMo 2 7B Instruct (7B totales, 7B activos, 4.16 GiB en OLMo-2-1124-7B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "allenai",
+      "dense",
+      "instruct",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 7.0,
+      "active_params_b": 7.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 32,
+      "head_dim": 128,
+      "context_limit": 4096,
+      "license": "apache-2.0",
+      "family": "OLMo",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-11-26"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "OLMo-2-1124-7B-Instruct-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "command-r-v01",
+    "name": "Command-R 35B",
+    "creator": "CohereLabs",
+    "hf_base_repo": "CohereForAI/c4ai-command-r-v01",
+    "hf_gguf_repo": "bartowski/c4ai-command-r-v01-GGUF",
+    "description": "Command-R 35B (35B totales, 35B activos, 20.05 GiB en c4ai-command-r-v01-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "coherelabs",
+      "dense",
+      "instruct",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 35.0,
+      "active_params_b": 35.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "cc-by-nc-4.0",
+      "family": "Command-R",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-03-16"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "c4ai-command-r-v01-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "llama-2-13b-chat",
+    "name": "Llama 2 13B Chat",
+    "creator": "Meta",
+    "hf_base_repo": "meta-llama/Llama-2-13b-chat-hf",
+    "hf_gguf_repo": "TheBloke/Llama-2-13B-chat-GGUF",
+    "description": "Llama 2 13B Chat (13B totales, 13B activos, 7.33 GiB en llama-2-13b-chat.Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "meta",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 13.0,
+      "active_params_b": 13.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "llama2",
+      "family": "Llama",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2023-09-04"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "llama-2-13b-chat.Q4_K_M.gguf",
+        "quantizer": "TheBloke"
+      }
+    ]
+  },
+  {
+    "slug": "mistral-7b-instruct-v0.3",
+    "name": "Mistral 7B Instruct v0.3",
+    "creator": "Mistral AI",
+    "hf_base_repo": "mistralai/Mistral-7B-Instruct-v0.3",
+    "hf_gguf_repo": "bartowski/Mistral-7B-Instruct-v0.3-GGUF",
+    "description": "Mistral 7B Instruct v0.3 (7.2B totales, 7.2B activos, 4.07 GiB en Mistral-7B-Instruct-v0.3-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "mistral-ai",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 7.2,
+      "active_params_b": 7.2,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "Mistral",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-05-22"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Mistral-7B-Instruct-v0.3-Q4_K_M.gguf",
+        "quantizer": "bartowski"
+      }
+    ]
+  },
+  {
+    "slug": "llama-3.2-1b-instruct",
+    "name": "Llama 3.2 1B Instruct",
+    "creator": "Meta",
+    "hf_base_repo": "meta-llama/Llama-3.2-1B-Instruct",
+    "hf_gguf_repo": "unsloth/Llama-3.2-1B-Instruct-GGUF",
+    "description": "Llama 3.2 1B Instruct (1.2B totales, 1.2B activos, 0.75 GiB en Llama-3.2-1B-Instruct-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "meta",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 1.2,
+      "active_params_b": 1.2,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "llama3.2",
+      "family": "Llama",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2024-09-25"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "granite-4.0-h-350m",
+    "name": "Granite 4.0 H 350M",
+    "creator": "ibm-granite",
+    "hf_base_repo": "ibm-granite/granite-4.0-h-350m",
+    "hf_gguf_repo": "ibm-granite/granite-4.0-h-350m-GGUF",
+    "description": "Granite 4.0 H 350M (0.35B totales, 0.35B activos, 0.21 GiB en granite-4.0-h-350m-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "ibm-granite",
+      "instruct",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 0.35,
+      "active_params_b": 0.35,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 4,
+      "head_dim": 64,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "Granite",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-23"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "granite-4.0-h-350m-Q4_K_M.gguf",
+        "quantizer": "ibm-granite"
+      }
+    ]
+  },
+  {
+    "slug": "granite-4.0-350m",
+    "name": "Granite 4.0 350M",
+    "creator": "ibm-granite",
+    "hf_base_repo": "ibm-granite/granite-4.0-350m",
+    "hf_gguf_repo": "ibm-granite/granite-4.0-350m-GGUF",
+    "description": "Granite 4.0 350M (0.35B totales, 0.35B activos, 0.22 GiB en granite-4.0-350m-Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "ibm-granite",
+      "instruct",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 0.35,
+      "active_params_b": 0.35,
+      "is_moe": false,
+      "num_layers": 28,
+      "num_kv_heads": 4,
+      "head_dim": 64,
+      "context_limit": 32768,
+      "license": "apache-2.0",
+      "family": "Granite",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2025-10-23"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "granite-4.0-350m-Q4_K_M.gguf",
+        "quantizer": "ibm-granite"
+      }
+    ]
+  },
+  {
+    "slug": "llama-2-7b-chat",
+    "name": "Llama 2 7B Chat",
+    "creator": "Meta",
+    "hf_base_repo": "meta-llama/Llama-2-7b-chat-hf",
+    "hf_gguf_repo": "TheBloke/Llama-2-7B-chat-GGUF",
+    "description": "Llama 2 7B Chat (7B totales, 7B activos, 3.80 GiB en llama-2-7b-chat.Q4_K_M.gguf). Agregado desde ranking Artificial Analysis (v6).",
+    "tags": [
+      "dense",
+      "instruct",
+      "meta",
+      "v6-leaderboard"
+    ],
+    "architecture": {
+      "params_b": 7.0,
+      "active_params_b": 7.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "context_limit": 32768,
+      "license": "llama2",
+      "family": "Llama",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2023-09-04"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "llama-2-7b-chat.Q4_K_M.gguf",
+        "quantizer": "TheBloke"
+      }
+    ]
+  }
+]
