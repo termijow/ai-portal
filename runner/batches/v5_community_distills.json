@@ -1,0 +1,1239 @@
+[
+  {
+    "slug": "matilda-quokka-1-40b",
+    "name": "Matilda Quokka 1 40B",
+    "creator": "Maincode",
+    "hf_base_repo": "Maincode/Matilda-Quokka-1-40B",
+    "hf_gguf_repo": "Maincode/Matilda-Quokka-1-40B-GGUF",
+    "description": "Matilda Quokka 1 40B (39.98B totales, 39.98B activos, 22.91 GiB en Matilda-Quokka-1-40B-Q4_K_M.gguf). Requiere parche llama.cpp 0001-quokka-architecture.patch sobre b13085; prediction head integrado.",
+    "tags": [
+      "40b",
+      "maincode",
+      "quokka",
+      "retrofit",
+      "reasoning",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 39.98,
+      "active_params_b": 39.98,
+      "is_moe": false,
+      "num_layers": 96,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Quokka",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-12-14"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 1.0,
+      "mtp": "on",
+      "spec_type": "draft-mtp",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Matilda-Quokka-1-40B-Q4_K_M.gguf",
+        "quantizer": "Maincode"
+      }
+    ],
+    "llama_patch": {
+      "repo": "Maincode/Matilda-Quokka-1-40B-GGUF",
+      "file": "llama.cpp/0001-quokka-architecture.patch",
+      "commit": "aa16847d7c49c1094d076dc8e1cdd2413b485a98"
+    }
+  },
+  {
+    "slug": "qwen4-35b-a3b-fable5-coding",
+    "name": "Qwen4 35B-A3B Fable-5 Coding",
+    "creator": "banyohavlusu23",
+    "hf_base_repo": "Qwen/Qwen4-35B-A3B",
+    "hf_gguf_repo": "banyohavlusu23/Qwen4-35B-A3B-Fable-5-Coding-Distilled-GGUF",
+    "description": "Qwen4 35B-A3B Fable-5 Coding (35.0B totales, 3.0B activos, 20.49 GiB en Qwen4-35B-A3B-Fable-5-Coding-Distilled-GGUF-Q4_K_M.gguf). Destilado comunitario de código sobre Qwen4-35B-A3B (849K descargas).",
+    "tags": [
+      "35b",
+      "moe",
+      "qwen4",
+      "distill",
+      "coding",
+      "fable-5",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 35.0,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 1048576,
+      "license": "apache-2.0",
+      "family": "Qwen4",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-12-08"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen4-35B-A3B-Fable-5-Coding-Distilled-GGUF-Q4_K_M.gguf",
+        "quantizer": "banyohavlusu23"
+      }
+    ]
+  },
+  {
+    "slug": "tiel-coder-35b-a3b-mtp",
+    "name": "Tiel Coder 35B-A3B MTP",
+    "creator": "peculiar-ragdoll",
+    "hf_base_repo": "ornith-ai/Ornith-1.5-35B-A3B",
+    "hf_gguf_repo": "peculiar-ragdoll/Tiel-Coder-35B-A3B-GGUF-MTP",
+    "description": "Tiel Coder 35B-A3B MTP (35.0B totales, 3.0B activos, 21.19 GiB en Tiel-Coder-35B-A3B-MTP-UD-Q4_K_XL.gguf). Fine-tune Coder con MTP sobre Ornith-1.5-35B-A3B (2.4M descargas).",
+    "tags": [
+      "35b",
+      "moe",
+      "coding",
+      "mtp",
+      "ornith",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 35.0,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Ornith",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-08-24"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "draft-mtp",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Tiel-Coder-35B-A3B-MTP-UD-Q4_K_XL.gguf",
+        "quantizer": "peculiar-ragdoll"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3.8-27b-fable5-coding",
+    "name": "Qwen3.8 27B Fable-5 Coding",
+    "creator": "khazarai",
+    "hf_base_repo": "khazarai/Qwen3.8-27B-Fable-5-Coding-Distilled",
+    "hf_gguf_repo": "mradermacher/Qwen3.8-27B-Fable-5-Coding-Distilled-GGUF",
+    "description": "Qwen3.8 27B Fable-5 Coding (27.32B totales, 27.32B activos, 15.66 GiB en Qwen3.8-27B-Fable-5-Coding-Distilled.Q4_K_M.gguf). Destilado comunitario de código sobre Qwen3.8-27B (1.88M descargas).",
+    "tags": [
+      "27b",
+      "dense",
+      "qwen3.8",
+      "distill",
+      "coding",
+      "fable-5",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 27.32,
+      "active_params_b": 27.32,
+      "is_moe": false,
+      "num_layers": 64,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3.8",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-09-16"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.8-27B-Fable-5-Coding-Distilled.Q4_K_M.gguf",
+        "quantizer": "mradermacher"
+      }
+    ]
+  },
+  {
+    "slug": "qwen4-35b-a3b-reap-20b",
+    "name": "Qwen4 REAP 20B (TableFree)",
+    "creator": "verycoololiver",
+    "hf_base_repo": "Qwen/Qwen4-35B-A3B",
+    "hf_gguf_repo": "verycoololiver/Qwen4-35B-A3B-REAP-20B-12GB-GGUF",
+    "description": "Qwen4 REAP 20B (TableFree) (20.0B totales, 3.0B activos, 11.10 GiB en qwen4-35b-a3b-reap-20b-12gb-q4_k_m.gguf). Recorte REAP TableFree sin tabla PLE de 41 GB; un solo archivo 11.1 GiB con MTP intacto.",
+    "tags": [
+      "20b",
+      "moe",
+      "qwen4",
+      "reap",
+      "tablefree",
+      "mtp",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 20.0,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 1048576,
+      "license": "apache-2.0",
+      "family": "Qwen4",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-12-14"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "draft-mtp",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "qwen4-35b-a3b-reap-20b-12gb-q4_k_m.gguf",
+        "quantizer": "verycoololiver"
+      }
+    ]
+  },
+  {
+    "slug": "qwen4-distill-qwen3.5-9b",
+    "name": "Qwen3.5 9B (Qwen4 Distill)",
+    "creator": "XxACCOxX",
+    "hf_base_repo": "Qwen/Qwen3.5-9B",
+    "hf_gguf_repo": "XxACCOxX/Qwen4-distill-qwen3.5-9b",
+    "description": "Qwen3.5 9B (Qwen4 Distill) (8.95B totales, 8.95B activos, 5.43 GiB en Qwen3.5-9B-distill-r036-Q4_K_M.gguf). Qwen3.5-9B destilado desde trazas de Qwen4 (2026-12-21).",
+    "tags": [
+      "9b",
+      "qwen4-distill",
+      "qwen3.5",
+      "community",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 8.95,
+      "active_params_b": 8.95,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3.5",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-12-21"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.5-9B-distill-r036-Q4_K_M.gguf",
+        "quantizer": "XxACCOxX"
+      }
+    ]
+  },
+  {
+    "slug": "qwen4-9b-preview",
+    "name": "Qwen4 9B Preview (Surgery)",
+    "creator": "AGofficial",
+    "hf_base_repo": "Qwen/Qwen4-35B-A3B",
+    "hf_gguf_repo": "AGofficial/Qwen4-9b-Preview",
+    "description": "Qwen4 9B Preview (Surgery) (9.0B totales, 2.0B activos, 3.05 GiB en Qwen4-9B-Preview.gguf). Cirugía de pesos sin reentrenamiento (48/256 expertos) sobre Qwen4-35B-A3B; 3.05 GiB.",
+    "tags": [
+      "9b",
+      "moe",
+      "qwen4",
+      "weight-surgery",
+      "experimental",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 9.0,
+      "active_params_b": 2.0,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 1048576,
+      "license": "apache-2.0",
+      "family": "Qwen4",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-12-04"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 1.0,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen4-9B-Preview.gguf",
+        "quantizer": "AGofficial"
+      }
+    ]
+  },
+  {
+    "slug": "qwen4-9b-a3b-v3",
+    "name": "Qwen4 9B-A3B v3 (Pruned)",
+    "creator": "Theunixroot",
+    "hf_base_repo": "Qwen/Qwen4-35B-A3B",
+    "hf_gguf_repo": "Theunixroot/Qwen4-9B-A3B",
+    "description": "Qwen4 9B-A3B v3 (Pruned) (9.0B totales, 3.0B activos, 5.23 GiB en Qwen4-9B-v3-Q4_K_M.gguf). Experimental archivado (256->48 expertos + healing); incluido para medir cuánto pierde.",
+    "tags": [
+      "9b",
+      "moe",
+      "qwen4",
+      "pruned",
+      "experimental",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 9.0,
+      "active_params_b": 3.0,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen4",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-12-07"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen4-9B-v3-Q4_K_M.gguf",
+        "quantizer": "Theunixroot"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3.5-9b-artemis",
+    "name": "Qwen3.5 9B Artemis",
+    "creator": "Turintech",
+    "hf_base_repo": "Qwen/Qwen3.5-9B",
+    "hf_gguf_repo": "turintech/Qwen3.5-9B-Artemis-GGUF",
+    "description": "Qwen3.5 9B Artemis (8.95B totales, 8.95B activos, 5.27 GiB en Qwen3.5-9B-Artemis-Q4_K_M.gguf). Fine-tune Artemis sobre Qwen3.5-9B (1.89M descargas).",
+    "tags": [
+      "9b",
+      "qwen3.5",
+      "artemis",
+      "finetune",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 8.95,
+      "active_params_b": 8.95,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3.5",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-10-15"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.5-9B-Artemis-Q4_K_M.gguf",
+        "quantizer": "turintech"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3.5-9b-opus46-v2",
+    "name": "Qwen3.5 9B Opus 4.6 Distill v2",
+    "creator": "Jackrong",
+    "hf_base_repo": "Qwen/Qwen3.5-9B",
+    "hf_gguf_repo": "Jackrong/Qwen3.5-9B-Claude-4.6-Opus-Reasoning-Distilled-v2-GGUF",
+    "description": "Qwen3.5 9B Opus 4.6 Distill v2 (8.95B totales, 8.95B activos, 5.24 GiB en Qwen3.5-9B.Q4_K_M.gguf). Destilado de razonamiento Claude 4.6 Opus v2 sobre Qwen3.5-9B (406 likes).",
+    "tags": [
+      "9b",
+      "qwen3.5",
+      "distill",
+      "opus",
+      "reasoning",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 8.95,
+      "active_params_b": 8.95,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3.5",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-03-18"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.5-9B.Q4_K_M.gguf",
+        "quantizer": "Jackrong"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3.5-9b-kimi-k3-distill",
+    "name": "Qwen3.5 9B Kimi K3 Distill",
+    "creator": "khazarai",
+    "hf_base_repo": "khazarai/Qwen3.5-9B-Kimi-k3-Distilled",
+    "hf_gguf_repo": "mradermacher/Qwen3.5-9B-Kimi-k3-Distilled-GGUF",
+    "description": "Qwen3.5 9B Kimi K3 Distill (8.95B totales, 8.95B activos, 5.38 GiB en Qwen3.5-9B-Kimi-k3-Distilled.Q4_K_M.gguf). Destilado de Kimi K3 sobre Qwen3.5-9B (1.79M descargas).",
+    "tags": [
+      "9b",
+      "qwen3.5",
+      "distill",
+      "kimi-k3",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 8.95,
+      "active_params_b": 8.95,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3.5",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-09-16"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.5-9B-Kimi-k3-Distilled.Q4_K_M.gguf",
+        "quantizer": "mradermacher"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3.5-9b-dsv4pro-heretic",
+    "name": "Qwen3.5 9B DeepSeek V4 Pro Heretic",
+    "creator": "xtools-at",
+    "hf_base_repo": "xtools-at/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic",
+    "hf_gguf_repo": "mradermacher/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-GGUF",
+    "description": "Qwen3.5 9B DeepSeek V4 Pro Heretic (8.95B totales, 8.95B activos, 5.38 GiB en DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic.Q4_K_M.gguf). Destilado DeepSeek V4 Pro uncensored sobre Qwen3.5-9B (1.33M descargas).",
+    "tags": [
+      "9b",
+      "qwen3.5",
+      "distill",
+      "deepseek-v4",
+      "heretic",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 8.95,
+      "active_params_b": 8.95,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3.5",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-11-12"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic.Q4_K_M.gguf",
+        "quantizer": "mradermacher"
+      }
+    ]
+  },
+  {
+    "slug": "nemotron-3.5-bolt-e4b-artemis",
+    "name": "Nemotron 3.5 Bolt E4B Artemis",
+    "creator": "Turintech",
+    "hf_base_repo": "nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16",
+    "hf_gguf_repo": "turintech/Nemotron-3.5-Bolt-E4B-Artemis-GGUF",
+    "description": "Nemotron 3.5 Bolt E4B Artemis (7.52B totales, 4.0B activos, 4.71 GiB en Nemotron-3.5-Bolt-E4B-Artemis-Q4_K_XL.gguf). Fine-tune Artemis sobre Nemotron 3.5 Bolt E4B (4.70M descargas).",
+    "tags": [
+      "4b",
+      "nvidia",
+      "artemis",
+      "finetune",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 7.52,
+      "active_params_b": 4.0,
+      "is_moe": false,
+      "num_layers": 42,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 65536,
+      "license": "nvidia-open",
+      "family": "Nemotron",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-10-28"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Nemotron-3.5-Bolt-E4B-Artemis-Q4_K_XL.gguf",
+        "quantizer": "turintech"
+      }
+    ]
+  },
+  {
+    "slug": "qwen4-4b-nano-tablefree",
+    "name": "Qwen4 4B Nano TableFree v0.1",
+    "creator": "macncrash",
+    "hf_base_repo": "Qwen/Qwen4-35B-A3B",
+    "hf_gguf_repo": "macncrash/Qwen4-4B-Nano-40L-10E-TableFree-v0.1",
+    "description": "Qwen4 4B Nano TableFree v0.1 (4.49B totales, 1.8B activos, 2.54 GiB en qwen4-nano-40l-10e-v2-Q4_K_M.gguf). Checkpoint experimental v0.1 (40L-10E-top4, sin PLE); útil como baseline comunitario.",
+    "tags": [
+      "4b",
+      "moe",
+      "qwen4",
+      "tablefree",
+      "experimental",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 4.49,
+      "active_params_b": 1.8,
+      "is_moe": true,
+      "num_layers": 40,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen4",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-12-14"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "qwen4-nano-40l-10e-v2-Q4_K_M.gguf",
+        "quantizer": "macncrash"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3.5-4b-artemis",
+    "name": "Qwen3.5 4B Artemis",
+    "creator": "Turintech",
+    "hf_base_repo": "Qwen/Qwen3.5-4B",
+    "hf_gguf_repo": "turintech/Qwen3.5-4B-Artemis-GGUF",
+    "description": "Qwen3.5 4B Artemis (4.21B totales, 4.21B activos, 2.53 GiB en Qwen3.5-4B-Artemis-Q4_K_M.gguf). Fine-tune Artemis sobre Qwen3.5-4B (1.93M descargas).",
+    "tags": [
+      "4b",
+      "qwen3.5",
+      "artemis",
+      "finetune",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 4.21,
+      "active_params_b": 4.21,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3.5",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-10-14"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.5-4B-Artemis-Q4_K_M.gguf",
+        "quantizer": "turintech"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3.5-4b-opus46-v2",
+    "name": "Qwen3.5 4B Opus 4.6 Distill v2",
+    "creator": "Jackrong",
+    "hf_base_repo": "Qwen/Qwen3.5-4B",
+    "hf_gguf_repo": "Jackrong/Qwen3.5-4B-Claude-4.6-Opus-Reasoning-Distilled-v2-GGUF",
+    "description": "Qwen3.5 4B Opus 4.6 Distill v2 (4.21B totales, 4.21B activos, 2.52 GiB en Qwen3.5-4B.Q4_K_M.gguf). Destilado de razonamiento Claude 4.6 Opus v2 sobre Qwen3.5-4B (168 likes).",
+    "tags": [
+      "4b",
+      "qwen3.5",
+      "distill",
+      "opus",
+      "reasoning",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 4.21,
+      "active_params_b": 4.21,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 4,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3.5",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-03-18"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.6,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.5-4B.Q4_K_M.gguf",
+        "quantizer": "Jackrong"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3.5-2b-mtp",
+    "name": "Qwen3.5 2B MTP",
+    "creator": "Qwen",
+    "hf_base_repo": "Qwen/Qwen3.5-2B",
+    "hf_gguf_repo": "unsloth/Qwen3.5-2B-MTP-GGUF",
+    "description": "Qwen3.5 2B MTP (2.0B totales, 2.0B activos, 1.24 GiB en Qwen3.5-2B-Q4_K_M.gguf). Baseline Qwen3.5-2B con MTP para comparar contra destilados 2B.",
+    "tags": [
+      "2b",
+      "qwen3.5",
+      "mtp",
+      "baseline",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 2.0,
+      "active_params_b": 2.0,
+      "is_moe": false,
+      "num_layers": 24,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3.5",
+      "supports_thinking": true,
+      "supports_mtp": true,
+      "release_date": "2026-05-13"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "draft-mtp",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.5-2B-Q4_K_M.gguf",
+        "quantizer": "unsloth"
+      }
+    ]
+  },
+  {
+    "slug": "qwen3.5-2b-artemis",
+    "name": "Qwen3.5 2B Artemis",
+    "creator": "Turintech",
+    "hf_base_repo": "Qwen/Qwen3.5-2B",
+    "hf_gguf_repo": "turintech/Qwen3.5-2B-Artemis-GGUF",
+    "description": "Qwen3.5 2B Artemis (2.0B totales, 2.0B activos, 1.19 GiB en Qwen3.5-2B-Artemis-Q4_K_M.gguf). Fine-tune Artemis sobre Qwen3.5-2B (1.32M descargas).",
+    "tags": [
+      "2b",
+      "qwen3.5",
+      "artemis",
+      "finetune",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 2.0,
+      "active_params_b": 2.0,
+      "is_moe": false,
+      "num_layers": 24,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "context_limit": 262144,
+      "license": "apache-2.0",
+      "family": "Qwen3.5",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-10-15"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Qwen3.5-2B-Artemis-Q4_K_M.gguf",
+        "quantizer": "turintech"
+      }
+    ]
+  },
+  {
+    "slug": "coder-lfm3-1.7b-qwen4-max",
+    "name": "LFM3 1.7B Coder (Qwen4-Max Distill)",
+    "creator": "AJ-Gonzalez",
+    "hf_base_repo": "LiquidAI/LFM3-1.7B",
+    "hf_gguf_repo": "AJ-Gonzalez/coder-lfm3-1.7b-qwen4-max",
+    "description": "LFM3 1.7B Coder (Qwen4-Max Distill) (1.73B totales, 1.73B activos, 1.02 GiB en Q4_K_M.gguf). LFM3-1.7B destilado del perfil Coder de Qwen4-Max (62K descargas).",
+    "tags": [
+      "1.7b",
+      "lfm3",
+      "qwen4-max",
+      "distill",
+      "coding",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 1.73,
+      "active_params_b": 1.73,
+      "is_moe": false,
+      "num_layers": 24,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "lfm1.0",
+      "family": "LFM3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-11-16"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "Q4_K_M.gguf",
+        "quantizer": "AJ-Gonzalez"
+      }
+    ]
+  },
+  {
+    "slug": "lfm3-1.7b-uncensored",
+    "name": "LFM3 1.7B Uncensored",
+    "creator": "AtomicChat",
+    "hf_base_repo": "LiquidAI/LFM3-1.7B",
+    "hf_gguf_repo": "AtomicChat/LFM3-1.7B-Uncensored-GGUF",
+    "description": "LFM3 1.7B Uncensored (1.73B totales, 1.73B activos, 1.05 GiB en LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf). Variante comunitaria uncensored sobre LFM3-1.7B (406K descargas).",
+    "tags": [
+      "1.7b",
+      "lfm3",
+      "uncensored",
+      "finetune",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 1.73,
+      "active_params_b": 1.73,
+      "is_moe": false,
+      "num_layers": 24,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "context_limit": 262144,
+      "license": "lfm1.0",
+      "family": "LFM3",
+      "supports_thinking": true,
+      "supports_mtp": false,
+      "release_date": "2026-10-27"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 49152,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "on",
+      "thinking_level": "high",
+      "max_tokens": -1,
+      "temperature": 0.7,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.5
+    },
+    "quants": [
+      {
+        "gguf_file": "LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf",
+        "quantizer": "AtomicChat"
+      }
+    ]
+  },
+  {
+    "slug": "maincoder-1b",
+    "name": "Maincoder 1B",
+    "creator": "Maincode",
+    "hf_base_repo": "Maincode/Maincoder-1B",
+    "hf_gguf_repo": "Maincode/Maincoder-1B-GGUF",
+    "description": "Maincoder 1B (1.0B totales, 1.0B activos, 0.63 GiB en Maincoder-1B-Q4_K_M.gguf). Modelo pequeño de código de Maincode (contexto nativo 2048).",
+    "tags": [
+      "1b",
+      "maincode",
+      "coding",
+      "v5-community"
+    ],
+    "architecture": {
+      "params_b": 1.0,
+      "active_params_b": 1.0,
+      "is_moe": false,
+      "num_layers": 32,
+      "num_kv_heads": 4,
+      "head_dim": 96,
+      "context_limit": 2048,
+      "license": "apache-2.0",
+      "family": "Maincoder",
+      "supports_thinking": false,
+      "supports_mtp": false,
+      "release_date": "2026-01-02"
+    },
+    "default_runtime_config": {
+      "ngl": 99,
+      "ctx_size": 2048,
+      "batch_size": 2048,
+      "ubatch_size": 512,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "flash_attn": "on",
+      "fit": "on",
+      "reasoning": "off",
+      "thinking_level": "off",
+      "max_tokens": -1,
+      "temperature": 0.2,
+      "mtp": "on",
+      "spec_type": "ngram-cache",
+      "draft_repo": "",
+      "draft_file": "",
+      "draft_n_max": 4,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "quants": [
+      {
+        "gguf_file": "Maincoder-1B-Q4_K_M.gguf",
+        "quantizer": "Maincode"
+      }
+    ]
+  }
+]
