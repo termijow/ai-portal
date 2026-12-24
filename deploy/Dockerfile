@@ -1,6 +1,6 @@
 FROM python:3.12-alpine AS data-ingest
 WORKDIR /app
-ARG SITE_URL=https://ai-portal.prismabitetesting.xyz
+ARG SITE_URL=https://prismabitetesting.xyz
 COPY runner/ ./runner/
 COPY tools/ ./tools/
 COPY server/ ./server/
@@ -16,7 +16,7 @@ RUN npm ci --no-audit --no-fund || npm install --no-audit --no-fund
 COPY web/ ./
 COPY --from=data-ingest /app/web/src/data/generated.json ./src/data/generated.json
 COPY --from=data-ingest /app/web/public/presets ./public/presets
-ARG SITE_URL=https://ai-portal.prismabitetesting.xyz
+ARG SITE_URL=https://prismabitetesting.xyz
 ARG PUBLIC_ADSENSE_CLIENT=""
 ARG PUBLIC_ADSENSE_SLOT_TOP=""
 ARG PUBLIC_ADSENSE_SLOT_MID=""
@@ -30,7 +30,7 @@ RUN npx astro sync && npx tsc --noEmit && npm run build
 
 FROM python:3.12-alpine AS runtime
 WORKDIR /app
-ARG SITE_URL=https://ai-portal.prismabitetesting.xyz
+ARG SITE_URL=https://prismabitetesting.xyz
 ENV SITE_URL=$SITE_URL
 ENV AI_PORTAL_HOST=0.0.0.0
 ENV AI_PORTAL_PORT=8088

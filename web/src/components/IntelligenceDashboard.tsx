@@ -119,7 +119,7 @@ function buildRows(dataset: GeneratedDataset, viewMode: ViewMode): BenchmarkRow[
 
 export function IntelligenceDashboard({
   initialDataset,
-  siteUrl = 'https://ai-portal.prismabitetesting.xyz',
+  siteUrl = 'https://prismabitetesting.xyz',
 }: IntelligenceDashboardProps) {
   const [dataset, setDataset] = useState<GeneratedDataset>(initialDataset);
   const [liveStatus, setLiveStatus] = useState<'static' | 'syncing' | 'live'>('static');

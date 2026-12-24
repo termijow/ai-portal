@@ -17,7 +17,7 @@ export const SITE_CONFIG = {
     'Comprende el panorama de la IA local para elegir el mejor modelo open-weights GGUF, cuantizador y configuración GPU hasta 32 GB: Vals Local Index V2 (42 pruebas), KL-Divergence, tok/s y consumo real de VRAM.',
   keywords:
     'benchmarks ia local, mejores modelos gguf, cuantizacion gguf, kl divergence, vram 8gb llm, vals local index, llama.cpp presets, qwen, gemma, liquid ai, nemotron, laguna',
-  siteUrl: (import.meta.env.SITE_URL as string | undefined) || 'https://ai-portal.prismabitetesting.xyz',
+  siteUrl: (import.meta.env.SITE_URL as string | undefined) || 'https://prismabitetesting.xyz',
   contactEmail: 'contact@prismabitetesting.xyz',
   githubRepoUrl: 'https://github.com/termijow/ai-portal',
   colabNotebookPath: 'runner/quant_benchmark.ipynb',

@@ -852,7 +852,7 @@ def create_server(
     generated_json: Path | None = None,
     presets_dir: Path | None = None,
     dist_dir: Path | None = None,
-    site_url: str = "https://ai-portal.prismabitetesting.xyz",
+    site_url: str = "https://prismabitetesting.xyz",
     api_key: str = "",
     auth_dir: Path | None = None,
     require_auth: bool = False,
@@ -912,7 +912,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--site-url",
-        default=os.environ.get("SITE_URL", "https://ai-portal.prismabitetesting.xyz"),
+        default=os.environ.get("SITE_URL", "https://prismabitetesting.xyz"),
     )
     parser.add_argument("--api-key", default=os.environ.get("AI_PORTAL_INGEST_KEY", ""))
     parser.add_argument(

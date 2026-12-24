@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /login/
 
-Sitemap: https://ai-portal.prismabitetesting.xyz/sitemap-index.xml
+Sitemap: https://prismabitetesting.xyz/sitemap-index.xml

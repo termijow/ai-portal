@@ -4,11 +4,11 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile
       args:
-        SITE_URL: ${SITE_URL:-https://ai-portal.prismabitetesting.xyz}
+        SITE_URL: ${SITE_URL:-https://prismabitetesting.xyz}
     container_name: ai-portal-web
     restart: unless-stopped
     environment:
-      - SITE_URL=${SITE_URL:-https://ai-portal.prismabitetesting.xyz}
+      - SITE_URL=${SITE_URL:-https://prismabitetesting.xyz}
       - AI_PORTAL_AUTH_DIR=/app/data/auth
       - AI_PORTAL_REQUIRE_AUTH=${AI_PORTAL_REQUIRE_AUTH:-0}
       - AI_PORTAL_INGEST_KEY=${AI_PORTAL_INGEST_KEY:-}

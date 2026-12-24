@@ -276,7 +276,7 @@ def ingest_all(
     benchmarks_dir: Path,
     out_json: Path,
     presets_public_dir: Path | None,
-    site_base_url: str = "https://ai-portal.prismabitetesting.xyz",
+    site_base_url: str = "https://prismabitetesting.xyz",
 ) -> dict[str, Any]:
     """Ingest all JSON benchmark files and produce the compiled portal dataset."""
     benchmarks_dir.mkdir(parents=True, exist_ok=True)
@@ -353,7 +353,7 @@ def main() -> int:
     parser.add_argument("--benchmarks-dir", type=Path, default=ROOT_DIR / "data" / "benchmarks")
     parser.add_argument("--out", type=Path, default=ROOT_DIR / "web" / "src" / "data" / "generated.json")
     parser.add_argument("--presets-dir", type=Path, default=ROOT_DIR / "web" / "public" / "presets")
-    parser.add_argument("--site-url", default="https://ai-portal.prismabitetesting.xyz")
+    parser.add_argument("--site-url", default="https://prismabitetesting.xyz")
     args = parser.parse_args()
 
     compiled = ingest_all(args.benchmarks_dir, args.out, args.presets_dir, args.site_url)

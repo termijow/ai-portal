@@ -52,7 +52,7 @@ from .schema import (
     slugify,
 )
 
-DEFAULT_PORTAL_URL = "https://ai-portal.prismabitetesting.xyz"
+DEFAULT_PORTAL_URL = "https://prismabitetesting.xyz"
 
 GPU_PROFILES: list[tuple[str, dict[str, Any]]] = [
     ("H100", {"cuda_arch": "90", "tier": "H100 80GB", "flash_attn": "on", "default_ctx": 16384}),

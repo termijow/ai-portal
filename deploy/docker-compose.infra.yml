@@ -4,7 +4,7 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile
       args:
-        SITE_URL: ${SITE_URL:-https://ai-portal.prismabitetesting.xyz}
+        SITE_URL: ${SITE_URL:-https://prismabitetesting.xyz}
         PUBLIC_ADSENSE_CLIENT: ${PUBLIC_ADSENSE_CLIENT:-}
         PUBLIC_ADSENSE_SLOT_TOP: ${PUBLIC_ADSENSE_SLOT_TOP:-}
         PUBLIC_ADSENSE_SLOT_MID: ${PUBLIC_ADSENSE_SLOT_MID:-}
@@ -12,7 +12,7 @@ services:
     container_name: ai-portal-homelab
     restart: unless-stopped
     environment:
-      - SITE_URL=${SITE_URL:-https://ai-portal.prismabitetesting.xyz}
+      - SITE_URL=${SITE_URL:-https://prismabitetesting.xyz}
       - AI_PORTAL_HOST=0.0.0.0
       - AI_PORTAL_PORT=8088
       - AI_PORTAL_AUTH_DIR=/app/data/auth
@@ -33,7 +33,19 @@ services:
       - infra-public
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.ai-portal.rule=Host(`ai-portal.localhost`) || Host(`ai-portal.${DOMAIN:-prismabitetesting.xyz}`)"
+      - "traefik.http.routers.ai-portal.rule=Host(`${DOMAIN:-prismabitetesting.xyz}`) || Host(`ai-portal.localhost`)"
+      - "traefik.http.routers.ai-portal.priority=50"
+      - "traefik.http.routers.ai-portal.service=ai-portal"
+      - "traefik.http.routers.ai-portal-api-compat.rule=Host(`ai-portal.${DOMAIN:-prismabitetesting.xyz}`) && PathPrefix(`/api/`)"
+      - "traefik.http.routers.ai-portal-api-compat.priority=100"
+      - "traefik.http.routers.ai-portal-api-compat.service=ai-portal"
+      - "traefik.http.routers.ai-portal-redirect.rule=Host(`www.${DOMAIN:-prismabitetesting.xyz}`) || Host(`ai-portal.${DOMAIN:-prismabitetesting.xyz}`)"
+      - "traefik.http.routers.ai-portal-redirect.priority=50"
+      - "traefik.http.routers.ai-portal-redirect.middlewares=ai-portal-to-root"
+      - "traefik.http.routers.ai-portal-redirect.service=ai-portal"
+      - "traefik.http.middlewares.ai-portal-to-root.redirectregex.regex=^https?://(?:www|ai-portal)\\.[^/]+/?(.*)"
+      - "traefik.http.middlewares.ai-portal-to-root.redirectregex.replacement=https://${DOMAIN:-prismabitetesting.xyz}/$${1}"
+      - "traefik.http.middlewares.ai-portal-to-root.redirectregex.permanent=true"
       - "traefik.http.services.ai-portal.loadbalancer.server.port=8088"
       - "traefik.docker.network=infra-public"
     mem_limit: 256m
